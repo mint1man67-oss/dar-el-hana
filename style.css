@@ -124,7 +124,6 @@ button{font-family:inherit}
 .mi.sel .mi-t{text-shadow:0 0 24px rgba(179,49,44,.35)}
 .menu-foot{position:absolute;left:0;right:0;bottom:4vh;display:flex;align-items:center;justify-content:center;
   gap:10px;color:#5c6570;font-size:11px}
-.mi-n{margin-inline-end:10px}
 .menu-sep{height:1px;width:190px;background:rgba(255,255,255,.10);margin:14px 0 6px}
 .menu-cap{font-size:10px;letter-spacing:.4em;color:#5f6b76;margin-bottom:10px;padding-inline-start:2px}
 .menu-foot .dot{opacity:.5}
