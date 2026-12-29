@@ -1064,6 +1064,25 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
         }
         world.chars = world.chars || [];
         world.chars.push({ file: C.file, lying: !!C.lying, wrap });
+        if (C.dance){
+          const byName = {};
+          model.traverse(o => { if (o.isBone){ byName[o.name] = o; byName[o.name.replace(/\./g, '')] = o; byName[o.name.replace(/\./g, '_')] = o; } });
+          const bone = (n) => byName[n] || byName[n.replace(/\./g, '')] || byName[n.replace(/\./g, '_')] || null;
+          world.dancers = world.dancers || [];
+          world.dancers.push({
+            wrap, baseX: wrap.position.x, baseY: wrap.position.y, baseZ: wrap.position.z,
+            hips: bone('Hips'), chest: bone('Chest'), head: bone('Head'),
+            armL: bone('UpperArm.L'), armR: bone('UpperArm.R'),
+            hipsY: bone('Hips') ? bone('Hips').rotation.y : 0,
+            chestY: bone('Chest') ? bone('Chest').rotation.y : 0,
+            headY: bone('Head') ? bone('Head').rotation.y : 0,
+            armLX: bone('UpperArm.L') ? bone('UpperArm.L').rotation.x : 0,
+            armRX: bone('UpperArm.R') ? bone('UpperArm.R').rotation.x : 0,
+            armLZ: bone('UpperArm.L') ? bone('UpperArm.L').rotation.z : 0,
+            armRZ: bone('UpperArm.R') ? bone('UpperArm.R').rotation.z : 0,
+            t: Math.random() * 6.28,
+          });
+        }
         if (C.sway){
           world.swayers = world.swayers || [];
           world.swayers.push({ w: wrap, base: C.rot || 0, t: Math.random() * 6.28 });
@@ -1075,13 +1094,23 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
 
   /* ---------- ملاءات فوق النايمين ---------- */
   if (def.sheets){
-    const sheetMat = new THREE.MeshLambertMaterial({ color: 0xdfe4e2 });
+    const sheetMat = new THREE.MeshLambertMaterial({ color: 0xe3e8e6, side: THREE.DoubleSide });
     for (const S of def.sheets){
-      const g2 = new THREE.Mesh(new THREE.BoxGeometry(S.w, S.h, S.d), sheetMat);
-      g2.position.set(S.x, S.y, S.z);
-      g2.rotation.y = S.rot || 0;
-      g2.castShadow = true; g2.receiveShadow = true;
-      group.add(g2);
+      const geo = new THREE.PlaneGeometry(S.w, S.d, 12, 16);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++){
+        const x = pos.getX(i), y = pos.getY(i);
+        const ex = Math.min(1, Math.abs(x) / (S.w / 2));
+        const ey = Math.min(1, Math.abs(y) / (S.d / 2));
+        pos.setZ(i, -0.11 * Math.pow(ex, 3) - 0.05 * Math.pow(ey, 3));
+      }
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, sheetMat);
+      m.rotation.x = -Math.PI / 2;
+      m.rotation.z = S.rot || 0;
+      m.position.set(S.x, S.y, S.z);
+      m.castShadow = true; m.receiveShadow = true;
+      group.add(m);
     }
   }
 

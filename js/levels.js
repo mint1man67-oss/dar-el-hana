@@ -655,10 +655,10 @@ const TEST_ROOM = {
   characters: [
     { file: 'ch_r_doctor.glb', x: 5.75, z: 3.05, rot: -0.79, h: 1.78 },                       // د. شريف — راجل ببالطو أبيض
     { file: 'ch_r_oldwoman.glb', x: 4.20, z: 6.95, rot: 1.07, h: 1.60 },                      // أم السيد — ست كبيرة بشعر أبيض
-    { file: 'ch_r_patient.glb', x: 12.20, z: 3.05, rot: 0, h: 1.70, lying: true, bed: false, y: 0.50, still: true, noCol: true },
-    { file: 'ch_r_patient2.glb', x: 12.20, z: 5.25, rot: 0, h: 1.72, lying: true, bed: false, y: 0.50, still: true, noCol: true },
-    { file: 'ch_r_patient.glb', x: 12.20, z: 10.25, rot: 0, h: 1.70, lying: true, bed: false, y: 0.50, still: true, noCol: true },
-    { file: 'ch_r_dancer.glb', x: 13.00, z: 6.55, rot: 0.35, h: 1.74, sway: true },           // مريض بيرقص
+    { file: 'ch_r_patient.glb', x: 12.20, z: 3.00, rot: 0, h: 1.70, lying: true, bed: false, y: 0.50, still: true, noCol: true },
+    { file: 'ch_r_patient2.glb', x: 12.20, z: 5.20, rot: 0, h: 1.72, lying: true, bed: false, y: 0.50, still: true, noCol: true },
+    { file: 'ch_r_patient.glb', x: 12.20, z: 10.20, rot: 0, h: 1.70, lying: true, bed: false, y: 0.50, still: true, noCol: true },
+    { file: 'ch_q_dancer.glb', x: 13.00, z: 6.55, rot: 0.35, h: 1.74, dance: true, anim: 'idle', still: true },   // مريض بيرقص (رقص برمجي)
   ],
   sheets: [
     { x: 12.20, z: 2.75, y: 0.56, w: 0.92, h: 0.12, d: 1.15 },

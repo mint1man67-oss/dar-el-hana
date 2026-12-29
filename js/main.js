@@ -1025,6 +1025,26 @@ class Game {
         sw.w.rotation.y = sw.base + Math.sin(sw.t * 0.75) * 0.55;
         sw.w.rotation.z = Math.sin(sw.t * 1.15) * 0.07;
       }
+      // رقص برمجي: ميل الوزن كل 0.6 ث، دوران حوض، إيدين بالتناوب، راس
+      if (this.world.dancers) for (const d of this.world.dancers){
+        d.t += dt;
+        const w = Math.sin(d.t * (Math.PI * 2 / 1.2));        // 0.6 ث لكل ناحية
+        const w2 = Math.sin(d.t * (Math.PI * 2 / 0.6));
+        d.wrap.position.x = d.baseX + 0.075 * w;
+        d.wrap.position.y = d.baseY + 0.022 * Math.abs(w2);
+        d.wrap.rotation.z = 0.075 * w;
+        if (d.hips) d.hips.rotation.y = d.hipsY + 0.30 * w;
+        if (d.chest) d.chest.rotation.y = d.chestY - 0.22 * w;
+        if (d.head) d.head.rotation.y = d.headY + 0.35 * Math.sin(d.t * 1.7) + 0.18 * w;
+        if (d.armL){
+          d.armL.rotation.x = d.armLX + 1.05 * Math.max(0, w) - 0.45 * Math.min(0, w);
+          d.armL.rotation.z = d.armLZ + 0.30 * w;
+        }
+        if (d.armR){
+          d.armR.rotation.x = d.armRX + 1.05 * Math.max(0, -w) - 0.45 * Math.max(0, w);
+          d.armR.rotation.z = d.armRZ - 0.30 * w;
+        }
+      }
       this.updateStory(dt);
       this.updatePrompt();
       this.updateExit();
