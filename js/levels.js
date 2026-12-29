@@ -106,6 +106,11 @@ export const LEVELS = [
       { n:'bedSingle', x:17.7, z:25, rot:Math.PI/2 },
       { n:'chairRounded', x:14.9, z:18, rot:Math.PI/2 },
       { n:'kitchenCabinet', x:14.8, z:13.2, rot:Math.PI/2 },
+      { n:'desk', x:3.35, z:6.55, rot:Math.PI/2 },
+      { n:'chairRounded', x:3.35, z:5.75, rot:Math.PI },
+      { n:'chairRounded', x:4.30, z:6.55, rot:-Math.PI/2 },
+      { n:'chairRounded', x:3.35, z:7.35, rot:0 },
+      { n:'chairRounded', x:2.45, z:6.55, rot:Math.PI/2 },
       { n:'trashcan', x:14.7, z:7.2, rot:0 },
       // أوضة ١
       { n:'bedSingle', x:25.2, z:10.4, rot:Math.PI/2 },
@@ -630,9 +635,11 @@ const TEST_ROOM = {
     { n: 'rugRectangle', x: 4.6, z: 4.9, rot: 0, s: 0.8, tint: 0x8d908c },
     { n: 'pottedPlant', x: 2.6, z: 2.7, rot: 0, s: 1.0 },
     { n: 'trashcan', x: 6.4, z: 2.6, rot: 0, s: 0.8 },
-    { n: 'tableRound', x: 2.9, z: 6.3, rot: 0, s: 0.9 },     // قهوة أم السيد
-    { n: 'chairRounded', x: 2.7, z: 5.5, rot: 0.5, s: 0.95 },
-    { n: 'chairRounded', x: 3.5, z: 6.6, rot: 2.4, s: 0.95 },
+    { n: 'desk', x: 3.55, z: 6.10, rot: Math.PI / 2, s: 0.96 },  // ترابيزة القهوة — موديل كامل بأرجل، ارتفاع 0.75 م
+    { n: 'chairRounded', x: 3.55, z: 5.35, rot: Math.PI, s: 0.95 },
+    { n: 'chairRounded', x: 4.45, z: 6.10, rot: -Math.PI / 2, s: 0.95 },
+    { n: 'chairRounded', x: 3.55, z: 6.85, rot: 0, s: 0.95 },
+    { n: 'chairRounded', x: 2.65, z: 6.10, rot: Math.PI / 2, s: 0.95 },
     // الممر
     { n: 'bench', x: 8.45, z: 6.0, rot: Math.PI / 2, s: 0.9 },
     { n: 'trashcan', x: 9.7, z: 9.8, rot: 0, s: 0.8 },
@@ -647,7 +654,7 @@ const TEST_ROOM = {
   // شخصيات: مجسمات GLB حقيقية (CC0) — د. شريف، مريض، أم السيد، مريض بيرقص، نايمين في الأسرّة
   characters: [
     { file: 'ch_doctor.glb', x: 5.75, z: 3.05, rot: -0.79, h: 1.78 },                                  // د. شريف — بالطو أبيض
-    { file: 'ch_granny.glb', x: 2.55, z: 6.80, rot: -0.86, h: 1.58 },                                  // أم السيد — ست كبيرة
+    { file: 'ch_granny.glb', x: 2.30, z: 7.55, rot: -2.35, h: 1.58 },                                  // أم السيد — ست كبيرة
     { file: 'ch_man.glb',    x: 13.00, z: 6.55, rot: 0.35, h: 1.74, anim: 'Clapping' },               // مريض بيرقص — على أرض العنبر
   ],
   wardBeds: [
