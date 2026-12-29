@@ -303,5 +303,14 @@
   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
   "url": "https://tevy.dev/models/toilet",
   "file": "toilet_tevy_lod2.glb"
+ },
+ "nightstand": {
+  "title": "Bedside Table (Nightstand)",
+  "author": "tevy",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://tevy.dev/models/nightstand",
+  "file": "nightstand_tevy_lod1.glb",
+  "tris": 640
  }
 }
