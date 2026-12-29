@@ -729,13 +729,16 @@ async function buildBath({ scene, quality, roomDef, renderer }){
     const boxOf = (o) => new THREE.Box3().setFromObject(o);
 
     /* ---- ٣ كبائن في آخر الأوضة (على الحيطة الجنوبية، بعيدة عن الباب) ---- */
-    const SW = 0.9, SD = 1.5, SH = 2.0, SX0 = -1.35;
+    const SW = 1.05, SD = 1.8, SH = 2.0, SX0 = -1.575;
     const FRONT = WALL_S - SD;                       // وش الكباين ناحية الباب (+٠٫٩١)
     const partitionMat = new THREE.MeshStandardMaterial({ color: 0xb3c2be, roughness: 0.6 });
     const doorMat      = new THREE.MeshStandardMaterial({ color: 0x9fb4b0, roughness: 0.55 });
     const doorInsetMat = new THREE.MeshStandardMaterial({ color: 0x93a8a4, roughness: 0.55 });
-    const brassMat     = new THREE.MeshStandardMaterial({ color: 0xc9a95f, roughness: 0.35, metalness: 0.7 });
+    const brassMat     = new THREE.MeshStandardMaterial({ color: 0xc9a95f, roughness: 0.38, metalness: 0.3 });
     const kickMat      = new THREE.MeshStandardMaterial({ color: 0x5d6b6d, roughness: 0.6 });
+    const steelMat     = new THREE.MeshStandardMaterial({ color: 0xc6cbce, roughness: 0.42, metalness: 0.18 });
+    const paperMat     = new THREE.MeshStandardMaterial({ color: 0xf2f1ec, roughness: 0.9 });
+    const plasticMat   = new THREE.MeshStandardMaterial({ color: 0xe8eae9, roughness: 0.55 });
 
     for (let i = 0; i <= 3; i++){
       const x = SX0 + i * SW;
@@ -758,25 +761,25 @@ async function buildBath({ scene, quality, roomDef, renderer }){
       hinge.position.set(xL + 0.03, 0, FRONT);
       group.add(hinge);
 
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.90, 0.035), doorMat);
-      panel.position.set(0.45, 0.95, 0); panel.receiveShadow = true; hinge.add(panel);
-      const inset = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.34, 0.010), doorInsetMat);
-      inset.position.set(0.45, 1.08, 0.021); hinge.add(inset);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.90, 0.035), doorMat);
+      panel.position.set(0.53, 0.95, 0); panel.receiveShadow = true; hinge.add(panel);
+      const inset = new THREE.Mesh(new THREE.BoxGeometry(0.74, 1.34, 0.010), doorInsetMat);
+      inset.position.set(0.53, 1.08, 0.021); hinge.add(inset);
       for (const hy of [0.35, 1.55]){
         const kn = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.09, 8), brassMat);
         kn.position.set(0.02, hy, 0); hinge.add(kn);
       }
       const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.10, 10), brassMat);
-      knob.rotation.z = Math.PI / 2; knob.position.set(0.80, 1.02, 0.055); hinge.add(knob);
+      knob.rotation.z = Math.PI / 2; knob.position.set(0.94, 1.02, 0.055); hinge.add(knob);
       const latch = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.05), brassMat);
-      latch.position.set(0.80, 1.02, 0.03); hinge.add(latch);
+      latch.position.set(0.94, 1.02, 0.03); hinge.add(latch);
 
-      const coll = { x1: xL, z1: FRONT - 0.03, x2: xL + 0.88, z2: FRONT + 0.03 };
+      const coll = { x1: xL, z1: FRONT - 0.03, x2: xL + 1.02, z2: FRONT + 0.03 };
       colliders.push(coll);
       const door = { label: 'باب الكابينة ' + (i + 1), locked: false, opened: false,
-                     pos: { x: xL + 0.45, y: 1.0, z: FRONT }, x: xL + 0.45, z: FRONT };
+                     pos: { x: xL + 0.53, y: 1.0, z: FRONT }, x: xL + 0.53, z: FRONT };
       swingDoors.push({ leaf: hinge, door, coll, ang: 0, open: -Math.PI / 2,
-                        cx1: xL, cx2: xL + 0.88, cz1: FRONT - 0.03, cz2: FRONT + 0.03 });
+                        cx1: xL, cx2: xL + 1.02, cz1: FRONT - 0.03, cz2: FRONT + 0.03 });
 
       const wc = await loadScaled('toilet_tevy_lod2.glb', 0.78);
       wc.rotation.y = Math.PI;                       // الوش ناحية الباب
@@ -785,6 +788,19 @@ async function buildBath({ scene, quality, roomDef, renderer }){
       group.add(wc);
       b = boxOf(wc);
       colliders.push({ x1: b.min.x, z1: b.min.z, x2: b.max.x, z2: b.max.z });
+
+      /* حامل ورق تواليت على الحيطة الجانبية جنب المرحاض */
+      const holder = new THREE.Group();
+      holder.position.set(xL + 0.035, 0.65, WALL_S - 0.42);
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.12, 0.16), steelMat);
+      holder.add(plate);
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 6), steelMat);
+      arm.rotation.z = Math.PI / 2; arm.position.set(0.07, 0, 0); holder.add(arm);
+      const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.105, 14), paperMat);
+      roll.rotation.z = Math.PI / 2; roll.position.set(0.075, -0.005, 0); holder.add(roll);
+      const flap = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.10, 0.095), paperMat);
+      flap.position.set(0.082, -0.10, 0.012); holder.add(flap);
+      group.add(holder);
     }
 
     /* ---- صف أحواض على الحيطة الغربية، مراية فوق كل حوض ---- */
@@ -816,10 +832,39 @@ async function buildBath({ scene, quality, roomDef, renderer }){
       group.add(mir);
     }
 
+    /* ---- موزّعات صابون بالزر جنب كل حوض ---- */
+    for (const dz of [-1.45, -0.55, 0.35]){
+      const g2 = new THREE.Group();
+      g2.position.set(WALL_W + 0.06, 1.15, dz);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.10), plasticMat);
+      g2.add(body);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.09, 0.055), new THREE.MeshStandardMaterial({ color: 0x9fb9c6, roughness: 0.25, metalness: 0.1 }));
+      win.position.set(0, 0.01, -0.03); g2.add(win);
+      const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.014, 10), steelMat);
+      btn.position.set(0, 0.118, 0); g2.add(btn);
+      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.03, 8), steelMat);
+      nozzle.position.set(0, -0.125, 0.02); g2.add(nozzle);
+      group.add(g2);
+    }
+
+    /* ---- ٢ مجفف إيدين على الحيطة المقابلة (الشرقية) ---- */
+    for (const dz of [-0.9, -1.9]){
+      const g3 = new THREE.Group();
+      g3.position.set(WALL_E - 0.11, 1.15, dz);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.30, 0.28), steelMat);
+      g3.add(body);
+      const face = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.26, 0.24), new THREE.MeshStandardMaterial({ color: 0xb4babd, roughness: 0.4, metalness: 0.15 }));
+      face.position.set(-0.105, 0, 0); g3.add(face);
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.035, 0.16), new THREE.MeshStandardMaterial({ color: 0x2b3134, roughness: 0.8 }));
+      slot.position.set(-0.10, -0.13, 0); g3.add(slot);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.014, 0.014), new THREE.MeshStandardMaterial({ color: 0x7fe0a0, emissive: 0x2f7a48, emissiveIntensity: 1 }));
+      led.position.set(-0.112, 0.06, 0.09); g3.add(led);
+      group.add(g3);
+    }
+
     /* ---- باب الأوضة: باب أبيض بالكود (لوح + مقبض معدني + مفصلة) ---- */
     const whiteMat = new THREE.MeshStandardMaterial({ color: 0xcfd4d3, roughness: 0.5 });
     const jambMat  = new THREE.MeshStandardMaterial({ color: 0xdadfde, roughness: 0.55 });
-    const steelMat = new THREE.MeshStandardMaterial({ color: 0xb9bec2, roughness: 0.3, metalness: 0.75 });
     const ZW = -D / 2;
     for (const jx of [-0.45, 0.45]){
       const j = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.12, T + 0.02), jambMat);
