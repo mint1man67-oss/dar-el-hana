@@ -575,7 +575,7 @@ const TEST_ROOM = {
   doors: [], hides: [], monsters: [], signs: [], posters: [], medical: [],
   props: [],
   desk: { x: 8, z: 9.0, rot: 0, w: 1.30, d: 0.65, h: 0.75 },
-  chair: { x: 8, z: 9.80, rot: Math.PI, h: 1.10, seatRaw: 0.494, eye: 1.20 },
+  chair: { x: 8, z: 9.80, rot: Math.PI, h: 1.10, seatRaw: 0.494, eye: 1.15, seatZ: 0.08 },
   computer: { monitorH: 0.30, dx: 0, dz: -0.25, caseX: 7.42, caseZ: 8.74 },
   items: [
     { t:'note', id:'n1', x:7.46, z:8.98, y:0.75, flat:true, rot:0.18 },

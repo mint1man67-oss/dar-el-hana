@@ -121,31 +121,32 @@ export class Player {
     const nz = this.pos.z + this.vel.z * dt;
     if (!this.collides(this.pos.x, nz, colliders)) this.pos.z = nz; else this.vel.z *= 0.2;
 
-    // نطة متغيرة الارتفاع
+    // نطة: طلوع ~٠.٣٥ ثانية، قمة ~٠.٩٢ م، و هبوط بجاذبية أعلى ١.٥ مرة
+    const G_UP = 15, G_DOWN = 22.5, V_TAP = 4.75, V_MAX = 5.34;
     if (this.grounded && input.jump && !this.hidden){
-      this.vy = 6.0;
+      this.vy = V_TAP;
       this.grounded = false;
-      this.jumpHold = 0.15;
+      this.jumpHold = 0.12;
       this.maxJumpY = 0;
       this.audio.playFirst(['jump', 'step_tile'], { vol: 0.45, rate: 1.15 });
       if (run) this.vel.multiplyScalar(1.14);
     }
     if (!this.grounded){
       if (input.jump && this.vy > 0 && this.jumpHold > 0){
-        this.vy = Math.min(this.vy + 3.2 * dt, 6.45);
+        this.vy = Math.min(this.vy + 6.0 * dt, V_MAX);
         this.jumpHold -= dt;
-      } else if (!input.jump && this.vy > 3.6){
-        this.vy = 3.6; this.jumpHold = 0;
+      } else if (!input.jump && this.vy > 3.4){
+        this.vy = 3.4; this.jumpHold = 0;
       }
-      this.vy = Math.min(this.vy, 6.45);
-      this.vy -= 21 * dt;
+      this.vy = Math.min(this.vy, V_MAX);
+      this.vy -= (this.vy > 0 ? G_UP : G_DOWN) * dt;
       this.jumpY += this.vy * dt;
       if (this.jumpY > (this.maxJumpY || 0)) this.maxJumpY = this.jumpY;
       if (this.jumpY <= 0){
         const impact = -this.vy;
         this.jumpY = 0; this.vy = 0; this.grounded = true;
         if (impact > 3.2){
-          this.landDip = Math.min(0.16, impact * 0.022);
+          this.landDip = Math.min(0.11, impact * 0.020);
           const names = this.surface === 'tile' ? ['land_tile', 'steps_tile', 'step_tile'] : ['land_concrete', 'steps_concrete', 'step_tile'];
           this.audio.playFirst(names, { vol: Math.min(0.7, impact * 0.09), rate: 0.95 });
         }

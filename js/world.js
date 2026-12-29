@@ -436,7 +436,7 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
       // ارتفاع المقعد: أعلى نقطة في نص الكرسي
       const seatY = +((C.seatRaw || 0.494) * scl).toFixed(3);
       world.chair = { model: wrap, scale: scl, w: +sz.x.toFixed(3), h: +sz.y.toFixed(3), d: +sz.z.toFixed(3),
-        x: C.x, z: C.z, rot: C.rot || 0, seatY, eye: C.eye || 1.20 };
+        x: C.x, z: C.z, rot: C.rot || 0, seatY, eye: C.eye || 1.15, seatZ: C.seatZ || 0 };
       colliders.push({ x1: C.x - 0.30, z1: C.z - 0.30, x2: C.x + 0.30, z2: C.z + 0.30 });
       world.interactables.push({
         kind: 'chair', id: 'chair1', label: 'اقعد', enabled: true, radius: 2.2,
@@ -690,6 +690,21 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
       group.add(caseGrp);
       const cs = { w: +(csize.x * scl).toFixed(3), h: +(csize.y * scl).toFixed(3), d: +(csize.z * scl).toFixed(3) };
       colliders.push({ x1: targetX - 0.02, z1: targetZ - 0.02, x2: targetX + cs.w + 0.02, z2: targetZ + cs.d + 0.02 });
+      // شاشة سودا مطفية: پلان رقيق قدام وش الشاشة بلمحة خفيفة إنها شغالة
+      deskItems.updateWorldMatrix(true, true);
+      const monBox = new THREE.Box3().setFromObject(mon);
+      const msz = new THREE.Vector3(); monBox.getSize(msz);
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(msz.x * 0.84, msz.y * 0.56),
+        new THREE.MeshBasicMaterial({ color: 0x07100f })
+      );
+      screen.position.set(
+        (monBox.min.x + monBox.max.x) / 2,
+        (monBox.min.y + monBox.max.y) / 2 + msz.y * 0.10,
+        monBox.max.z + 0.004
+      );
+      screen.castShadow = false; screen.receiveShadow = false;
+      group.add(screen);
       const kb = deskItems.getObjectByName('Keyboard1') || model.getObjectByName('Keyboard1');
       const kbb = kb ? new THREE.Box3().setFromObject(kb) : null;
       world.computer = {

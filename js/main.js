@@ -76,6 +76,7 @@ class Game {
     this.kit = new Kit();
     await this.kit.load(p => setBar(0.45 + p * 0.5));
     this.buildCredits();
+    this.showVersion();
     setBar(1);
     this.bindUI();
     this.bindInput();
@@ -159,6 +160,11 @@ class Game {
     $('s-sens').value = Math.round(this.sens * 100);
     $('s-vol').value = Math.round(this.audio.volume * 100);
     $('s-shake').checked = this.shakeOn;
+  }
+
+  showVersion(){
+    const el = $('hud-ver');
+    if (el) el.textContent = VERSION;
   }
 
   buildCredits(){
@@ -421,9 +427,12 @@ class Game {
       this.monsters.push(mon);
     }
 
-    // أمبيانس
-    const amb = (def.variant === 'garage') ? 'amb_garage' : 'amb_ward';
-    this.audio.loop(amb, { vol: 0.55, id: 'amb' });
+    // أمبيانس: مقفول لحد ما نختار واحد مناسب (amb_ward فيه خطوات و كلام ناس)
+    const AMBIENCE = false;
+    if (AMBIENCE){
+      const amb = (def.variant === 'garage') ? 'amb_garage' : 'amb_ward';
+      this.audio.loop(amb, { vol: 0.55, id: 'amb' });
+    }
 
     this.setObjective(this.objectiveText());
     this.updateKeysUI();
@@ -596,9 +605,9 @@ class Game {
     this.player.sitting = true;
     this.player.vel.set(0, 0, 0);
     this.player.standingPos = { x: this.player.pos.x, z: this.player.pos.z };
-    this.player.pos.set(C.x, 0, C.z);
+    this.player.pos.set(C.x, 0, C.z + (C.seatZ || 0));
     this.player.yaw = C.rot + Math.PI;
-    this.player.pitch = -0.16;
+    this.player.pitch = -0.14;
     this.player.eye = C.eye;
     this.player.jumpY = 0; this.player.vy = 0; this.player.grounded = true; this.player.landDip = 0;
     this.player.camY = null;
@@ -1003,6 +1012,14 @@ class Game {
     if (state !== 'calm'){
       const base = state === 'pant' ? 0.42 : 0.34;
       this.audio.setLoopVol('breathstate', base * (p.hidden ? 0.4 : 1));
+      this.breathTimer = 0;
+    } else if (!p.hidden){
+      // و انت واقف: نفس خفيف كل ~٤.٥ ثانية، مش لوب
+      this.breathTimer = (this.breathTimer || 0) + dt;
+      if (this.breathTimer > 4.5){
+        this.breathTimer = 0;
+        this.audio.playFirst(['breath_calm', 'breath'], { vol: 0.16, rate: 0.95, dur: 1.5 });
+      }
     }
   }
 

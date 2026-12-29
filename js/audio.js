@@ -97,6 +97,15 @@ export class AudioSys {
     this.calls = (this.calls || 0) + 1; this.lastPlayed = name;
     const h = this._src(name, opts);
     if (!h) return null;
+    // dur: قص الصوت بعد مدة معينة بفيد أوت (عشان النفس يبقى قصير مش ٧ ثواني)
+    if (!opts.loop && opts.dur){
+      try {
+        const t = this.ctx.currentTime, d = opts.dur;
+        h.gain.gain.setValueAtTime(h.gain.gain.value, t + Math.max(0, d - 0.25));
+        h.gain.gain.linearRampToValueAtTime(0.0001, t + d);
+        h.src.stop(t + d + 0.02);
+      } catch(e){}
+    }
     if (!opts.loop) h.src.onended = () => { try { h.src.disconnect(); h.gain.disconnect(); } catch(e){} };
     return h;
   }
