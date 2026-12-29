@@ -653,9 +653,8 @@ const TEST_ROOM = {
   // شخصيات: مجسمات GLB حقيقية (CC0) — د. شريف، مريض، أم السيد، مريض بيرقص، نايمين في الأسرّة
   characters: [
     { file: 'ch_man.glb',   x: 5.75, z: 3.05, rot: 2.35, h: 1.78, anim: 'Idle' },      // د. شريف في الاستقبال
-    { file: 'ch_man.glb',   x: 3.30, z: 9.30, rot: 1.10, h: 1.72, anim: 'Idle' },      // مريض أوضة المريض
     { file: 'ch_woman.glb', x: 2.55, z: 6.80, rot: 2.53, h: 1.62, anim: 'Idle' },     // أم السيد عند القهوة
-    { file: 'ch_man.glb',   x: 13.25, z: 5.70, rot: 0.35, h: 1.74, anim: 'Clapping' }, // مريض بيرقص في عنبر أ
+    { file: 'ch_man.glb',   x: 13.00, z: 6.55, rot: 0.35, h: 1.74, anim: 'Clapping' }, // مريض بيرقص في عنبر أ
   ],
   desk: { x: 4.5, z: 2.44, rot: 0, w: 1.30, d: 0.65, h: 0.75 },
   chairs: [
