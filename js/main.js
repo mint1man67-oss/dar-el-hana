@@ -249,6 +249,9 @@ class Game {
       document.addEventListener('touchend', lend, { passive: true });
 
       $('t-use').ontouchstart = (e) => { e.preventDefault(); this.interact(); };
+      const jb = $('t-jump');
+      jb.ontouchstart = (e) => { e.preventDefault(); this.input.jump = true; };
+      jb.ontouchend = (e) => { e.preventDefault(); this.input.jump = false; };
       $('t-light').ontouchstart = (e) => { e.preventDefault(); this.toggleLight(); };
       const runBtn = $('t-run');
       runBtn.ontouchstart = (e) => { e.preventDefault(); this.input.run = true; };
@@ -804,6 +807,7 @@ class Game {
       if (this.touch && this.stick.active){ fwd += -this.stick.dy; strafe += this.stick.dx; }
       fwd = clamp(fwd, -1, 1); strafe = clamp(strafe, -1, 1);
       this.input.fwd = fwd; this.input.strafe = strafe;
+      this.input.jump = !!this.keyDown['Space'];
 
       if (this.mouseDX || this.mouseDY){
         this.player.look(this.mouseDX * 0.0022 * this.sens, this.mouseDY * 0.0022 * this.sens, 1);
