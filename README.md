@@ -23,5 +23,7 @@ WASD / الأسهم — مشي · Shift — جري · ماوس — بص · E —
 |---|---|---|---|
 | `ch_man.glb` | https://poly.pizza/m/HMnuH5geEG | Poly Pizza (CC0 library) | CC0 1.0 |
 | `ch_woman.glb` | https://poly.pizza/m/9kF7eTDbhO | Poly Pizza (CC0 library) | CC0 1.0 |
+| `ch_doctor.glb` | https://poly.pizza/m/0N-0gZmlVOb | jeremy (Poly Pizza) | CC0 1.0 |
+| `ch_granny.glb` | https://poly.pizza/m/brIJ7qxMvx- | Aya Kawa (Poly Pizza) | CC0 1.0 |
 
-د. شريف، المريض، مريض بيرقص = `ch_man.glb`؛ أم السيد = `ch_woman.glb`. الأنيميشن المستخدم: Idle / Clapping.
+د. شريف = `ch_doctor.glb`؛ أم السيد = `ch_granny.glb`؛ مريض بيرقص = `ch_man.glb`. الأنيميشن المستخدم: Idle / Clapping.

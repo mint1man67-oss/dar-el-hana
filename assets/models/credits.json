@@ -118,5 +118,21 @@
   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
   "url": "https://poly.pizza/m/9kF7eTDbhO",
   "file": "ch_woman.glb"
+ },
+ "ch_doctor": {
+  "title": "Doctor",
+  "author": "jeremy",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/0N-0gZmlVOb",
+  "file": "ch_doctor.glb"
+ },
+ "ch_granny": {
+  "title": "Old Lady",
+  "author": "Aya Kawa",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/brIJ7qxMvx-",
+  "file": "ch_granny.glb"
  }
 }

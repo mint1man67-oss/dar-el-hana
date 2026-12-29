@@ -244,6 +244,23 @@ const PALETTE = {
   garage: { wall: 0x767c82, band: 0x4a5054, bandTile: 0x4a5054, stripe: 0x3a4246, skirt: 0x23282a, floor: 0x4f5459, ceil: 0x3a4043, door: 0x5d6469, amb: 0x55636e, ambI: 0.12 },
 };
 
+
+/* قياس المجسم: عظام + ميش في العالم */
+function measureWorld(obj){
+  obj.updateWorldMatrix(true, true);
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+  obj.traverse(o => {
+    if (o.isBone){ box.expandByPoint(v.setFromMatrixPosition(o.matrixWorld)); }
+    else if (o.isMesh && o.geometry){
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      box.union(bb);
+    }
+  });
+  return box;
+}
+
 export async function buildWorld({ scene, kit, def, quality, audio }){
   const loader = new THREE.TextureLoader();
   const pal = PALETTE[def.variant] || PALETTE.clean;
@@ -884,7 +901,7 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
         group.add(wrap);
         world.doorLeaves[door.id] = {
           w: +(size0.x * scl).toFixed(3), h: +(size0.y * scl).toFixed(3),
-          t: +(size0.z * scl).toFixed(3), swing: false,
+          t: +(size0.z * scl).toFixed(3), swing: false, wrap,
         };
       }
     } catch (e) { console.warn('door leaf failed', L.file, e && e.message); }
@@ -920,6 +937,34 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
     } catch (e) { console.warn('bed model failed', e && e.message); }
   }
 
+
+  /* ---------- أسرّة عنابر: مجسم سرير حقيقي 2.0×0.9 ---------- */
+  if (def.wardBeds && def.wardBeds.length){
+    world.bedTops = [];
+    let bedGltf = null;
+    for (const W of def.wardBeds){
+      try {
+        if (!bedGltf) bedGltf = await gltfLoader.loadAsync('assets/models/bed.glb');
+        const model = bedGltf.scene.clone(true);
+        const box0 = new THREE.Box3().setFromObject(model);
+        const size0 = new THREE.Vector3(); box0.getSize(size0);
+        const scl = (W.len || 2.0) / Math.max(size0.x, size0.z);
+        model.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+        model.position.set(-(box0.min.x + box0.max.x) / 2, -box0.min.y, -(box0.min.z + box0.max.z) / 2);
+        const wrap = new THREE.Group();
+        wrap.add(model);
+        wrap.scale.set(scl * (W.sx || 1), scl, scl);
+        wrap.position.set(W.x, 0, W.z);
+        wrap.rotation.y = W.rot || 0;
+        group.add(wrap);
+        const box = new THREE.Box3().setFromObject(wrap);
+        const sz = new THREE.Vector3(); box.getSize(sz);
+        world.bedTops.push({ x: W.x, z: W.z, top: +box.max.y.toFixed(3), w: +sz.x.toFixed(3), d: +sz.z.toFixed(3) });
+        colliders.push({ x1: W.x - sz.x / 2, z1: W.z - sz.z / 2, x2: W.x + sz.x / 2, z2: W.z + sz.z / 2 });
+      } catch (e) { console.warn('ward bed failed', e && e.message); }
+    }
+  }
+
   /* ---------- شخصيات: مجسمات GLB حقيقية ---------- */
   if (def.characters){
     for (const C of def.characters){
@@ -928,18 +973,52 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
         const model = gltf.scene;
         model.updateWorldMatrix(true, true);
         // قياس الطول من العظام (الميش متسكين بمقاس صغير)
-        const bb = new THREE.Box3();
-        model.traverse(o => { if (o.isBone) bb.expandByPoint(new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)); });
+        const bb = measureWorld(model);
         const rawH = Math.max(0.001, bb.max.y - bb.min.y);
-        const scl = (C.h || 1.75) / rawH;
+        const scl = ((C.h || 1.75) / rawH) * (C.sclMul || 1);
         model.scale.setScalar(scl);
         model.position.y = -bb.min.y * scl;
         const wrap = new THREE.Group();
         wrap.add(model);
         wrap.position.set(C.x, C.y || 0, C.z);
         wrap.rotation.y = C.rot || 0;
-        if (C.lying){ wrap.rotation.x = -Math.PI / 2; }
+        if (C.lying){ wrap.rotation.x = Math.PI / 2; if (C.roll !== undefined) wrap.rotation.z = C.roll; }
         group.add(wrap);
+        // تصحيح تلقائي للمقاس: قيس الطول الفعلي بعد التركيب و ظبّط المقياس
+        {
+          const tgt = C.h || 1.75;
+          const meas = () => {
+            const b = measureWorld(wrap);
+            return C.lying ? (b.max.z - b.min.z) : (b.max.y - b.min.y);
+          };
+          let got = meas();
+          if (got > 0.01 && Math.abs(got - tgt) > 0.06){
+            const k = tgt / got;
+            model.scale.multiplyScalar(k);
+            model.position.y *= k;
+            wrap.updateMatrixWorld(true);
+            got = meas();
+          }
+          world.charDebug = world.charDebug || [];
+          world.charDebug.push({ f: C.file, lying: !!C.lying, target: +tgt.toFixed(2), got: +got.toFixed(3) });
+        }
+        if (C.bed || C.lying){
+          let top = C.y || 0.6;
+          if (C.bed && world.bedTops && world.bedTops.length){
+            let best = null, bd = 1e9;
+            for (const t of world.bedTops){
+              const dd = (t.x - C.x) * (t.x - C.x) + (t.z - C.z) * (t.z - C.z);
+              if (dd < bd){ bd = dd; best = t; }
+            }
+            if (best && bd < 2.5) top = best.top;
+          }
+          const wb = measureWorld(wrap);
+          wrap.position.y = top + 0.02 - wb.min.y;
+          // توسيط الجسم على السرير (الأصل عند الرجلين، فبيزحف لبرة)
+          const wb2 = measureWorld(wrap);
+          wrap.position.x += C.x - (wb2.min.x + wb2.max.x) / 2;
+          wrap.position.z += C.z - (wb2.min.z + wb2.max.z) / 2;
+        }
         model.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
         if (C.anim && gltf.animations && gltf.animations.length){
           const clip = THREE.AnimationClip.findByName(gltf.animations, C.anim) || gltf.animations[0];
@@ -1060,6 +1139,30 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
       q.rotation.z = Math.random() * Math.PI;
       q.position.set(bx, 0.012, bz);
       group.add(q);
+    }
+    // شقوق و بقع على الحيطة (نفس التخطيط، مفيش جيومتري جديد)
+    const crackMat = new THREE.MeshLambertMaterial({ map: crackTexture(), transparent: true, opacity: 0.95, depthWrite: false });
+    for (const C of (def.cracks || [])){
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(C.w || 1.2, C.h || 2.2), crackMat);
+      pl.position.set(C.x, (C.y || 1.4), C.z);
+      pl.rotation.y = C.rot || 0;
+      group.add(pl);
+    }
+    // دم على الحيطة
+    for (const C of (def.wallBlood || [])){
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(C.w || 1.4, C.h || 1.6), bloodMat);
+      pl.position.set(C.x, (C.y || 1.1), C.z);
+      pl.rotation.y = C.rot || 0;
+      group.add(pl);
+    }
+    // الضلفة الثابتة (باب عنبر ٧) بتتقلع و تترمي على الأرض
+    for (const id in world.doorLeaves){
+      const lf = world.doorLeaves[id];
+      if (lf && lf.wrap && !lf.swing){
+        const dd = world.doors.find(x => x.id === id);
+        lf.wrap.rotation.set(-Math.PI / 2, (dd ? dd.rot : 0) + 0.25, 0);
+        lf.wrap.position.set((dd ? dd.x : 0) + 0.35, 0.06, (dd ? dd.z : 0) + 0.55);
+      }
     }
     // أبواب مكسورة: الضلفة مقلوعة و متكومة جانباً
     for (const d of world.doors){

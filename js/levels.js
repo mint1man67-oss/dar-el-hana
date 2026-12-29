@@ -637,14 +637,8 @@ const TEST_ROOM = {
     { n: 'bench', x: 8.45, z: 6.0, rot: Math.PI / 2, s: 0.9 },
     { n: 'trashcan', x: 9.7, z: 9.8, rot: 0, s: 0.8 },
     // عنبر أ — ٣ أسرّة
-    { n: 'bedSingle', x: 12.2, z: 3.0, rot: 0, s: 1.0 },
-    { n: 'bedSingle', x: 12.2, z: 5.2, rot: 0, s: 1.0 },
-    { n: 'bedSingle', x: 14.2, z: 3.0, rot: 0, s: 1.0 },
     { n: 'cabinetBedDrawer', x: 11.5, z: 2.6, rot: 0, s: 2.0 },
     // عنبر ب — ٣ أسرّة
-    { n: 'bedSingle', x: 12.2, z: 10.2, rot: 0, s: 1.0 },
-    { n: 'bedSingle', x: 12.2, z: 12.0, rot: 0, s: 1.0 },
-    { n: 'bedSingle', x: 14.2, z: 10.2, rot: 0, s: 1.0 },
     { n: 'cabinetBedDrawer', x: 11.5, z: 12.4, rot: 0, s: 2.0 },
     // أوضة المريض
     { n: 'rugRectangle', x: 4.0, z: 10.6, rot: 0, s: 0.7, tint: 0x8d908c },
@@ -652,9 +646,28 @@ const TEST_ROOM = {
   ],
   // شخصيات: مجسمات GLB حقيقية (CC0) — د. شريف، مريض، أم السيد، مريض بيرقص، نايمين في الأسرّة
   characters: [
-    { file: 'ch_man.glb',   x: 5.75, z: 3.05, rot: 2.35, h: 1.78, anim: 'Idle' },      // د. شريف في الاستقبال
-    { file: 'ch_woman.glb', x: 2.55, z: 6.80, rot: 2.53, h: 1.62, anim: 'Idle' },     // أم السيد عند القهوة
-    { file: 'ch_man.glb',   x: 13.00, z: 6.55, rot: 0.35, h: 1.74, anim: 'Clapping' }, // مريض بيرقص في عنبر أ
+    { file: 'ch_doctor.glb', x: 5.75, z: 3.05, rot: -0.79, h: 1.78 },                                  // د. شريف — بالطو أبيض
+    { file: 'ch_granny.glb', x: 2.55, z: 6.80, rot: -0.86, h: 1.58 },                                  // أم السيد — ست كبيرة
+    { file: 'ch_man.glb',    x: 13.00, z: 6.55, rot: 0.35, h: 1.74, anim: 'Clapping' },               // مريض بيرقص — على أرض العنبر
+  ],
+  wardBeds: [
+    { x: 12.2, z: 3.0,  rot: 0, len: 2.0, sx: 0.62 },
+    { x: 12.2, z: 5.2,  rot: 0, len: 2.0, sx: 0.62 },
+    { x: 14.2, z: 3.0,  rot: 0, len: 2.0, sx: 0.62 },
+    { x: 12.2, z: 10.2, rot: 0, len: 2.0, sx: 0.62 },
+    { x: 12.2, z: 12.0, rot: 0, len: 2.0, sx: 0.62 },
+    { x: 14.2, z: 10.2, rot: 0, len: 2.0, sx: 0.62 },
+  ],
+  cracks: [
+    { x: 7.06, z: 14.5, rot: Math.PI / 2, w: 1.8, h: 2.2, y: 1.45 },
+    { x: 9.94, z: 15.0, rot: -Math.PI / 2, w: 1.6, h: 2.0, y: 1.40 },
+    { x: 8.50, z: 15.94, rot: Math.PI, w: 2.0, h: 2.4, y: 1.40 },
+    { x: 8.06, z: 10.0, rot: Math.PI / 2, w: 1.4, h: 1.8, y: 1.35 },
+  ],
+  wallBlood: [
+    { x: 7.06, z: 14.0, rot: Math.PI / 2, w: 1.6, h: 1.4, y: 1.00 },
+    { x: 9.94, z: 14.4, rot: -Math.PI / 2, w: 1.4, h: 1.2, y: 1.20 },
+    { x: 8.50, z: 15.94, rot: Math.PI, w: 1.8, h: 1.5, y: 0.90 },
   ],
   desk: { x: 4.5, z: 2.44, rot: 0, w: 1.30, d: 0.65, h: 0.75 },
   chairs: [
@@ -666,7 +679,7 @@ const TEST_ROOM = {
     { t:'note', id:'n1', x:3.96, z:2.42, y:0.75, flat:true, rot:0.18 },
     { t:'key',  id:'k1', x:5.10, z:2.50, y:0.75, len:0.065, rot2:0.7, label:'مفتاح' },
   ],
-  blood: [[4.0,4.6],[5.4,5.6],[9.0,5.0],[9.2,9.6],[12.6,4.4],[13.4,10.8],[4.4,10.0],[8.6,13.8]],
+  blood: [[4.0,4.6],[5.4,5.6],[9.0,5.0],[9.2,9.6],[12.6,4.4],[13.4,10.8],[4.4,10.0],[8.6,13.8],[8.2,14.9],[9.1,15.3],[7.6,15.6]],
 };
 
 export const LEVEL_BY_ID = (id) => CLEAN_SCENE ? TEST_ROOM : (LEVELS.find(l => l.id === id) || LEVELS[0]);
