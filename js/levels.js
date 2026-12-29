@@ -617,8 +617,8 @@ const TEST_ROOM = {
   chairs: [
     { id: 'chair1', file: 'office-chair.glb', x: 4.5, z: 3.50, rot: Math.PI, h: 1.10, seatRaw: 0.494, eye: 1.15, seatZ: 0.08 },
     { id: 'chair2', file: 'mgr-chair.glb',    x: 10.5, z: 3.50, rot: Math.PI, h: 1.20, seatRaw: 17, eye: 1.13 },
-    { id: 'chair3', file: 'armchair.glb',     x: 9.15, z: 4.75, rot: Math.PI, h: 0.88, seatRaw: 18.5, eye: 1.10 },
-    { id: 'chair4', file: 'armchair.glb',     x: 11.85, z: 4.75, rot: Math.PI, h: 0.88, seatRaw: 18.5, eye: 1.10 },
+    { id: 'chair3', file: 'armchair.glb',     x: 9.40, z: 6.00, rot: Math.PI, h: 0.88, seatRaw: 18.5, eye: 1.10 },
+    { id: 'chair4', file: 'armchair.glb',     x: 11.60, z: 6.00, rot: Math.PI, h: 0.88, seatRaw: 18.5, eye: 1.10 },
   ],
   computer: { monitorH: 0.30, dx: 0, dz: -0.25, caseX: 3.92, caseZ: 2.18 },
   items: [
