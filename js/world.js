@@ -468,12 +468,12 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   }
 
   /* ---------- إضاءة ---------- */
-  const amb = new THREE.AmbientLight(pal.amb, pal.ambI);
+  const amb = new THREE.AmbientLight(pal.amb, def.cleanScene ? 0.62 : pal.ambI);
   scene.add(amb);
-  const hemi = new THREE.HemisphereLight(pal.amb, 0x0b0f12, pal.ambI * 0.75);
+  const hemi = new THREE.HemisphereLight(pal.amb, 0x0b0f12, (def.cleanScene ? 0.5 : pal.ambI) * 0.8);
   scene.add(hemi);
 
-  for (const L of (def.lights || []).slice(0, 2)){
+  for (const L of (def.lights || []).slice(0, def.cleanScene ? 4 : 2)){
     const pl = new THREE.PointLight(L.c, L.i * 12, L.r || 16, 1.5);
     pl.position.set(L.x, L.y || 2.7, L.z);
     scene.add(pl);
@@ -481,8 +481,10 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   }
 
   /* ---------- تفصيل ---------- */
-  const dressing = dressWorld({ group, scene, mask, def, variant: def.variant, quality });
-  for (const L of dressing.lights) world.lights.push(L);
+  if (!def.cleanScene){
+    const dressing = dressWorld({ group, scene, mask, def, variant: def.variant, quality });
+    for (const L of dressing.lights) world.lights.push(L);
+  }
 
   /* ---------- الخروج ---------- */
   const ex = def.exit;

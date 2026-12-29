@@ -560,4 +560,12 @@ export const LEVELS = [
   },
 ];
 
-export const LEVEL_BY_ID = (id) => LEVELS.find(l => l.id === id) || LEVELS[0];
+// وضع المراجعة: مشهد فاضي — اللاعب و حركته بس. الديكور كله محفوظ في الملفات و في git.
+export const CLEAN_SCENE = true;
+
+function strip(l){
+  if (!CLEAN_SCENE) return l;
+  return { ...l, props: [], signs: [], posters: [], medical: [], monsters: [], hides: [], cleanScene: true };
+}
+
+export const LEVEL_BY_ID = (id) => strip(LEVELS.find(l => l.id === id) || LEVELS[0]);
