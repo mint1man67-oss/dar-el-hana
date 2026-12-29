@@ -1,0 +1,359 @@
+// showroom.js — أوضة عرض كبيرة فيها كل مجسم مستعمل في اللعبة، كل واحد على قاعدة و مرقّم
+import * as THREE from './vendor/three.module.js';
+import { GLTFLoader } from './vendor/jsm/GLTFLoader.js';
+
+/* كل عنصر: file, اسم عربي, مفتاح الكريديت, و نوع التحميل */
+const CHARACTERS = [
+  { file: 'ch_r_doctor.glb',    ar: 'د. شريف (راجل ببالطو أبيض)', credit: 'ch_r_doctor',   h: 1.78 },
+  { file: 'ch_r_oldwoman.glb',  ar: 'أم السيد (ست كبيرة بشعر أبيض)', credit: 'ch_r_oldwoman', h: 1.60 },
+  { file: 'ch_r_patient.glb',   ar: 'مريض بقميص مستشفى', credit: 'ch_r_patient',  h: 1.70 },
+  { file: 'ch_r_patient2.glb',  ar: 'مريض تاني (بيجاما)', credit: 'ch_r_patient2', h: 1.72 },
+  { file: 'ch_q_dancer.glb',    ar: 'الراقص (بيرقص برمجي)', credit: 'ch_q_dancer',  h: 1.74 },
+];
+
+const FIXED = [
+  { file: 'bed.glb',          ar: 'السرير', credit: 'bed' },
+  { file: 'desk.glb',         ar: 'مكتب الاستقبال', credit: 'desk' },
+  { file: 'mgr-desk.glb',     ar: 'مكتب المدير', credit: 'mgr-desk' },
+  { file: 'office-chair.glb', ar: 'كرسي مكتب', credit: 'office-chair' },
+  { file: 'chair.glb',        ar: 'كرسي / لمبة أرضية', credit: 'floor-lamp' },
+  { file: 'computer.glb',     ar: 'الكمبيوتر', credit: 'computer' },
+  { file: 'key.glb',          ar: 'المفتاح', credit: 'key' },
+];
+
+const DOORS = [
+  { file: 'doorway.glb',   ar: 'إطار باب', credit: 'doorway' },
+  { file: 'exit-door.glb', ar: 'باب خروج', credit: 'exit-door' },
+  { file: 'ward-door.glb', ar: 'باب عنبر', credit: 'ward-door' },
+];
+
+/* بروبس الكيت المستعملة في المراحل */
+const KIT = [
+  ['deskCorner','مكتب زاوية'], ['computerScreen','شاشة'], ['computerKeyboard','كيبورد'],
+  ['chairDesk','كرسي مكتب تاني'], ['bench','دكة'], ['rugRectangle','سجادة'],
+  ['pottedPlant','نبات كبير'], ['plantSmall1','نبات صغير'], ['lampSquareCeiling','لمبة سقف مربعة'],
+  ['lampRoundFloor','لمبة أرضية'], ['lampWall','لمبة حيطة'], ['coatRackStanding','شماعة'],
+  ['trashcan','سلة زبالة'], ['bedSingle','سرير فردي'], ['bedDouble','سرير مزدوج'],
+  ['chairRounded','كرسي مدور'], ['chair','كرسي'], ['kitchenCabinet','دولاب مطبخ'],
+  ['cabinetBedDrawer','كومودينو'], ['cabinetBed','كابينة سرير'], ['bathroomSink','حوض'],
+  ['bathroomMirror','مراية'], ['televisionModern','تليفزيون'], ['bear','دبدوب'],
+  ['bookcaseClosed','رف كتب مقفول'], ['bookcaseOpen','رف كتب مفتوح'], ['stoolBar','ستول'],
+  ['tableCross','ترابيزة'], ['tableRound','ترابيزة مدورة'], ['cardboardBoxClosed','كرتونة مقفولة'],
+  ['cardboardBoxOpen','كرتونة مفتوحة'], ['pillow','مخدة'], ['kitchenFridgeSmall','تلاجة صغيرة'],
+  ['stairsOpen','سلم'], ['dining-table','ترابيزة القهوة'], ['dining-chair','كرسي القهوة'],
+];
+
+/* حاجات متعمولة بالكود في اللعبة (مش مجسمات) */
+const PROC = [
+  { id: 'stripe',  ar: 'الشريط الأخضر على الحيطة' },
+  { id: 'blood',   ar: 'بقع الدم' },
+  { id: 'cracks',  ar: 'شقوق الحيطة' },
+  { id: 'leaf',    ar: 'ضلفة الباب المكسورة' },
+  { id: 'sheet',   ar: 'الملاءة (غطا النايمين)' },
+];
+
+function skelBox(obj){
+  obj.updateWorldMatrix(true, true);
+  const box = new THREE.Box3(); const v = new THREE.Vector3(); let n = 0;
+  obj.traverse(o => { if (o.isBone){ o.getWorldPosition(v); box.expandByPoint(v); n++; } });
+  return n > 3 ? box : null;
+}
+
+function labelTexture(lines, opts = {}){
+  const W = opts.w || 512, H = opts.h || 256;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.direction = 'rtl';
+  if (opts.bg){
+    g.fillStyle = opts.bg;
+    const r = 26;
+    g.beginPath();
+    g.moveTo(r, 0); g.lineTo(W - r, 0); g.quadraticCurveTo(W, 0, W, r);
+    g.lineTo(W, H - r); g.quadraticCurveTo(W, H, W - r, H);
+    g.lineTo(r, H); g.quadraticCurveTo(0, H, 0, H - r);
+    g.lineTo(0, r); g.quadraticCurveTo(0, 0, r, 0);
+    g.fill();
+  }
+  lines.forEach((ln, i) => {
+    g.font = (ln.font || 'bold 120px system-ui, sans-serif');
+    g.fillStyle = ln.color || '#fff';
+    g.fillText(ln.text, W / 2, ln.y);
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 2;
+  return t;
+}
+
+function panelTex(kind){
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#b9b6ae'; g.fillRect(0, 0, 256, 256);
+  // نفس روح حيطة المستشفى: نص سفلي أغمق
+  g.fillStyle = '#9c9a93'; g.fillRect(0, 150, 256, 106);
+  if (kind === 'stripe'){ g.fillStyle = '#1f6b47'; g.fillRect(0, 120, 256, 34); }
+  if (kind === 'blood'){
+    for (let i = 0; i < 26; i++){
+      const x = 40 + Math.random() * 176, y = 90 + Math.random() * 130, r = 3 + Math.random() * 12;
+      g.fillStyle = `rgba(72,10,8,${(0.35 + Math.random() * 0.5).toFixed(2)})`;
+      g.beginPath(); g.ellipse(x, y, r, r * (0.5 + Math.random()), Math.random(), 0, Math.PI * 2); g.fill();
+    }
+  }
+  if (kind === 'cracks'){
+    g.strokeStyle = 'rgba(30,28,26,.75)'; g.lineWidth = 2;
+    for (let i = 0; i < 7; i++){
+      let x = Math.random() * 256, y = Math.random() * 120;
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 9; k++){ x += (Math.random() - 0.5) * 30; y += 8 + Math.random() * 14; g.lineTo(x, y); }
+      g.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export async function buildShowroom({ scene, quality }){
+  const group = new THREE.Group();
+  scene.add(group);
+
+  const ROOM = 30, WALL_H = 4.0;
+  const colliders = [];
+  const mixers = [];
+  const swayers = [];
+  const lights = [];
+
+  /* ---------- أرضية و حيطان ---------- */
+  const floorTex = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#3a3d41'; g.fillRect(0, 0, 512, 512);
+    g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 2;
+    for (let i = 0; i <= 512; i += 64){
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
+      g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(ROOM / 2, ROOM / 2);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM, ROOM), new THREE.MeshLambertMaterial({ map: floorTex }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+  group.add(floor);
+
+  const wallMat = new THREE.MeshLambertMaterial({ color: 0x6f7276 });
+  const wallGeo = new THREE.PlaneGeometry(ROOM, WALL_H);
+  for (let i = 0; i < 4; i++){
+    const w = new THREE.Mesh(wallGeo, wallMat);
+    w.position.y = WALL_H / 2;
+    if (i === 0){ w.position.z = -ROOM / 2; }
+    if (i === 1){ w.position.z = ROOM / 2; w.rotation.y = Math.PI; }
+    if (i === 2){ w.position.x = -ROOM / 2; w.rotation.y = Math.PI / 2; }
+    if (i === 3){ w.position.x = ROOM / 2; w.rotation.y = -Math.PI / 2; }
+    group.add(w);
+  }
+  const half = ROOM / 2;
+  colliders.push({ x1: -half - 1, z1: -half - 1, x2: half + 1, z2: -half });
+  colliders.push({ x1: -half - 1, z1: half, x2: half + 1, z2: half + 1 });
+  colliders.push({ x1: -half - 1, z1: -half, x2: -half, z2: half });
+  colliders.push({ x1: half, z1: -half, x2: half + 1, z2: half });
+
+  /* ---------- إضاءة ---------- */
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(ROOM, ROOM), new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = WALL_H; group.add(ceil);
+
+  const amb = new THREE.AmbientLight(0xffffff, 0.95); scene.add(amb);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x4a5057, 0.75); scene.add(hemi);
+  const shadowLight = new THREE.DirectionalLight(0xffffff, 0.85);
+  shadowLight.position.set(6, 12, 8);
+  shadowLight.castShadow = quality !== 'low';
+  if (shadowLight.castShadow){
+    shadowLight.shadow.mapSize.set(1024, 1024);
+    shadowLight.shadow.camera.left = -16; shadowLight.shadow.camera.right = 16;
+    shadowLight.shadow.camera.top = 16; shadowLight.shadow.camera.bottom = -16;
+    shadowLight.shadow.camera.far = 40;
+  }
+  scene.add(shadowLight);
+  for (const [x, z] of [[-8, -8], [8, -8], [-8, 8], [8, 8], [0, 0]]){
+    const L = new THREE.PointLight(0xfff6e8, 1.15, 26, 1.6);
+    L.position.set(x, WALL_H - 0.6, z);
+    scene.add(L);
+    lights.push({ light: L, base: 1.15, flicker: 0, t: 0 });
+  }
+
+  /* ---------- قائمة العناصر ---------- */
+  const items = [];
+  for (const c of CHARACTERS) items.push({ kind: 'char', file: c.file, ar: c.ar, credit: c.credit, h: c.h });
+  for (const f of FIXED) items.push({ kind: 'model', file: f.file, ar: f.ar, credit: f.credit });
+  for (const d of DOORS) items.push({ kind: 'model', file: d.file, ar: d.ar, credit: d.credit });
+  for (const [n, ar] of KIT) items.push({ kind: 'kit', file: n + '.glb', ar, credit: 'kenney-furniture' });
+  for (const p of PROC) items.push({ kind: 'proc', id: p.id, ar: p.ar, credit: 'procedural' });
+
+  /* ---------- توزيع على شبكة ---------- */
+  const COLS = 8, SPACING = 3.0;
+  const rows = Math.ceil(items.length / COLS);
+  const x0 = -((COLS - 1) * SPACING) / 2;
+  const z0 = ((rows - 1) * SPACING) / 2;   // الصف الأول عند باب الدخول
+
+  const pedGeo = new THREE.BoxGeometry(1.35, 0.4, 1.35);
+  const pedMat = new THREE.MeshLambertMaterial({ color: 0x4a4f55 });
+
+  const numTexCache = {};
+  const numTex = (n) => {
+    if (!numTexCache[n]) numTexCache[n] = labelTexture(
+      [{ text: String(n), font: 'bold 170px system-ui, sans-serif', color: '#ffe9c9', y: 128 }],
+      { bg: 'rgba(18,20,24,.92)' });
+    return numTexCache[n];
+  };
+
+  const loader = new GLTFLoader();
+  const total = items.filter(it => it.kind !== 'proc').length;
+  let done = 0;
+  const report = () => {
+    if (typeof window.__loadProgress === 'function')
+      window.__loadProgress(done, total, Math.min(0.99, done / Math.max(1, total)), items[done] ? items[done].file : '');
+  };
+
+  for (let i = 0; i < items.length; i++){
+    const it = items[i];
+    const col = i % COLS, row = Math.floor(i / COLS);
+    const px = x0 + col * SPACING, pz = z0 - row * SPACING;
+
+    const ped = new THREE.Mesh(pedGeo, pedMat);
+    ped.position.set(px, 0.2, pz);
+    ped.castShadow = true; ped.receiveShadow = true;
+    group.add(ped);
+    colliders.push({ x1: px - 0.72, z1: pz - 0.72, x2: px + 0.72, z2: pz + 0.72 });
+
+    // الرقم فوق القاعدة
+    const num = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex(i + 1), transparent: true, depthWrite: false }));
+    num.position.set(px, 2.62, pz);
+    num.scale.set(0.78, 0.78, 1);
+    group.add(num);
+
+    // الاسم تحت الرقم
+    const nameT = labelTexture([{ text: it.ar, font: '600 54px system-ui, sans-serif', color: '#e9e2d4', y: 128 }], { w: 512, h: 160 });
+    const nameS = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameT, transparent: true, depthWrite: false }));
+    nameS.position.set(px, 2.16, pz);
+    nameS.scale.set(1.7, 0.53, 1);
+    group.add(nameS);
+
+    if (it.kind === 'proc'){
+      const m = makeProc(it.id);
+      m.position.set(px, 0.4, pz);
+      group.add(m);
+      continue;
+    }
+
+    try {
+      const gltf = await loader.loadAsync('assets/models/' + it.file);
+      const model = gltf.scene;
+      model.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+      // الشخصيات: نقيس من العظام (الميش متسكين بمقاس صغير)
+      let size = new THREE.Vector3();
+      if (it.kind === 'char'){
+        const sb = skelBox(model);
+        if (sb) sb.getSize(size);
+        if (size.y < 0.05){ const bb = new THREE.Box3().setFromObject(model); bb.getSize(size); }
+      } else {
+        const bb = new THREE.Box3().setFromObject(model); bb.getSize(size);
+      }
+      const biggest = Math.max(size.x, size.y, size.z, 0.001);
+      const s = it.kind === 'char'
+        ? (it.h || 1.75) / Math.max(0.001, size.y)
+        : Math.min(1.45 / biggest, 1.9 / Math.max(0.001, size.y));
+      const wrap = new THREE.Group();
+      wrap.add(model);
+      wrap.scale.setScalar(s);
+      const b2 = new THREE.Box3().setFromObject(wrap);
+      const c2 = new THREE.Vector3(); b2.getCenter(c2);
+      const useSkel = it.kind === 'char' ? skelBox(model) : null;
+      if (useSkel){
+        const sw = new THREE.Box3();
+        const v = new THREE.Vector3();
+        model.traverse(o => { if (o.isBone){ o.getWorldPosition(v); sw.expandByPoint(v); } });
+        const sc = new THREE.Vector3(); sw.getCenter(sc);
+        wrap.position.set(px - sc.x, 0.4 - sw.min.y, pz - sc.z);
+      } else {
+        wrap.position.set(px - c2.x, 0.4 - b2.min.y, pz - c2.z);
+      }
+      group.add(wrap);
+      // مفيش تشغيل أنيميشن هنا: وقفة ثابتة عشان يبان المجسم نفسه
+      void gltf;
+    } catch (e){
+      const box2 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshLambertMaterial({ color: 0x8a2b26 }));
+      box2.position.set(px, 0.7, pz);
+      group.add(box2);
+    }
+    done++;
+    report();
+  }
+
+  function makeProc(id){
+    const g = new THREE.Group();
+    if (id === 'sheet'){
+      const geo = new THREE.PlaneGeometry(0.98, 1.34, 12, 16);
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++){
+        const x = p.getX(i), y = p.getY(i);
+        const ex = (x / 0.49), ey = (y / 0.67);
+        p.setZ(i, -0.11 * ex * ex * ex - 0.05 * ey * ey * ey);
+      }
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xe3e8e6, side: THREE.DoubleSide }));
+      m.rotation.x = -Math.PI / 2; m.position.y = 0.22;
+      g.add(m);
+      return g;
+    }
+    if (id === 'leaf'){
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 2.0), new THREE.MeshLambertMaterial({ color: 0x6b4a33 }));
+      m.position.y = 0.05; m.rotation.y = 0.4;
+      g.add(m);
+      return g;
+    }
+    const t = panelTex(id);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }));
+    m.position.y = 0.85;
+    g.add(m);
+    return g;
+  }
+
+  /* ---------- لافتة العنوان ---------- */
+  const titleT = labelTexture([
+    { text: 'أوضة العرض', font: 'bold 92px system-ui, sans-serif', color: '#ffe9c9', y: 90 },
+    { text: 'كل مجسم مستعمل في اللعبة، مرقّم', font: '500 40px system-ui, sans-serif', color: '#cfc7b8', y: 165 },
+  ], { w: 768, h: 220, bg: 'rgba(12,14,18,.85)' });
+  const title = new THREE.Sprite(new THREE.SpriteMaterial({ map: titleT, transparent: true, depthWrite: false }));
+  title.position.set(0, 3.15, -z0 - 2.0);
+  title.scale.set(4.6, 1.32, 1);
+  group.add(title);
+
+  const world = {
+    def: { id: 'showroom', cleanScene: true, fog: { color: 0x0a0d11, density: 0.0016 }, spawn: { x: 0, z: z0 + (rows - 1) * SPACING + 2.4, yaw: Math.PI } },
+    colliders, mixers, swayers, dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
+    bedTops: [], showroomItems: items, shadowLight, group,
+    time: 0,
+    update(dt){
+      this.time += dt;
+      for (const mx of mixers) mx.update(dt);
+    },
+    dispose(){
+      scene.remove(group);
+      scene.remove(amb); scene.remove(hemi); scene.remove(shadowLight);
+      for (const L of lights) scene.remove(L.light);
+      group.traverse(o => {
+        if (o.isMesh){
+          if (o.geometry && o.geometry.dispose) o.geometry.dispose();
+          if (o.material && o.material.map && o.material.map.dispose) o.material.map.dispose();
+          if (o.material && o.material.dispose) o.material.dispose();
+        }
+      });
+    },
+  };
+  return world;
+}
+
+export const SHOWROOM_ITEMS = { CHARACTERS, FIXED, DOORS, KIT, PROC };

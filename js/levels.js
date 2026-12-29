@@ -697,4 +697,14 @@ const TEST_ROOM = {
   blood: [[4.0,4.6],[5.4,5.6],[9.0,5.0],[9.2,9.6],[12.6,4.4],[13.4,10.8],[4.4,10.0],[8.6,13.8],[8.2,14.9],[9.1,15.3],[7.6,15.6]],
 };
 
-export const LEVEL_BY_ID = (id) => CLEAN_SCENE ? TEST_ROOM : (LEVELS.find(l => l.id === id) || LEVELS[0]);
+/* أوضة العرض: كل المجسمات المستعملة، كل واحد على قاعدة مرقّمة (js/showroom.js) */
+export const SHOWROOM = {
+  id: 'showroom', variant: 'clean', cleanScene: true,
+  spawn: { x: 0, z: 13.5, yaw: 0 },
+  fog: { color: 0x0a0d11, density: 0.0016 },
+  ambient: { color: 0xffffff, intensity: 0.6 },
+  lights: [], props: [], characters: [], items: [], blood: [],
+  exit: null,
+};
+
+export const LEVEL_BY_ID = (id) => (id === 'showroom') ? SHOWROOM : (CLEAN_SCENE ? TEST_ROOM : (LEVELS.find(l => l.id === id) || LEVELS[0]));

@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.js';
 import { AudioSys, SFX } from './audio.js';
 import { Kit } from './props.js';
 import { buildWorld, WALL_H } from './world.js';
+import { buildShowroom } from './showroom.js';
 import { Player } from './player.js';
 import { Monster } from './monsters.js';
 import { LEVELS, LEVEL_BY_ID } from './levels.js';
@@ -231,7 +232,7 @@ class Game {
     const show = (id) => $(id).classList.remove('hidden');
     const hide = (id) => $(id).classList.add('hidden');
 
-    const startGame = () => { this.audio.resume(); this.startLevel(1, true); };
+    const startGame = () => { this.audio.resume(); this.startLevel('showroom', true); };
     this.bindMenu(startGame);
     if ($('m-continue')) $('m-continue').onclick = () => {
       const p = this.getProgress();
@@ -444,7 +445,9 @@ class Game {
     }, 500);
 
     await new Promise(r => setTimeout(r, 60));
-    this.world = await buildWorld({ scene: this.scene, kit: this.kit, def, quality: this.quality, audio: this.audio });
+    this.world = (id === 'showroom')
+      ? await buildShowroom({ scene: this.scene, quality: this.quality })
+      : await buildWorld({ scene: this.scene, kit: this.kit, def, quality: this.quality, audio: this.audio });
 
     if (!this.player){
       this.player = new Player(this.camera, this.audio);
@@ -905,7 +908,8 @@ class Game {
 
   /* ---------------- الخروج من المرحلة ---------------- */
   checkExitReady(){
-    const ex = this.world.exits[0];
+    const ex = this.world.exits && this.world.exits[0];
+    if (!ex) return true;
     const need = this.world.def.exit.need;
     let ready = true;
     if (need && need !== 'run') ready = this.keys.includes(need);
@@ -917,7 +921,8 @@ class Game {
 
   updateExit(){
     if (!this.world) return;
-    const ex = this.world.exits[0];
+    const ex = this.world.exits && this.world.exits[0];
+    if (!ex) return;
     const p = this.player.pos;
     const inside = p.x > ex.x1 && p.x < ex.x2 && p.z > ex.z1 && p.z < ex.z2;
     if (!inside) { ex.warned = false; return; }

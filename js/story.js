@@ -1,5 +1,5 @@
 // story.js — نص الحكاية: أوراق، ملفات مرضى، تسجيلات، أهداف المراحل
-export const VERSION = 'v1.24.0';
+export const VERSION = 'v1.26.0';
 
 export const PAPER = {
   n1: { kind:'ورقة', date:'', title:'ورقة', body:'' },
@@ -145,6 +145,11 @@ export const TAPES = {
 };
 
 export const LEVELS_STORY = {
+  showroom: {
+    title: 'أوضة العرض',
+    num: 'معاينة',
+    sub: 'كل مجسم مستعمل في اللعبة، كل واحد على قاعدة و مرقّم. امشي حر و لف حوالين أي حاجة.',
+  },
   1: {
     title:'الشيفت',
     num:'المرحلة ١',
