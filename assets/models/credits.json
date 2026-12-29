@@ -94,5 +94,13 @@
   "license_url": "https://creativecommons.org/licenses/by/3.0/",
   "url": "https://poly.pizza/m/dCEsSsJJ1Md",
   "file": "mgr-chair.glb"
+ },
+ "mgr-desk": {
+  "title": "Desk (executive)",
+  "author": "CMHT Oculus",
+  "license": "CC-BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0/",
+  "url": "https://poly.pizza/m/7zuvXWL0v7f",
+  "file": "mgr-desk.glb"
  }
 }

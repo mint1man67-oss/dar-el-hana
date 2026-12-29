@@ -587,7 +587,7 @@ const TEST_ROOM = {
     { doorId: 'd2', file: 'exit-door.glb', h: 2.1, swing: true },
     { doorId: 'd3', file: 'ward-door.glb', h: 2.1, swing: false },
   ],
-  tableLamp: { x: 20.15, z: 3.32, y: 0.75, i: 1.7 },
+  tableLamp: { x: 20.02, z: 2.28, y: 0.75, i: 1.7 },
   doorwayModel: { x: 14.5, z: 7.5, rot: Math.PI / 2, h: 2.1 },
   hides: [], monsters: [],
   signs: [
@@ -596,23 +596,23 @@ const TEST_ROOM = {
   ],
   posters: [], medical: [],
   props: [
-    { n: 'desk', x: 20.5, z: 3.5, rot: 0, s: 0.813 },
     { n: 'bookcaseClosed', x: 15.9, z: 5.4, rot: Math.PI / 2, s: 0.95 },
     { n: 'bookcaseOpen', x: 26.3, z: 4.3, rot: -Math.PI / 2, s: 0.95 },
     { n: 'rugRectangle', x: 20.5, z: 6.9, rot: 0, s: 1.15 },
     { n: 'pottedPlant', x: 16.4, z: 12.6, rot: 0, s: 1.1 },
   ],
   desk: { x: 8, z: 9.0, rot: 0, w: 1.30, d: 0.65, h: 0.75 },
+  mgrDesk: { x: 20.5, z: 2.44, rot: 0, h: 0.75 },
   chairs: [
     { id: 'chair1', file: 'office-chair.glb', x: 8, z: 9.80, rot: Math.PI, h: 1.10, seatRaw: 0.494, eye: 1.15, seatZ: 0.08 },
-    { id: 'chair2', file: 'mgr-chair.glb',    x: 20.5, z: 4.45, rot: Math.PI, h: 1.20, seatRaw: 17, eye: 1.13 },
+    { id: 'chair2', file: 'mgr-chair.glb',    x: 20.5, z: 3.50, rot: Math.PI, h: 1.20, seatRaw: 17, eye: 1.13 },
     { id: 'chair3', file: 'armchair.glb',     x: 24.4, z: 11.4, rot: -2.2, h: 0.88, seatRaw: 18.5, eye: 1.10 },
   ],
   computer: { monitorH: 0.30, dx: 0, dz: -0.25, caseX: 7.42, caseZ: 8.74 },
   items: [
     { t:'note', id:'n1', x:7.46, z:8.98, y:0.75, flat:true, rot:0.18 },
     { t:'key',  id:'k1', x:8.60, z:9.06, y:0.75, len:0.065, rot2:0.7, label:'مفتاح' },
-    { t:'note', id:'n2', x:20.35, z:3.38, y:0.75, flat:true, rot:0.35 },
+    { t:'note', id:'n2', x:21.02, z:2.55, y:0.75, flat:true, rot:0.35 },
   ],
 };
 

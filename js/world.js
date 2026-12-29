@@ -409,6 +409,31 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
     }
   }
 
+  /* ---------- مكتب المدير: مجسم CMHT Oculus (CC-BY 3.0) ---------- */
+  if (def.mgrDesk){
+    const D2 = def.mgrDesk;
+    try {
+      const gltf = await gltfLoader.loadAsync('assets/models/mgr-desk.glb');
+      const model = gltf.scene;
+      const box0 = new THREE.Box3().setFromObject(model);
+      const size0 = new THREE.Vector3(); box0.getSize(size0);
+      const scl = (D2.h || 0.75) / size0.y;
+      model.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+      model.position.set(-(box0.min.x + box0.max.x) / 2, -box0.min.y, -(box0.min.z + box0.max.z) / 2);
+      const wrap = new THREE.Group();
+      wrap.add(model);
+      wrap.scale.setScalar(scl);
+      wrap.position.set(D2.x, 0, D2.z);
+      wrap.rotation.y = D2.rot || 0;
+      group.add(wrap);
+      const box = new THREE.Box3().setFromObject(wrap);
+      const sz = new THREE.Vector3(); box.getSize(sz);
+      world.mgrDesk = { x: D2.x, z: D2.z, w: +sz.x.toFixed(3), d: +sz.z.toFixed(3), top: +box.max.y.toFixed(3) };
+      const hw = sz.x / 2, hd = sz.z / 2;
+      colliders.push({ x1: D2.x - hw, z1: D2.z - hd, x2: D2.x + hw, z2: D2.z + hd });
+    } catch (e) { console.warn('manager desk failed', e && e.message); }
+  }
+
   /* ---------- كراسي: مجسمات (CC0 / CC-BY) + مكان الجلوس ---------- */
   // نفس الكود لكل كرسي — أي كرسي في def.chairs بياخد نفس منطق الجلوس
   const chairDefs = def.chairs || (def.chair ? [def.chair] : []);
