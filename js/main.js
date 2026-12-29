@@ -459,7 +459,7 @@ class Game {
     const isShowroom = String(id).startsWith('showroom');
     const roomKey = (id === 'showroom') ? 'furniture' : String(id).replace('showroom-', '');
     this.world = isShowroom
-      ? await buildShowroom({ scene: this.scene, quality: this.quality, room: roomKey })
+      ? await buildShowroom({ scene: this.scene, quality: this.quality, room: roomKey, renderer: this.renderer })
       : await buildWorld({ scene: this.scene, kit: this.kit, def, quality: this.quality, audio: this.audio });
 
     if (!this.player){

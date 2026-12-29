@@ -1,6 +1,8 @@
 // showroom.js — أوضة عرض كبيرة فيها كل مجسم مستعمل في اللعبة، كل واحد على قاعدة و مرقّم
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/jsm/GLTFLoader.js';
+import { KTX2Loader } from './vendor/jsm/KTX2Loader.js';
+import { MeshoptDecoder } from './vendor/libs/meshopt_decoder.module.js';
 
 /* كل عنصر: file, اسم عربي, مفتاح الكريديت, و نوع التحميل */
 const CHARACTERS = [
@@ -126,64 +128,85 @@ export const ROOMS = {
   chars:     { id: 'showroom-chars', title: 'أوضة شخصيات',          sub: 'فاضية — مستنية المجسمات' },
   ruined:    { id: 'showroom-ruined',title: 'أوضة مستشفى متدمرة',   sub: 'فاضية — مستنية المجسمات' },
   chars2:    { id: 'showroom-chars2',title: 'أوضة شخصيات ٢',        sub: 'فاضية — مستنية المجسمات' },
-  exterior:  { id: 'showroom-exterior', title: 'الخارجي',              sub: 'المستشفى من بره — جنينة و شجر' },
+  exterior:  { id: 'showroom-exterior', title: 'أوضة عرض الخارجي',     sub: 'عرض أساسيات المشهد الخارجي' },
 };
 
-/* ---------- المشهد الخارجي: مستشفى + جنينة + شجر ---------- */
-async function buildExterior({ scene, quality, roomDef }){
+/* ---------- أوضة عرض الخارجي: المبنى و نوعين شجر للمقارنة ---------- */
+async function buildExterior({ scene, quality, roomDef, renderer }){
   const group = new THREE.Group(); scene.add(group);
-  scene.background = new THREE.Color(0x9fc2e0);
-  scene.fog = new THREE.Fog(0x9fc2e0, 55, 130);
+  scene.background = new THREE.Color(0xc2c7cc);
+  scene.fog = new THREE.Fog(0xc2c7cc, 90, 200);
 
   const colliders = [], mixers = [], lights = [], swayers = [];
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshLambertMaterial({ color: 0x5d7f45 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: 0x7b8187 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; group.add(ground);
 
-  const amb = new THREE.AmbientLight(0xffffff, 0.85); scene.add(amb);
-  const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x4a5c3a, 0.75); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff2d8, 1.0); sun.position.set(20, 30, 14);
+  const amb = new THREE.AmbientLight(0xffffff, 1.1); scene.add(amb);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x6a7076, 0.7); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff2d8, 0.85); sun.position.set(20, 30, 14);
   sun.castShadow = false; scene.add(sun);
 
   const loader = new GLTFLoader();
-  const total = 2; let done = 0;
+  // مبنى tevy مضغوط بـmeshopt و KTX2، فمحتاج الديكودرز
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  if (renderer){
+    const ktx2 = new KTX2Loader().setTranscoderPath('js/vendor/libs/basis/').detectSupport(renderer);
+    loader.setKTX2Loader(ktx2);
+  }
+  const ITEMS = [
+    { file: 'hosp_tevy_lod2.glb', label: 'مبنى المستشفى (tevy LOD2)', x: -24, wide: 16, deep: 13, copies: 1, target: 12 },
+    { file: 'tree_quat_a.glb',    label: 'شجر Quaternius ١', x: 2,   wide: 13, deep: 13, copies: 4, target: 7 },
+    { file: 'tree_quat_b.glb',    label: 'شجر Quaternius ٢', x: 26,  wide: 13, deep: 13, copies: 4, target: 7 },
+  ];
+  let done = 0; const total = ITEMS.length;
   const report = () => { if (typeof window.__loadProgress === 'function') window.__loadProgress(done, total, Math.min(0.99, done / total), ''); };
 
-  try {
-    const g = await loader.loadAsync('assets/models/hospital_ext.glb');
-    const m = g.scene;
-    m.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = true; } });
-    const box = new THREE.Box3().setFromObject(m); const sz = new THREE.Vector3(); box.getSize(sz);
-    const sc = 34 / Math.max(0.001, Math.max(sz.x, sz.z));
-    const wrap = new THREE.Group(); wrap.add(m); wrap.scale.setScalar(sc);
-    const b2 = new THREE.Box3().setFromObject(wrap); const c2 = new THREE.Vector3(); b2.getCenter(c2);
-    wrap.position.set(-c2.x, -b2.min.y, -c2.z - 26);
-    group.add(wrap);
-    const b3 = new THREE.Box3().setFromObject(wrap);
-    colliders.push({ x1: b3.min.x, z1: b3.min.z, x2: b3.max.x, z2: b3.max.z });
-  } catch(e){ console.warn('hospital failed', e && e.message); }
-  done++; report();
+  for (let idx = 0; idx < ITEMS.length; idx++){
+    const it = ITEMS[idx];
+    const base = new THREE.Mesh(new THREE.BoxGeometry(it.wide, 0.35, it.deep), new THREE.MeshLambertMaterial({ color: 0x2f3439 }));
+    base.position.set(it.x, 0.175, 0); base.receiveShadow = true; group.add(base);
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(base.geometry), new THREE.LineBasicMaterial({ color: 0x9aa2ab, transparent: true, opacity: 0.55 }));
+    edge.position.copy(base.position); group.add(edge);
+    colliders.push({ x1: it.x - it.wide/2, z1: -it.deep/2, x2: it.x + it.wide/2, z2: it.deep/2 });
 
-  try {
-    const g = await loader.loadAsync('assets/models/tree_quat.glb');
-    const src = g.scene;
-    const spots = [[-26,-4],[24,-6],[-30,-18],[30,-16],[-18,4],[18,2],[-34,6],[34,4],[-12,6],[12,5]];
-    for (const [x, z] of spots){
-      const t = src.clone(true);
-      t.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = true; } });
-      const bb = new THREE.Box3().setFromObject(t); const ss = new THREE.Vector3(); bb.getSize(ss);
-      t.scale.setScalar((6 + Math.random() * 3) / Math.max(0.001, ss.y));
-      const b2 = new THREE.Box3().setFromObject(t);
-      t.position.set(x - (b2.min.x + b2.max.x) / 2, -b2.min.y, z - (b2.min.z + b2.max.z) / 2);
-      t.rotation.y = Math.random() * Math.PI * 2;
-      group.add(t);
-    }
-  } catch(e){ console.warn('trees failed', e && e.message); }
-  done++; report();
+    let maxY = 6;
+    try {
+      const g = await loader.loadAsync('assets/models/' + it.file);
+      const src = g.scene;
+      const box0 = new THREE.Box3().setFromObject(src); const s0 = new THREE.Vector3(); box0.getSize(s0);
+      const sc = it.target / Math.max(0.001, Math.max(s0.x, s0.y, s0.z));
+      for (let c = 0; c < it.copies; c++){
+        const m = (c === 0) ? src : src.clone(true);
+        m.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = true; } });
+        const wrap = new THREE.Group(); wrap.add(m); wrap.scale.setScalar(sc);
+        const ang = (c / it.copies) * Math.PI * 2;
+        const rr = it.copies === 1 ? 0 : Math.min(it.wide, it.deep) * 0.26;
+        const px = it.x + Math.cos(ang) * rr, pz = Math.sin(ang) * rr;
+        const b2 = new THREE.Box3().setFromObject(wrap);
+        wrap.position.set(px - (b2.min.x + b2.max.x)/2, 0.35 - b2.min.y, pz - (b2.min.z + b2.max.z)/2);
+        group.add(wrap);
+        const b3 = new THREE.Box3().setFromObject(wrap);
+        maxY = Math.max(maxY, b3.max.y);
+      }
+    } catch(e){ console.warn('ext item failed', it.file, e && e.message); }
+
+    const numT = labelTexture([{ text: String(idx + 1), font: 'bold 170px system-ui, sans-serif', color: '#ffe9c9', y: 128 }], { bg: 'rgba(18,20,24,.92)' });
+    const num = new THREE.Sprite(new THREE.SpriteMaterial({ map: numT, transparent: true, depthWrite: false, opacity: 0.85 }));
+    num.position.set(it.x, maxY + 2.0, 0); num.scale.set(1.0, 1.0, 1); group.add(num);
+    const nmT = labelTexture([{ text: it.label, font: '600 46px system-ui, sans-serif', color: '#e9e2d4', y: 80 }], { w: 512, h: 140 });
+    const nm = new THREE.Sprite(new THREE.SpriteMaterial({ map: nmT, transparent: true, depthWrite: false, opacity: 0.85 }));
+    nm.position.set(it.x, maxY + 1.05, 0); nm.scale.set(4.6, 1.25, 1); group.add(nm);
+    const fnT = labelTexture([{ text: String(idx + 1), font: 'bold 150px system-ui, sans-serif', color: '#2a2e33', y: 128 }], { w: 256, h: 256 });
+    const fn = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshBasicMaterial({ map: fnT, transparent: true, depthWrite: false }));
+    fn.rotation.x = -Math.PI / 2; fn.position.set(it.x, 0.02, it.deep/2 + 1.6); group.add(fn);
+
+    done++; report();
+  }
 
   return {
-    def: { id: roomDef.id, room: 'exterior', cleanScene: true, fog: { color: 0x9fc2e0, density: 0 }, spawn: { x: 0, z: 22, yaw: 0 } },
+    def: { id: roomDef.id, room: 'exterior', cleanScene: true, fog: { color: 0xc2c7cc, density: 0 }, spawn: { x: 2, z: 20, yaw: 0 } },
     colliders, mixers, swayers, dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
-    bedTops: [], showroomItems: [], room: 'exterior', roomDef, shadowLight: sun, group, time: 0,
+    bedTops: [], showroomItems: ITEMS, room: 'exterior', roomDef, shadowLight: sun, group, time: 0,
     update(dt){ this.time += dt; },
     dispose(){
       scene.remove(group); scene.remove(amb); scene.remove(hemi); scene.remove(sun);
@@ -193,9 +216,9 @@ async function buildExterior({ scene, quality, roomDef }){
   };
 }
 
-export async function buildShowroom({ scene, quality, room = 'furniture' }){
+export async function buildShowroom({ scene, quality, room = 'furniture', renderer }){
   const roomDef = ROOMS[room] || ROOMS.furniture;
-  if (room === 'exterior') return await buildExterior({ scene, quality, roomDef });
+  if (room === 'exterior') return await buildExterior({ scene, quality, roomDef, renderer });
   const group = new THREE.Group();
   scene.add(group);
 
