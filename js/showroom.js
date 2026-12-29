@@ -137,6 +137,7 @@ export const ROOMS = {
   exterior:  { id: 'showroom-exterior', title: 'أوضة عرض الخارجي',     sub: 'عرض أساسيات المشهد الخارجي' },
   bath:      { id: 'showroom-bath', title: 'أوضة حمام مستشفى',     sub: 'هيكل بس — حيطان بلاط و أرضية و سقف و فتحة باب' },
   consult:   { id: 'showroom-consult', title: 'أوضة استشارة',       sub: 'أوضة استشارة نفسية صغيرة — كرسيين و ترابيزة و مراية سحرية' },
+  ward7:     { id: 'showroom-ward7', title: 'عنبر ٧',               sub: 'أوضة مستشفى مهجورة — حشوات واقية و تراب و إضاءة ضعيفة' },
 };
 
 /* ---------- أوضة عرض الخارجي: المبنى و نوعين شجر للمقارنة ---------- */
@@ -332,7 +333,7 @@ async function buildExterior({ scene, quality, roomDef, renderer }){
     bedTops: [], showroomItems: ITEMS, room: 'exterior', roomDef, shadowLight: sun, group, time: 0,
     update(dt){ this.time += dt; },
     dispose(){
-      scene.remove(group); scene.remove(amb); scene.remove(hemi); scene.remove(sun);
+      scene.remove(group); scene.remove(amb); scene.remove(hemi); scene.remove(fill); scene.remove(sun);
       scene.fog = null; scene.background = null;
       group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
     },
@@ -1160,12 +1161,398 @@ async function buildConsult({ scene, quality, roomDef, renderer }){
   };
 }
 
+/* ---------- عنبر ٧: أوضة مستشفى مهجورة — حشوات واقية على الحيطة و الأرضية ---------- */
+async function buildWard7({ scene, quality, roomDef }){
+  const group = new THREE.Group(); scene.add(group);
+  scene.background = new THREE.Color(0x08090a);
+  const colliders = [], lights = [];
+  const W = 4.4, D = 5.4, H = 2.9, T = 0.18;
+  const X = W / 2, Z = D / 2;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  /* نسيج الحيطة: أبيض مصفر متوسخ */
+  const wallTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ded9c6'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 220; i++){
+      const r = 120 + Math.random() * 40, gg = 110 + Math.random() * 36, b = 82 + Math.random() * 30;
+      g.fillStyle = `rgba(${r|0},${gg|0},${b|0},${(0.03 + Math.random() * 0.08).toFixed(3)})`;
+      g.beginPath(); g.ellipse(rnd(0,512), rnd(0,512), rnd(18,140), rnd(12,80), rnd(0,3), 0, Math.PI*2); g.fill();
+    }
+    for (let i = 0; i < 24; i++){
+      const x = rnd(0,512), w = rnd(2,9), h = rnd(50,220);
+      const grd = g.createLinearGradient(0, 0, 0, h);
+      grd.addColorStop(0, 'rgba(92,80,58,.17)'); grd.addColorStop(1, 'rgba(92,80,58,0)');
+      g.fillStyle = grd; g.save(); g.translate(x, rnd(0,180)); g.fillRect(0, 0, w, h); g.restore();
+    }
+    const grd2 = g.createLinearGradient(0, 512, 0, 300);
+    grd2.addColorStop(0, 'rgba(64,56,40,.36)'); grd2.addColorStop(1, 'rgba(64,56,40,0)');
+    g.fillStyle = grd2; g.fillRect(0, 300, 512, 212);
+    for (let i = 0; i < 800; i++){
+      g.fillStyle = `rgba(58,52,38,${(0.02 + Math.random() * 0.06).toFixed(3)})`;
+      g.fillRect(rnd(0,512), rnd(0,512), rnd(1,3), rnd(1,3));
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  })();
+
+  /* نسيج الحشوة: قماش بيج قديم (border = خط الحياكة على الحدود) */
+  const makePadTex = (border) => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#e6e2d6'; g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 3){
+      g.fillStyle = `rgba(${186 + Math.random()*30|0},${180 + Math.random()*26|0},${158 + Math.random()*22|0},.35)`;
+      g.fillRect(0, y, 256, 1);
+    }
+    for (let x = 0; x < 256; x += 3){
+      g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(x, 0, 1, 256);
+    }
+    for (let i = 0; i < 130; i++){
+      g.fillStyle = `rgba(${118+Math.random()*36|0},${110+Math.random()*30|0},${88+Math.random()*24|0},${(0.02+Math.random()*0.07).toFixed(3)})`;
+      g.beginPath(); g.ellipse(rnd(0,256), rnd(0,256), rnd(6,44), rnd(4,30), rnd(0,3), 0, Math.PI*2); g.fill();
+    }
+    for (let i = 0; i < 500; i++){
+      g.fillStyle = `rgba(52,46,34,${(0.03+Math.random()*0.08).toFixed(3)})`;
+      g.fillRect(rnd(0,256), rnd(0,256), rnd(1,2), rnd(1,2));
+    }
+    if (border){
+      g.strokeStyle = 'rgba(104,96,78,.30)'; g.lineWidth = 5; g.strokeRect(2.5, 2.5, 251, 251);
+      g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2; g.strokeRect(8, 8, 240, 240);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  };
+  const padTex = makePadTex(true);
+  const padTexPlain = makePadTex(false);
+
+  /* نسيج أرضية فينيل متوسخة */
+  const floorTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#8b8779'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 320; i++){
+      g.fillStyle = `rgba(${110+Math.random()*40|0},${104+Math.random()*36|0},${86+Math.random()*30|0},${(0.05+Math.random()*0.12).toFixed(3)})`;
+      g.beginPath(); g.ellipse(rnd(0,512), rnd(0,512), rnd(10,90), rnd(8,60), rnd(0,3), 0, Math.PI*2); g.fill();
+    }
+    for (let i = 0; i < 40; i++){
+      g.strokeStyle = `rgba(58,54,44,${(0.05+Math.random()*0.1).toFixed(3)})`; g.lineWidth = rnd(1,3);
+      g.beginPath(); const sx = rnd(0,512), sy = rnd(0,512);
+      g.moveTo(sx, sy); g.lineTo(sx + rnd(-90,90), sy + rnd(-90,90)); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(W/2.2, D/2.2); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  })();
+
+  /* نسيج تراب */
+  const dustTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 256, 256);
+    for (let i = 0; i < 900; i++){
+      g.fillStyle = `rgba(${196+Math.random()*40|0},${190+Math.random()*36|0},${172+Math.random()*30|0},${(0.05+Math.random()*0.30).toFixed(3)})`;
+      g.beginPath(); g.ellipse(rnd(0,256), rnd(0,256), rnd(3,26), rnd(2,16), rnd(0,3), 0, Math.PI*2); g.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+
+  const box = (w, h, d, mat, x, y, z, solid = true) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.receiveShadow = true; group.add(m);
+    if (solid) colliders.push({ x1: x - w/2, z1: z - d/2, x2: x + w/2, z2: z + d/2 });
+    return m;
+  };
+
+  /* أرضية و سقف */
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72, metalness: 0.02 }));
+  fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; group.add(fl);
+  const ceilTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#c9c7bd'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 160; i++){
+      g.fillStyle = `rgba(${150+Math.random()*30|0},${140+Math.random()*26|0},${116+Math.random()*22|0},${(0.04+Math.random()*0.12).toFixed(3)})`;
+      g.beginPath(); g.ellipse(rnd(0,512), rnd(0,512), rnd(14,110), rnd(10,70), rnd(0,3), 0, Math.PI*2); g.fill();
+    }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const ce = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.97, side: THREE.DoubleSide, emissive: 0x1b1c1a, emissiveIntensity: 1 }));
+  ce.rotation.x = Math.PI / 2; ce.position.y = H; group.add(ce);
+
+  /* الحيطة: الداخل بالظبط على حدود الأوضة */
+  const wallMatN = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.97, metalness: 0 });
+  const wallMatE = new THREE.MeshStandardMaterial({ map: wallTex.clone(), roughness: 0.97, metalness: 0 });
+  wallMatE.map.repeat.set(1.4, 1.1); wallMatE.map.needsUpdate = true;
+  wallMatN.map.repeat.set(1.2, 1.1); wallMatN.map.needsUpdate = true;
+  box(W + T*2, H, T, wallMatN, 0, H/2, -Z - T/2, false);            // شمال
+  box(T, H, D, wallMatE, -X - T/2, H/2, 0, false);                  // غرب
+  box(T, H, D, wallMatE,  X + T/2, H/2, 0, false);                  // شرق
+  colliders.push({ x1: -X, z1: -Z - 0.4, x2: X, z2: -Z });
+  colliders.push({ x1: -X - 0.4, z1: -Z, x2: -X, z2: Z });
+  colliders.push({ x1:  X, z1: -Z, x2: X + 0.4, z2: Z });
+
+  /* الحيطة الجنوبية بفتحة الباب */
+  const DOOR = 1.0, DOOR_H = 2.10;
+  const sw = (W - DOOR) / 2;
+  box(sw, H, T, wallMatN, -(DOOR/2 + sw/2), H/2, Z + T/2, false);
+  box(sw, H, T, wallMatN,  (DOOR/2 + sw/2), H/2, Z + T/2, false);
+  box(DOOR, H - DOOR_H, T, wallMatN, 0, DOOR_H + (H - DOOR_H)/2, Z + T/2, false);
+  colliders.push({ x1: -X, z1: Z, x2: X, z2: Z + 0.4 });
+
+  /* حواف الباب */
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x8e8a80, roughness: 0.85, metalness: 0.1 });
+  box(0.06, DOOR_H, 0.14, frameMat, -DOOR/2 - 0.03, DOOR_H/2, Z - 0.02, false);
+  box(0.06, DOOR_H, 0.14, frameMat,  DOOR/2 + 0.03, DOOR_H/2, Z - 0.02, false);
+  box(DOOR + 0.12, 0.07, 0.14, frameMat, 0, DOOR_H + 0.035, Z - 0.02, false);
+
+  /* الباب: تقيل قديم */
+  const doorTex = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#6e736a'; g.fillRect(0, 0, 256, 512);
+    for (let i = 0; i < 150; i++){
+      g.fillStyle = `rgba(${80+Math.random()*40|0},${86+Math.random()*36|0},${78+Math.random()*30|0},${(0.08+Math.random()*0.2).toFixed(3)})`;
+      g.beginPath(); g.ellipse(rnd(0,256), rnd(0,512), rnd(4,40), rnd(4,30), rnd(0,3), 0, Math.PI*2); g.fill();
+    }
+    for (let i = 0; i < 24; i++){
+      g.strokeStyle = `rgba(40,44,40,${(0.10+Math.random()*0.2).toFixed(3)})`; g.lineWidth = rnd(1,2);
+      g.beginPath(); const sx = rnd(0,256), sy = rnd(0,512); g.moveTo(sx, sy); g.lineTo(sx + rnd(-40,40), sy + rnd(-70,70)); g.stroke();
+    }
+    const grd = g.createLinearGradient(0, 512, 0, 380);
+    grd.addColorStop(0, 'rgba(40,38,30,.4)'); grd.addColorStop(1, 'rgba(40,38,30,0)');
+    g.fillStyle = grd; g.fillRect(0, 380, 256, 132);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.8, metalness: 0.08 });
+  const leaf = box(DOOR - 0.03, DOOR_H - 0.02, 0.07, doorMat, 0, DOOR_H/2, Z - 0.06, false);
+  leaf.receiveShadow = true;
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x8b908c, roughness: 0.58, metalness: 0.55 });
+  box(0.80, 0.30, 0.014, steelMat, 0, 1.08, Z - 0.105, false);      // بلاك دفع
+  box(0.86, 0.22, 0.014, steelMat, 0, 0.20, Z - 0.105, false);      // بلاك رجل
+  for (const hy of [0.45, 1.25, 1.95]) box(0.05, 0.13, 0.05, steelMat, -DOOR/2 + 0.02, hy, Z - 0.045, false);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.16, 10), steelMat);
+  handle.rotation.z = Math.PI / 2; handle.position.set(DOOR/2 - 0.14, 1.02, Z - 0.12); group.add(handle);
+
+  /* لوحة الاسم: عنبر 7 / WARD 7 */
+  const plateTex = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 288;
+    const g = c.getContext('2d');
+    g.fillStyle = '#9a9d97'; g.fillRect(0, 0, 512, 288);
+    for (let x = 0; x < 512; x += 2){
+      g.fillStyle = `rgba(${150+Math.random()*60|0},${152+Math.random()*60|0},${148+Math.random()*56|0},.35)`;
+      g.fillRect(x, 0, 1, 288);
+    }
+    for (let i = 0; i < 60; i++){
+      g.fillStyle = `rgba(70,72,68,${(0.04+Math.random()*0.12).toFixed(3)})`;
+      g.beginPath(); g.ellipse(rnd(0,512), rnd(0,288), rnd(6,40), rnd(4,24), rnd(0,3), 0, Math.PI*2); g.fill();
+    }
+    g.strokeStyle = 'rgba(46,48,46,.85)'; g.lineWidth = 8; g.strokeRect(10, 10, 492, 268);
+    g.strokeStyle = 'rgba(228,230,226,.5)'; g.lineWidth = 3; g.strokeRect(20, 20, 472, 248);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.direction = 'rtl';
+    g.fillStyle = '#23262a';
+    g.font = 'bold 96px "Tahoma","Segoe UI","DejaVu Sans",sans-serif';
+    g.fillText('عنبر 7', 256, 104);
+    g.direction = 'ltr';
+    g.font = 'bold 62px "Tahoma","Segoe UI","DejaVu Sans",sans-serif';
+    g.fillStyle = '#2b2e31';
+    g.fillText('WARD 7', 256, 205);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  })();
+  const plateBack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.19, 0.012), steelMat);
+  plateBack.position.set(0.74, 1.45, Z - 0.012); group.add(plateBack);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.17), new THREE.MeshStandardMaterial({ map: plateTex, roughness: 0.5, metalness: 0.35 }));
+  plate.position.set(0.74, 1.45, Z - 0.019); plate.rotation.y = Math.PI; group.add(plate);
+
+  /* حشوات الحيطة: كل حشوة جسم لوحده */
+  const padGeos = [];
+  const padMats = [0xe9e4d4, 0xdcdad0, 0xf0ebdf, 0xd0cfc7].map(col => {
+    const m = new THREE.MeshStandardMaterial({ map: padTex.clone(), color: col, roughness: 0.94, metalness: 0 });
+    m.map.needsUpdate = true; return m;
+  });
+  const tornMat = new THREE.MeshStandardMaterial({ color: 0x8b8271, roughness: 0.98 });
+  const matMats = [0xe2ddcd, 0xd6d3c7, 0xeae5d8, 0xcac8bf].map(col => {
+    const m = new THREE.MeshStandardMaterial({ map: padTexPlain.clone(), color: col, roughness: 0.96, metalness: 0 });
+    m.map.needsUpdate = true; return m;
+  });
+  const padGeo = (w, h, d) => {
+    const g = new THREE.BoxGeometry(w, h, d, 2, 2, 1);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++){
+      const zz = p.getZ(i);
+      if (zz > 0){
+        const fx = 1 - Math.abs(p.getX(i)) / (w/2), fy = 1 - Math.abs(p.getY(i)) / (h/2);
+        p.setZ(i, zz + 0.014 * Math.max(0, fx) * Math.max(0, fy));
+      }
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  const ROWS = [0.46, 1.11, 1.76, 2.41];
+  const addPanel = (w, h, cx, cy, cz, rotY, damaged) => {
+    const geo = padGeo(w, h, 0.10);
+    const m = new THREE.Mesh(geo, padMats[(Math.random() * padMats.length) | 0]);
+    m.position.set(cx, cy + rnd(-0.012, 0.012), cz);
+    m.rotation.set(rnd(-0.012, 0.012), rotY, rnd(-0.02, 0.02));
+    m.receiveShadow = true; group.add(m);
+    padGeos.push(geo);
+    if (damaged){
+      const tear = new THREE.Mesh(new THREE.BoxGeometry(rnd(0.12, 0.22), rnd(0.08, 0.16), 0.012), tornMat);
+      tear.position.set(cx + Math.sin(rotY) * 0.055, cy - 0.06, cz + Math.cos(rotY) * 0.055);
+      tear.rotation.y = rotY; group.add(tear);
+    }
+    return m;
+  };
+  const colN = [-1.65, -0.55, 0.55, 1.65], colS = [-1.08, 0, 1.08, 2.16, -2.16];
+  for (const cy of ROWS){
+    for (const cx of colN) if (Math.random() > 0.06) addPanel(1.02, 0.60, cx, cy, -Z + 0.055, 0, Math.random() < 0.12);
+    for (const cz of colS) if (Math.random() > 0.07){
+      addPanel(1.02, 0.60, -X + 0.055, cy, cz, Math.PI/2, Math.random() < 0.12);
+      addPanel(1.02, 0.60,  X - 0.055, cy, cz, -Math.PI/2, Math.random() < 0.12);
+    }
+    for (const cx of [-1.52, 1.52]) addPanel(1.14, 0.60, cx, cy, Z - 0.055, Math.PI, Math.random() < 0.14);
+    if (cy > 2.2) addPanel(0.90, 0.50, 0, cy + 0.06, Z - 0.055, Math.PI, false);
+  }
+
+  /* الأرضية: مراتب و حشوات و مخدات — كل واحدة جسم مستقل */
+  const matGeo = (w, h, d) => {
+    const g = new THREE.BoxGeometry(w, h, d, 2, 1, 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++){
+      if (p.getY(i) > 0){
+        const fx = 1 - Math.abs(p.getX(i)) / (w/2), fz = 1 - Math.abs(p.getZ(i)) / (d/2);
+        p.setY(i, p.getY(i) + 0.018 * Math.max(0, fx) * Math.max(0, fz));
+      }
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  const dustMat = new THREE.MeshStandardMaterial({ map: dustTex, transparent: true, opacity: 0.30, roughness: 1, depthWrite: false });
+  const addMattress = (w, d, x, z, rotY, h = 0.17) => {
+    const m = new THREE.Mesh(matGeo(w, h, d), matMats[(Math.random() * matMats.length) | 0]);
+    m.position.set(x, h/2, z); m.rotation.y = rotY; m.receiveShadow = true; group.add(m);
+    const dm = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.96, d * 0.96), dustMat);
+    dm.rotation.x = -Math.PI/2; dm.rotation.z = rotY;
+    dm.position.set(x, h + 0.008, z); group.add(dm);
+    return m;
+  };
+  addMattress(1.95, 0.95, 0, -1.95, 0);
+  addMattress(1.95, 0.95, -1.15, -0.65, 0.12);
+  addMattress(1.95, 0.95, 1.20, 0.05, -0.08);
+  addMattress(1.95, 0.95, 0.15, 1.30, 0.20);
+  addMattress(1.60, 0.90, 1.25, 2.20, 1.35);
+
+  const addCushion = (w, d, x, z, rotY, tilt) => {
+    const h = 0.14;
+    const m = new THREE.Mesh(matGeo(w, h, d), matMats[(Math.random() * matMats.length) | 0]);
+    m.position.set(x, h/2 + rnd(0, 0.01), z);
+    m.rotation.set(rnd(-tilt, tilt), rotY, rnd(-tilt, tilt));
+    m.receiveShadow = true; group.add(m);
+    return m;
+  };
+  for (let i = 0; i < 13; i++){
+    const x = rnd(-X + 0.55, X - 0.55), z = rnd(-Z + 0.55, Z - 0.75);
+    addCushion(rnd(0.48, 0.66), rnd(0.44, 0.62), x, z, rnd(0, Math.PI), 0.06);
+  }
+  const addPillow = (x, y, z, rotY, rx = 0, rz = 0) => {
+    const m = new THREE.Mesh(matGeo(0.52, 0.17, 0.36), matMats[(Math.random() * matMats.length) | 0]);
+    m.position.set(x, y, z); m.rotation.set(rx, rotY, rz); m.receiveShadow = true; group.add(m);
+    return m;
+  };
+  /* رصة مخدات في الركن الشمال شرقي */
+  let py = 0.085;
+  for (let i = 0; i < 5; i++){
+    addPillow(1.72 + rnd(-0.05, 0.05), py, -2.25 + rnd(-0.05, 0.05), rnd(-0.25, 0.25), 0, rnd(-0.05, 0.05));
+    py += 0.17;
+  }
+  /* رصة تانية صغيرة في الركن الجنوب غربي */
+  py = 0.085;
+  for (let i = 0; i < 3; i++){
+    addPillow(-1.75 + rnd(-0.05, 0.05), py, 2.05 + rnd(-0.05, 0.05), rnd(-0.3, 0.3), 0, rnd(-0.06, 0.06));
+    py += 0.17;
+  }
+  /* مخدات مرمية عشوائي */
+  const lying = [[-0.65, -2.35, 0.6], [0.95, -1.15, 1.9], [-1.85, -0.15, 0.4], [0.35, 0.55, 2.6], [1.65, 1.45, 1.1], [-0.95, 1.75, 2.2]];
+  for (const [lx, lz, r] of lying) addPillow(lx, 0.085, lz, r, 0, rnd(-0.08, 0.08));
+  /* مخدات مسنودة على الحيطة */
+  addPillow(-X + 0.20, 0.30, 0.55, Math.PI/2, 0, 0.9);
+  addPillow(X - 0.20, 0.28, -1.55, -Math.PI/2, 0, -0.95);
+
+  /* تراب: طبقة على الأرضية + أكوام في الأركان + غبار في الهوا */
+  const dustFloor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: dustTex.clone(), transparent: true, opacity: 0.26, roughness: 1, depthWrite: false }));
+  dustFloor.material.map.repeat.set(3, 3); dustFloor.material.map.needsUpdate = true;
+  dustFloor.rotation.x = -Math.PI/2; dustFloor.position.y = 0.004; group.add(dustFloor);
+  const pileMat = new THREE.MeshStandardMaterial({ color: 0x9d9788, roughness: 1 });
+  for (const [px2, pz2] of [[-X + 0.35, -Z + 0.35], [X - 0.35, -Z + 0.35], [-X + 0.35, Z - 0.35], [X - 0.35, Z - 0.35]]){
+    const pile = new THREE.Mesh(new THREE.ConeGeometry(0.30, 0.09, 10, 1), pileMat);
+    pile.position.set(px2, 0.045, pz2); pile.scale.set(1, 1, 1); group.add(pile);
+  }
+
+  const dustCount = 520;
+  const dustPos = new Float32Array(dustCount * 3);
+  for (let i = 0; i < dustCount; i++){
+    dustPos[i*3] = rnd(-X + 0.1, X - 0.1);
+    dustPos[i*3+1] = rnd(0.1, H - 0.1);
+    dustPos[i*3+2] = rnd(-Z + 0.1, Z - 0.1);
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const dustPts = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xdcd8c8, size: 0.0075, transparent: true, opacity: 0.5, depthWrite: false, sizeAttenuation: true }));
+  group.add(dustPts);
+
+  /* سقف: لمبة واحدة ضعيفة باردة */
+  const fixtureMat = new THREE.MeshStandardMaterial({ color: 0x6a6a64, roughness: 0.9, metalness: 0.1 });
+  box(0.98, 0.09, 0.34, fixtureMat, 0, H - 0.045, 0, false);
+  const diffuser = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.03, 0.27), new THREE.MeshStandardMaterial({ color: 0xdfe6ea, emissive: 0xbdd0dd, emissiveIntensity: 0.75, roughness: 0.6 }));
+  diffuser.position.set(0, H - 0.105, 0); group.add(diffuser);
+  const mainLight = new THREE.PointLight(0xc6d8e4, 1.35, 12, 1.5);
+  mainLight.position.set(0, H - 0.28, 0); scene.add(mainLight); lights.push(mainLight);
+  const fill = new THREE.PointLight(0xbcc8d2, 0.28, 8, 2);
+  fill.position.set(0, 0.85, 0.4); scene.add(fill); lights.push(fill);
+  const amb = new THREE.AmbientLight(0xb9c2c8, 0.26); scene.add(amb);
+  const hemi = new THREE.HemisphereLight(0xc8d4dc, 0x4a453c, 0.20); scene.add(hemi);
+
+  return {
+    def: { id: roomDef.id, room: 'ward7', cleanScene: true, fog: { color: 0x08090a, density: 0 }, spawn: { x: 0, z: Z - 0.85, yaw: 0, pitch: -0.02 } },
+    colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
+    bedTops: [], showroomItems: [], room: 'ward7', roomDef, shadowLight: null, group, time: 0,
+    update(dt){
+      this.time += dt;
+      const p = dustGeo.attributes.position;
+      for (let i = 0; i < dustCount; i++){
+        let y = p.getY(i) - dt * (0.012 + (i % 7) * 0.004);
+        if (y < 0.06) y = H - 0.12;
+        p.setY(i, y);
+        p.setX(i, p.getX(i) + Math.sin(this.time * 0.4 + i) * dt * 0.012);
+      }
+      p.needsUpdate = true;
+    },
+    dispose(){
+      scene.remove(group); scene.remove(amb); scene.remove(hemi);
+      for (const l of lights) scene.remove(l);
+      scene.background = null;
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      dustGeo.dispose();
+    },
+  };
+}
+
 export async function buildShowroom({ scene, quality, room = 'furniture', renderer }){
   const roomDef = ROOMS[room] || ROOMS.furniture;
   if (room === 'exterior') return await buildExterior({ scene, quality, roomDef, renderer });
   if (room === 'ruined') return await buildRuined({ scene, quality, roomDef, renderer });
   if (room === 'bath') return await buildBath({ scene, quality, roomDef, renderer });
   if (room === 'consult') return await buildConsult({ scene, quality, roomDef, renderer });
+  if (room === 'ward7') return await buildWard7({ scene, quality, roomDef });
   const group = new THREE.Group();
   scene.add(group);
 
