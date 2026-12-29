@@ -1711,6 +1711,60 @@ async function buildWard7({ scene, quality, roomDef }){
         g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + 60 + rr()*190, y0 + (rr()-0.5)*16); g.stroke();
       }
     }
+    if (kind === 'pool'){
+      for (let i = 0; i < 70; i++){
+        const a = rr()*Math.PI*2, d = Math.pow(rr(), 0.6) * 190;
+        g.fillStyle = ink(0.85 + rr()*0.12);
+        g.beginPath(); g.ellipse(256 + Math.cos(a)*d, 256 + Math.sin(a)*d*0.86, 40 + rr()*70, 30 + rr()*55, rr()*3, 0, Math.PI*2); g.fill();
+      }
+      for (let i = 0; i < 44; i++){
+        const a = rr()*Math.PI*2, d = 150 + rr()*72;
+        g.fillStyle = 'rgba(38,13,9,.72)';
+        g.beginPath(); g.ellipse(256 + Math.cos(a)*d, 256 + Math.sin(a)*d*0.86, 14 + rr()*34, 10 + rr()*26, rr()*3, 0, Math.PI*2); g.fill();
+      }
+      for (let i = 0; i < 26; i++){
+        const a = rr()*Math.PI*2, d = rr()*160;
+        g.fillStyle = i % 3 === 0 ? 'rgba(112,44,32,.32)' : 'rgba(44,14,10,.42)';
+        g.beginPath(); g.ellipse(256 + Math.cos(a)*d, 256 + Math.sin(a)*d*0.86, 20 + rr()*50, 14 + rr()*34, rr()*3, 0, Math.PI*2); g.fill();
+      }
+      for (let i = 0; i < 28; i++){
+        const x0 = 110 + rr()*280, y0 = 130 + rr()*240;
+        g.strokeStyle = 'rgba(30,10,8,.42)'; g.lineWidth = 1 + rr()*2;
+        g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (rr()-0.5)*64, y0 + (rr()-0.5)*64); g.stroke();
+      }
+    }
+    if (kind === 'drips'){
+      for (let i = 0; i < 7; i++){
+        const dx = 90 + rr()*320, len = 180 + rr()*310, w0 = 6 + rr()*9;
+        const grd = g.createLinearGradient(0, 0, 0, len);
+        grd.addColorStop(0, 'rgba(58,16,12,.9)');
+        grd.addColorStop(0.8, 'rgba(46,13,9,.7)');
+        grd.addColorStop(1, 'rgba(36,10,8,.32)');
+        g.fillStyle = grd;
+        g.beginPath();
+        g.moveTo(dx - w0/2, 0);
+        g.quadraticCurveTo(dx - w0*0.3, len*0.6, dx - w0*0.14, len);
+        g.lineTo(dx + w0*0.14, len);
+        g.quadraticCurveTo(dx + w0*0.3, len*0.6, dx + w0/2, 0);
+        g.closePath(); g.fill();
+      }
+    }
+    if (kind === 'drag'){
+      for (let i = 0; i < 7; i++){
+        const yy = 200 + (rr()-0.5)*140, hh = 16 + rr()*34;
+        const grd = g.createLinearGradient(20, 0, S-20, 0);
+        grd.addColorStop(0, 'rgba(60,17,12,.8)');
+        grd.addColorStop(0.65, 'rgba(52,15,11,.42)');
+        grd.addColorStop(1, 'rgba(46,13,9,0)');
+        g.fillStyle = grd;
+        g.beginPath(); g.ellipse(180 + rr()*90, yy, 170 + rr()*90, hh, rr()*0.1, 0, Math.PI*2); g.fill();
+      }
+      for (let i = 0; i < 40; i++){
+        const y0 = 170 + rr()*180, x0 = 40 + rr()*180;
+        g.strokeStyle = ink(0.2 + rr()*0.4); g.lineWidth = 1 + rr()*3; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + 70 + rr()*220, y0 + (rr()-0.5)*14); g.stroke();
+      }
+    }
     if (kind === 'mark'){
       for (let k = 0; k < 3; k++){
         g.save(); g.translate((rr()-0.5)*4, (rr()-0.5)*4);
@@ -1810,6 +1864,30 @@ async function buildWard7({ scene, quality, roomDef }){
   if (softBodies[19]) bloodOnTop(softBodies[19], texStain, 0.6, 0.6, 0.5);
   if (softBodies[24]) bloodOnTop(softBodies[24], texSpatter, 0.65, 0.65, 0.9);
   if (softBodies[30]) bloodOnTop(softBodies[30], texStain, 0.55, 0.55, -0.3);
+
+
+  /* ---- مسرح الحادثة: الحيطة الشمالية اللي عليها الطلاسم ---- */
+  const texPool = mkBlood('pool', 6123), texDrips = mkBlood('drips', 4487), texDrag = mkBlood('drag', 9109);
+  const nWall = panelInfo.filter(x => Math.abs(x.rotY) < 0.01);
+  /* آخر صفين من الحشوات متشرّبين دم */
+  bloodOnPanel(nearestPanel(nWall, 0.46, -0.55), texStain, 0.94, 0.96, 0);
+  bloodOnPanel(nearestPanel(nWall, 1.11, -0.55), texStain, 0.92, 0.96, 0);
+  /* خطوط نازلة طويلة ناشفة من الرسم */
+  bloodOnPanel(nearestPanel(nWall, 1.11, -0.55), texDrips, 0.82, 0.98, 0);
+  /* رشّات فوق الرسم */
+  bloodOnPanel(nearestPanel(nWall, 2.41, -0.55), texSpatter, 0.88, 0.95, 0.1);
+  /* بركة دم متجلطة على الأرض قدام الحيطة */
+  bloodOnFloor(texPool, 1.9, 1.25, -0.55, -1.15, 0.15);
+  bloodOnFloor(texPool, 1.05, 0.8, -1.30, -0.80, 1.1);
+  /* أثر سحب/زحف من البركة ناحية الباب */
+  bloodOnFloor(texDrag, 1.5, 0.85, -0.35, -0.55, -1.25);
+  bloodOnFloor(texDrag, 1.3, 0.7, 0.05, 0.55, -1.25);
+  bloodOnFloor(texDrag, 1.0, 0.6, 0.35, 1.45, -1.25);
+  /* نقط على المرتبة اللي جنب الحيطة */
+  if (softBodies[0]){
+    bloodOnTop(softBodies[0], texStain, 0.42, 0.5, 0.6);
+    bloodOnTop(softBodies[0], texSpatter, 0.5, 0.5, 1.4);
+  }
 
   /* تراب: طبقة على الأرضية + أكوام في الأركان + غبار في الهوا */
   const dustFloor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: dustTex.clone(), transparent: true, opacity: 0.26, roughness: 1, depthWrite: false }));
