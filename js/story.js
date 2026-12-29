@@ -1,5 +1,5 @@
 // story.js — نص الحكاية: أوراق، ملفات مرضى، تسجيلات، أهداف المراحل
-export const VERSION = 'v1.30.0';
+export const VERSION = 'v1.31.0';
 
 export const PAPER = {
   n1: { kind:'ورقة', date:'', title:'ورقة', body:'' },
