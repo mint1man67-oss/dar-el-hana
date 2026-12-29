@@ -29,7 +29,7 @@ export class Player {
     this.stepSide = 0;
     this.lastFootVol = 0;
 
-    const fl = new THREE.SpotLight(0xfff6e6, 62, 30, Math.PI / 6.0, 0.5, 1.25);
+    const fl = new THREE.SpotLight(0xfff6e6, 42, 28, Math.PI / 6.0, 0.55, 1.3);
     fl.position.set(0, 0, 0);
     fl.target.position.set(0, 0, -1);
     this.light = fl;
@@ -58,7 +58,7 @@ export class Player {
 
   toggleLight(){
     this.lightOn = !this.lightOn;
-    this.light.intensity = this.lightOn ? 62 : 0;
+    this.light.intensity = this.lightOn ? 42 : 0;
     this.handLight.intensity = this.lightOn ? 1.6 : 0;
     return this.lightOn;
   }
@@ -134,13 +134,13 @@ export class Player {
     }
     this.landDip *= Math.max(0, 1 - dt * 6);
 
-    // خطوات متزامنة مع الهزة
-    this.stepAcc += this.speed * dt;
+    // خطوات متزامنة مع الهزة (مربوطة بالحركة الفعلية)
+    if (this.speed > 0.6) this.stepAcc += this.speed * dt; else this.stepAcc = 0;
     const stepLen = run ? 1.45 : 1.85;
     if (this.stepAcc > stepLen){
       this.stepAcc = 0;
       this.stepSide ^= 1;
-      if (!this.hidden){
+      if (!this.hidden && this.speed > 0.6){
         const tile = this.surface === 'tile';
         const names = tile ? ['steps_tile', 'step_tile'] : ['steps_concrete', 'step_run', 'step_tile'];
         this.audio.playFirst(names, {

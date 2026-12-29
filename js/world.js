@@ -1,6 +1,7 @@
 // world.js — بناء المستشفى: حيطة بطبقات، أبواب، بروبس، إضاءة، ديكور متهدّم
 import * as THREE from './vendor/three.module.js';
 import { PROP_INFO } from './props.js';
+import { dressWorld } from './dress.js';
 
 const CELL = 1;
 export const WALL_H = 3.0;
@@ -183,10 +184,10 @@ function loadTex(loader, url){
 }
 
 const PALETTE = {
-  clean: { wall: 0xe8ece8, band: 0x93b7aa, skirt: 0x2c3438, floor: 0xcdd2cd, ceil: 0xd2d6d4, door: 0xd8d2c4, amb: 0xc6d4de, ambI: 0.55 },
-  ward7: { wall: 0xb0b0a4, band: 0x74806f, skirt: 0x2a2e2c, floor: 0x9a9e97, ceil: 0x8a8f8e, door: 0x8a7f6c, amb: 0x8a8074, ambI: 0.26 },
-  decay: { wall: 0x7a807a, band: 0x4a544c, skirt: 0x1d2222, floor: 0x676b64, ceil: 0x4c5252, door: 0x6a6154, amb: 0x5d6a74, ambI: 0.22 },
-  garage: { wall: 0x767c82, band: 0x4a5054, skirt: 0x23282a, floor: 0x4f5459, ceil: 0x3a4043, door: 0x5d6469, amb: 0x55636e, ambI: 0.20 },
+  clean: { wall: 0xe8ece8, band: 0xdfe6df, bandTile: 0xdfe6df, stripe: 0x2f7a63, skirt: 0x2c3438, floor: 0xcdd2cd, ceil: 0xd2d6d4, door: 0xd8d2c4, amb: 0xbfcede, ambI: 0.34 },
+  ward7: { wall: 0xb0b0a4, band: 0x9aa398, bandTile: 0x9aa398, stripe: 0x4a6b58, skirt: 0x2a2e2c, floor: 0x9a9e97, ceil: 0x8a8f8e, door: 0x8a7f6c, amb: 0x8a8074, ambI: 0.16 },
+  decay: { wall: 0x7a807a, band: 0x5e665e, bandTile: 0x5e665e, stripe: 0x3a5548, skirt: 0x1d2222, floor: 0x676b64, ceil: 0x4c5252, door: 0x6a6154, amb: 0x5d6a74, ambI: 0.14 },
+  garage: { wall: 0x767c82, band: 0x4a5054, bandTile: 0x4a5054, stripe: 0x3a4246, skirt: 0x23282a, floor: 0x4f5459, ceil: 0x3a4043, door: 0x5d6469, amb: 0x55636e, ambI: 0.12 },
 };
 
 export async function buildWorld({ scene, kit, def, quality, audio }){
@@ -201,7 +202,7 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   ]);
 
   const matWall = new THREE.MeshLambertMaterial({ map: texWall, color: pal.wall });
-  const matBand = new THREE.MeshLambertMaterial({ map: texWall, color: pal.band });
+  const matBand = new THREE.MeshLambertMaterial({ map: texFloor, color: pal.bandTile || pal.band });
   const matSkirt = new THREE.MeshLambertMaterial({ color: pal.skirt });
   const matFloor = new THREE.MeshLambertMaterial({ map: texFloor, color: pal.floor });
   const matCeil  = new THREE.MeshLambertMaterial({ map: texBand, color: pal.ceil });
@@ -218,8 +219,10 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   const quads = wallQuads(mask);
 
   group.add(quadsMesh(quads, matWall, 0, WALL_H, 0, 2.6));
-  group.add(quadsMesh(quads, matBand, 0, 1.08, 0.006, 2.6));
-  group.add(quadsMesh(quads, matSkirt, 0, 0.13, 0.012, 2.6));
+  group.add(quadsMesh(quads, matBand, 0, 1.32, 0.006, 1.6));
+  const matStripe = new THREE.MeshLambertMaterial({ color: pal.stripe || 0x2f7a63 });
+  group.add(quadsMesh(quads, matStripe, 1.32, 1.46, 0.009, 2.6));
+  group.add(quadsMesh(quads, matSkirt, 0, 0.11, 0.012, 2.6));
   const colliders = wallColliders(mask);
 
   const fw = b.x2 - b.x1, fd = b.z2 - b.z1;
@@ -465,12 +468,16 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   const hemi = new THREE.HemisphereLight(pal.amb, 0x0b0f12, pal.ambI * 0.75);
   scene.add(hemi);
 
-  for (const L of (def.lights || [])){
+  for (const L of (def.lights || []).slice(0, 2)){
     const pl = new THREE.PointLight(L.c, L.i * 12, L.r || 16, 1.5);
     pl.position.set(L.x, L.y || 2.7, L.z);
     scene.add(pl);
     world.lights.push({ light: pl, base: pl.intensity, flicker: L.flicker || 0, t: Math.random() * 10 });
   }
+
+  /* ---------- تفصيل ---------- */
+  const dressing = dressWorld({ group, scene, mask, def, variant: def.variant, quality });
+  for (const L of dressing.lights) world.lights.push(L);
 
   /* ---------- الخروج ---------- */
   const ex = def.exit;

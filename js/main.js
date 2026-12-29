@@ -852,13 +852,15 @@ class Game {
     else if (p.speed > 3.4) state = 'heavy';
     if (state !== p.breath){
       p.breath = state;
-      this.audio.stopLoop('breathstate', 0.35);
-      if (state === 'pant') this.audio.loopFirst(['pant', 'breath_heavy', 'breath'], { vol: 0.5, id: 'breathstate', rate: 1.05 });
-      else if (state === 'heavy') this.audio.loopFirst(['breath_heavy', 'breath'], { vol: 0.45, id: 'breathstate', rate: 1 });
-      else this.audio.loopFirst(['breath_calm', 'breath'], { vol: 0.22, id: 'breathstate', rate: 0.85 });
+      this.audio.stopLoop('breathstate', 0.25);
+      if (state === 'pant') this.audio.loopFirst(['pant', 'breath_heavy', 'breath'], { vol: 0.42, id: 'breathstate', rate: 1.05 });
+      else if (state === 'heavy') this.audio.loopFirst(['breath_heavy', 'breath'], { vol: 0.34, id: 'breathstate', rate: 1 });
+      // في الوقوف: مفيش صوت نفس خالص
     }
-    const base = state === 'pant' ? 0.55 : state === 'heavy' ? 0.45 : 0.2;
-    this.audio.setLoopVol('breathstate', base * (1 - Math.min(0.5, p.stamina * 0.2)) * (p.hidden ? 0.5 : 1));
+    if (state !== 'calm'){
+      const base = state === 'pant' ? 0.42 : 0.34;
+      this.audio.setLoopVol('breathstate', base * (p.hidden ? 0.4 : 1));
+    }
   }
 
   dangerMeter(){

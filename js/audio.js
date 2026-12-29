@@ -94,6 +94,7 @@ export class AudioSys {
     return { src, gain: g, name };
   }
   play(name, opts = {}){
+    this.calls = (this.calls || 0) + 1; this.lastPlayed = name;
     const h = this._src(name, opts);
     if (!h) return null;
     if (!opts.loop) h.src.onended = () => { try { h.src.disconnect(); h.gain.disconnect(); } catch(e){} };

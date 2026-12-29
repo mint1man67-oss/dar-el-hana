@@ -3,31 +3,102 @@ import * as THREE from './vendor/three.module.js';
 
 const LAYER_MIRROR = 1;
 
-function makeBody(color, eyeColor, tall = 2.1){
+function makeBody(type){
   const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.05 });
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, tall * 0.42, 4, 8), mat);
-  torso.position.y = tall * 0.62;
+  const parts = {};
+  const isSherif = type === 'sherif';
+
+  if (isSherif){
+    // راجل ببدلة و بالطو أبيض
+    const suit = new THREE.MeshLambertMaterial({ color: 0x1b1e24 });
+    const coat = new THREE.MeshLambertMaterial({ color: 0xd9dcd6 });
+    const skin = new THREE.MeshLambertMaterial({ color: 0x8a6a52 });
+    const dark = new THREE.MeshLambertMaterial({ color: 0x0c0d10 });
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.24), suit);
+    torso.position.y = 1.32; g.add(torso);
+    const coatMesh = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.78, 0.3), coat);
+    coatMesh.position.set(0, 1.26, 0.01); g.add(coatMesh);
+    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.03), new THREE.MeshLambertMaterial({ color: 0x7a1f1c }));
+    tie.position.set(0, 1.3, 0.16); g.add(tie);
+    const hips = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.24), suit);
+    hips.position.y = 0.95; g.add(hips);
+    for (const dx of [-0.12, 0.12]){
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.9, 0.18), suit);
+      leg.position.set(dx, 0.46, 0); g.add(leg);
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.3), dark);
+      shoe.position.set(dx, 0.05, 0.05); g.add(shoe);
+    }
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 6), skin);
+    neck.position.y = 1.68; g.add(neck);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), skin);
+    head.scale.set(0.92, 1.1, 0.95); head.position.y = 1.83; g.add(head);
+    for (const dx of [-0.06, 0.06]){
+      const lens = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.045, 0.02), new THREE.MeshLambertMaterial({ color: 0x9fb4c8, emissive: 0x223040 }));
+      lens.position.set(dx, 1.85, 0.14); g.add(lens);
+    }
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.152, 10, 8, 0, 6.3, 0, 1.3), new THREE.MeshLambertMaterial({ color: 0x2a2622 }));
+    hair.position.y = 1.85; g.add(hair);
+    for (const dx of [-0.31, 0.31]){
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.6, 3, 6), coat);
+      arm.position.set(dx, 1.24, 0); arm.rotation.z = dx > 0 ? 0.08 : -0.08; g.add(arm);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), skin);
+      hand.position.set(dx, 0.9, 0); g.add(hand);
+    }
+    const clip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.02), new THREE.MeshLambertMaterial({ color: 0xc9c2b2 }));
+    clip.position.set(0.2, 1.18, 0.19); clip.rotation.x = -0.3; g.add(clip);
+    parts.head = head;
+    g.userData.parts = parts;
+    return g;
+  }
+
+  // الأرواح: جسم أطول و أرفع، دراعات طويلة للأرض، وش غلط
+  const bodyMat = new THREE.MeshLambertMaterial({ color: type === 'fasam' ? 0x08090b : 0x14161a });
+  const H = 2.6;
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.155, 0.95, 4, 8), bodyMat);
+  torso.position.y = 1.62; torso.scale.set(1, 1, 0.72);
   g.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), mat);
-  head.position.y = tall * 0.92;
-  head.scale.set(1, 1.15, 0.95);
+  const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.3, 4, 8), bodyMat);
+  chest.position.y = 1.95; chest.scale.set(1, 1, 0.65);
+  g.add(chest);
+  // رقبة مايلة
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.34, 6), bodyMat);
+  neck.position.set(0.05, 2.24, 0); neck.rotation.z = -0.34;
+  g.add(neck);
+  // راس مطوّل مايل
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), bodyMat);
+  head.scale.set(0.82, 1.55, 0.8);
+  head.position.set(0.12, 2.46, 0.02); head.rotation.z = -0.3;
   g.add(head);
-  const legGeo = new THREE.CapsuleGeometry(0.09, tall * 0.36, 3, 6);
-  const l1 = new THREE.Mesh(legGeo, mat); l1.position.set(-0.12, tall * 0.22, 0);
-  const l2 = new THREE.Mesh(legGeo, mat); l2.position.set(0.12, tall * 0.22, 0);
-  g.add(l1, l2);
-  const armGeo = new THREE.CapsuleGeometry(0.075, tall * 0.42, 3, 6);
-  const a1 = new THREE.Mesh(armGeo, mat); a1.position.set(-0.32, tall * 0.6, 0); a1.rotation.z = 0.08;
-  const a2 = new THREE.Mesh(armGeo, mat); a2.position.set(0.32, tall * 0.6, 0); a2.rotation.z = -0.08;
-  g.add(a1, a2);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: eyeColor });
-  const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), eyeMat);
-  const e2 = e1.clone();
-  e1.position.set(-0.07, tall * 0.94, -0.17);
-  e2.position.set(0.07, tall * 0.94, -0.17);
-  g.add(e1, e2);
-  g.userData.parts = { torso, head, l1, l2, a1, a2 };
+  // عين واحدة في نص الوش
+  const eyeMat = new THREE.MeshBasicMaterial({ color: type === 'fasam' ? 0xa8d8ff : type === 'araq' ? 0xf0d98a : 0xe04a32 });
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), eyeMat);
+  eye.position.set(0.12, 2.47, 0.14); g.add(eye);
+  // فم مش في مكانه
+  const mouth = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.012), new THREE.MeshBasicMaterial({ color: 0x2a0c08 }));
+  mouth.position.set(0.05, 2.34, 0.13); mouth.rotation.z = 0.5; g.add(mouth);
+  // دراعات طويلة توصل للأرض
+  for (const dx of [-1, 1]){
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 1.55, 3, 6), bodyMat);
+    arm.position.set(dx * 0.24, 1.35, 0.02);
+    arm.rotation.z = dx * 0.06;
+    g.add(arm);
+    const hand = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.24, 3, 5), bodyMat);
+    hand.position.set(dx * 0.28, 0.42, 0.02);
+    g.add(hand);
+    // صوابع طويلة
+    for (let f = 0; f < 3; f++){
+      const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.22, 2, 4), bodyMat);
+      finger.position.set(dx * (0.24 + (f - 1) * 0.035), 0.16, 0.02 + (f - 1) * 0.03);
+      g.add(finger);
+    }
+  }
+  // رجلين رفيعين
+  for (const dx of [-0.09, 0.09]){
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 1.05, 3, 6), bodyMat);
+    leg.position.set(dx, 0.62, 0); g.add(leg);
+  }
+  parts.head = head; parts.eye = eye;
+  g.userData.parts = parts;
   return g;
 }
 
@@ -48,6 +119,8 @@ export class Monster {
     this.baseSpeed = 1.0;
     this.alert = 0;
     this.hearR = 10;
+    this.phase = Math.random();
+    this.twitch = 0;
 
     const conf = {
       waswas: { color: 0x1b1f24, eye: 0xd8402a, speed: 2.05, chase: 3.1, tall: 2.2 },
@@ -57,7 +130,7 @@ export class Monster {
     }[type] || { color: 0x222222, eye: 0xff0000, speed: 2, chase: 2, tall: 2.1 };
     this.conf = conf;
 
-    this.mesh = makeBody(conf.color, conf.eye, conf.tall);
+    this.mesh = makeBody(type);
     this.mesh.position.copy(this.pos);
     if (type === 'fasam'){
       this.mesh.traverse(o => { if (o.isMesh) o.layers.set(LAYER_MIRROR); });
@@ -116,6 +189,18 @@ export class Monster {
   update(dt, player, game){
     if (!this.active || this.dead) return;
     const t = this.type;
+    // حركة متقطعة مش طبيعية
+    this.phase += dt;
+    if (t !== 'sherif'){
+      const cyc = this.phase % 0.34;
+      if (cyc > 0.2) { this.mesh.position.set(this.pos.x, 0, this.pos.z); return; }
+    }
+    // رعشة الراس
+    this.twitch -= dt;
+    if (this.twitch <= 0 && this.mesh.userData.parts && this.mesh.userData.parts.head){
+      this.twitch = 0.7 + Math.random() * 1.6;
+      this.mesh.userData.parts.head.rotation.y = (Math.random() - 0.5) * 1.2;
+    }
     const dist = this.pos.distanceTo(player.pos);
 
     // مدى السماع بيعتمد على نفس اللاعب
@@ -148,11 +233,9 @@ export class Monster {
       const moving = player.speed > 0.25;
       if (!moving && !player.hidden){
         this.moveTo(player.pos, dt, this.conf.speed);
-        this.mesh.userData.parts.l1.rotation.x = Math.sin(performance.now() * 0.006) * 0.5;
-        this.mesh.userData.parts.l2.rotation.x = -Math.sin(performance.now() * 0.006) * 0.5;
+        if (this.mesh.userData.parts.head) this.mesh.userData.parts.head.rotation.z = -0.3 + Math.sin(performance.now() * 0.004) * 0.12;
       } else {
-        this.mesh.userData.parts.l1.rotation.x = 0;
-        this.mesh.userData.parts.l2.rotation.x = 0;
+
       }
       if (dist < 1.15 && !player.hidden) game.caught('araq');
     }
@@ -167,7 +250,7 @@ export class Monster {
     // صوت
     if (this.audio){
       if (this.breath) {
-        const v = Math.max(0, 1 - dist / 14) * (t === 'fasam' ? 0.55 : 0.4);
+        const v = this.active ? Math.max(0, 1 - dist / 14) * (t === 'fasam' ? 0.55 : 0.4) : 0;
         this.breath.gain.gain.value = v * (0.7 + Math.sin(performance.now() * 0.002) * 0.25);
       }
       this.growlCd -= dt;
