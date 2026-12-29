@@ -198,5 +198,13 @@
   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
   "url": "https://grab3d.com/models/furniture/dining-chair/",
   "file": "dining-chair.glb"
+ },
+ "ch_q_dancer": {
+  "title": "Casual 2 (Quaternius Ultimate Modular Men, rigged)",
+  "author": "Quaternius",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://github.com/LuanDucate/Ducz.CharacterCreator",
+  "file": "ch_q_dancer.glb"
  }
 }
