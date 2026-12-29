@@ -107,11 +107,10 @@ export class Player {
     if (!this.collides(this.pos.x, nz, colliders)) this.pos.z = nz; else this.vel.z *= 0.2;
 
     // نطة متغيرة الارتفاع
-    if (this.grounded && input.jump && !this.hidden && this.stamina > 0.14){
+    if (this.grounded && input.jump && !this.hidden){
       this.vy = 5.0;
       this.grounded = false;
       this.jumpHold = 0.2;
-      this.stamina = Math.max(0, this.stamina - 0.13);
       this.audio.playFirst(['jump', 'step_tile'], { vol: 0.45, rate: 1.15 });
       if (run) this.vel.multiplyScalar(1.14);
     }
