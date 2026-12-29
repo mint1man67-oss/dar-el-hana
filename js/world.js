@@ -431,7 +431,18 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   (def.props || []).forEach(addProp);
 
   /* ---------- مكتب: مجسم Quaternius (CC0) بمقاس حقيقي ---------- */
-  const gltfLoader = new GLTFLoader();
+  /* مدير تحميل: بيبلّغ الواجهة بكام موديل اتحمّل من كام */
+  const loadMgr = new THREE.LoadingManager();
+  const expectedLoads = 9 + ((def && def.wardBeds) ? def.wardBeds.length : 0) + ((def && def.characters) ? def.characters.length : 0);
+  const loadState = { done: 0, total: 0, pct: 0, cur: '', expected: Math.max(1, expectedLoads) };
+  const pushLoad = () => {
+    loadState.pct = Math.min(0.99, loadState.done / Math.max(loadState.expected, loadState.total, 1));
+    if (typeof window.__loadProgress === 'function') window.__loadProgress(loadState.done, loadState.total, loadState.pct, loadState.cur);
+  };
+  loadMgr.onStart = (url) => { loadState.total++; loadState.cur = String(url).split('/').pop(); pushLoad(); };
+  loadMgr.onLoad = () => { loadState.done++; pushLoad(); };
+  loadMgr.onError = () => { loadState.done++; pushLoad(); };
+  const gltfLoader = new GLTFLoader(loadMgr);
   if (def.desk){
     const D = def.desk;
     const woodTex = woodTexture();

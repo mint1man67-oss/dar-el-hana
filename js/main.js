@@ -72,7 +72,28 @@ class Game {
     this.seenCards = saved.seen || {};
     this.syncSettingsUI(saved);
 
-    const setBar = (p) => { $('load-bar').style.width = Math.round(p * 100) + '%'; };
+    const setBar = (p) => {
+      const pc = Math.round(p * 100);
+      $('load-bar').style.width = pc + '%';
+      const n = $('load-note'); if (n) n.textContent = 'بنجهّز المستشفى… ' + pc + '٪';
+    };
+    // تقدّم تحميل الموديلات جوه المرحلة: بيتنادى من world.js
+    window.__loadProgress = (done, total, pct, cur) => {
+      const pc = Math.round(pct * 100);
+      const lc = $('levelcard');
+      if (lc && !lc.classList.contains('hidden')){
+        this._lcMsg = 'بيحمّل الموديلات… ' + pc + '٪' + '\n' + 'ملف ' + done + ' من ' + total + (cur ? ' · ' + cur : '');
+        const t = $('lc-prog');
+        if (t && !this._lcTimer) t.textContent = this._lcMsg;
+        const b = $('lc-bar'); if (b) b.style.width = pc + '%';
+      }
+      const ld = $('loading');
+      if (ld && !ld.classList.contains('hidden')){
+        const n = $('load-note');
+        if (n) n.textContent = 'بنجهّز المستشفى… ' + pc + '٪';
+        $('load-bar').style.width = pc + '%';
+      }
+    };
     await this.audio.load(SFX, 'assets/sfx/', p => setBar(p * 0.35));
     await this.audio.loadOptional(['mona_1','mona_2','mona_3','shrif_1','shrif_2','shrif_3','omsayed_1','omsayed_2'], 'assets/audio/');
     this.kit = new Kit();
@@ -407,7 +428,20 @@ class Game {
     $('lc-name').textContent = st.title;
     $('lc-sub').textContent = st.sub;
     $('levelcard').classList.remove('hidden');
-    $('fade').style.opacity = 1;
+    // الستارة السودا كانت بتغطي كارت التحميل و تطلع شاشة سودا فاضية
+    $('fade').style.opacity = 0;
+    const lcp = $('lc-prog'); if (lcp) lcp.textContent = 'بيحمّل الموديلات… ٠٪';
+    const lcb = $('lc-bar'); if (lcb) lcb.style.width = '0%';
+    // عدّاد ثواني: بيثبت للاعب إن التحميل شغّال مش واقف
+    this._lcMsg = 'بيحمّل الموديلات… ٠٪';
+    this._lcT0 = performance.now();
+    clearInterval(this._lcTimer);
+    this._lcTimer = setInterval(() => {
+      const t2 = $('lc-prog');
+      if (!t2 || $('levelcard').classList.contains('hidden')) return;
+      const secs = Math.round((performance.now() - this._lcT0) / 1000);
+      t2.textContent = (this._lcMsg || 'بيحمّل الموديلات…') + '\n' + secs + ' ثانية';
+    }, 500);
 
     await new Promise(r => setTimeout(r, 60));
     this.world = await buildWorld({ scene: this.scene, kit: this.kit, def, quality: this.quality, audio: this.audio });
@@ -436,6 +470,9 @@ class Game {
       this.audio.loop(amb, { vol: 0.55, id: 'amb' });
     }
 
+    { clearInterval(this._lcTimer); this._lcTimer = null;
+      const lcp2 = $('lc-prog'); if (lcp2) lcp2.textContent = 'جاهز';
+      const lcb2 = $('lc-bar'); if (lcb2) lcb2.style.width = '100%'; }
     this.setObjective(this.objectiveText());
     this.updateKeysUI();
     $('hud').classList.remove('hidden');

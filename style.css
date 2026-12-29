@@ -139,6 +139,10 @@ button{font-family:inherit}
 .bar{height:2px;background:#1b2229;overflow:hidden;margin-bottom:10px}
 .bar i{display:block;height:100%;width:0;background:var(--red2);transition:width .3s}
 #load-note{font-size:12px;color:var(--dim)}
+.lc-prog{margin-top:20px;white-space:pre-line;line-height:1.7;font-size:12px;color:#8a8378;letter-spacing:.06em}
+.lc-bar{width:min(260px,62vw);height:3px;margin-top:10px}
+#levelcard .bar{background:#161c22}
+#levelcard .bar i{transition:width .25s linear}
 
 /* paper */
 #paper{background:rgba(2,4,6,.86)}
