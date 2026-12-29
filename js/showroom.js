@@ -3264,10 +3264,10 @@ async function buildRooftop({ scene, quality, roomDef }){
     ground.rotation.x = -Math.PI / 2; ground.position.y = -26; group.add(ground);
     /* مباني المدينة البعيدة */
     const cityCols = [0xb8c2c8, 0xa9b4bb, 0xc6cfd4, 0x9fa9b0];
-    for (let i = 0; i < 30; i++){
-      const a = (i / 30) * Math.PI * 2 + 0.12;
-      const rad = 120 + rnd() * 90;
-      const bw = 10 + rnd() * 18, bd = 10 + rnd() * 18, bh = 10 + rnd() * 26;
+    for (let i = 0; i < 34; i++){
+      const a = (i / 34) * Math.PI * 2 + 0.12;
+      const rad = 78 + rnd() * 95;
+      const bw = 10 + rnd() * 18, bd = 10 + rnd() * 18, bh = 32 + rnd() * 58;
       box(bw, bh, bd, new THREE.MeshStandardMaterial({ color: cityCols[i % 4], roughness: 0.95 }),
           Math.cos(a) * rad, -26 + bh / 2, Math.sin(a) * rad, false);
     }
