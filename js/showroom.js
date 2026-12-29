@@ -538,10 +538,10 @@ async function buildRuined({ scene, quality, roomDef, renderer }){
     if (renderer) l3.setKTX2Loader(new KTX2Loader().setTranscoderPath('js/vendor/libs/basis/').detectSupport(renderer));
     const ch = await l3.loadAsync('assets/models/armchair_tevy_lod1.glb');
     const chair = recolorArmchair(ch.scene, 0xf0e7d8, 0x35271c);
-    chair.position.set(-2.2, 0, -1.0);
-    chair.rotation.y = -1.15;    // الوش ناحية السرير و الباب شوية
+    chair.position.set(-2.35, 0, -0.25);   // جنب السرير بمسافة ٠٫٦١ م صافية (مفيش لزق)
+    chair.rotation.y = -0.95;              // الوش ناحية الأوضة و الباب
     group.add(chair);
-    colliders.push({ x1: -2.7, z1: -1.55, x2: -1.7, z2: -0.45 });
+    colliders.push({ x1: -3.0, z1: -0.9, x2: -1.7, z2: 0.4 });
   } catch(e){ console.warn('armchair failed', e && e.message); }
 
   /* ---------- شبك العنكبوت: على الحيطة و في الأركان و على فتحة الباب ---------- */
