@@ -2720,6 +2720,30 @@ async function buildLobby({ scene, quality, roomDef }){
   }
   const corLight = new THREE.PointLight(0xffffff, 0.85, 12, 1.6);
   corLight.position.set(COR_X, H - 0.35, -Z - 3.4); scene.add(corLight); lights.push(corLight);
+  /* شريط الدهان + باب في آخر الكوريدور */
+  for (const sx of [-1, 1]){
+    const bp = new THREE.Mesh(new THREE.PlaneGeometry(COR_L, 0.9), wallBand);
+    bp.position.set(COR_X + sx * (COR_W/2 + 0.005), 0.45, -Z - COR_L/2);
+    bp.rotation.y = -sx * Math.PI/2; group.add(bp);
+  }
+  /* باب غرفة على حيطة الكوريدور الشرقية — بيدي عمق للممر من اللوبي */
+  {
+    const dz = -Z - 4.6;
+    box(0.05, 2.10, 0.95, new THREE.MeshStandardMaterial({ color: 0xdde3e6, roughness: 0.55 }), COR_X + COR_W/2 - 0.03, 1.05, dz, false);
+    box(0.10, 0.06, 1.07, aluMat, COR_X + COR_W/2 - 0.05, 2.13, dz, false);
+    box(0.10, 2.10, 0.06, aluMat, COR_X + COR_W/2 - 0.05, 1.05, dz - 0.50, false);
+    box(0.10, 2.10, 0.06, aluMat, COR_X + COR_W/2 - 0.05, 1.05, dz + 0.50, false);
+    box(0.10, 0.03, 0.10, chromeMat, COR_X + COR_W/2 - 0.12, 1.05, dz + 0.36, false);
+  }
+  {
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0xdde3e6, roughness: 0.55 });
+    box(1.00, 2.10, 0.05, doorMat, COR_X, 1.05, -Z - COR_L + 0.04, false);
+    box(1.12, 0.06, 0.10, aluMat, COR_X, 2.13, -Z - COR_L + 0.05, false);
+    box(0.06, 2.10, 0.10, aluMat, COR_X - 0.53, 1.05, -Z - COR_L + 0.05, false);
+    box(0.06, 2.10, 0.10, aluMat, COR_X + 0.53, 1.05, -Z - COR_L + 0.05, false);
+    box(0.10, 0.03, 0.10, chromeMat, COR_X + 0.38, 1.05, -Z - COR_L + 0.12, false);
+    box(0.32, 0.42, 0.02, new THREE.MeshStandardMaterial({ color: 0xc7d2d8, roughness: 0.3, metalness: 0.2 }), COR_X, 1.62, -Z - COR_L + 0.07, false);
+  }
 
   /* ---- إضاءة اللوبي: بانلات سقف ---- */
   const panelMat = new THREE.MeshStandardMaterial({ color: 0xf8fcff, emissive: 0xf2f8ff, emissiveIntensity: 0.95, roughness: 0.5 });
