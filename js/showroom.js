@@ -308,25 +308,25 @@ export async function buildShowroom({ scene, quality, room = 'furniture', render
   /* المقاس الحقيقي بالمتر لكل مجسم: [المحور اللي بنقيس عليه, المقاس بالمتر].
      المحور y = الارتفاع، x = العرض، max = أكبر ضلع. الباقي بيتناسب معاه. */
   const REAL = {
-    'desk.glb':              ['y', 0.92],   // مكتب استقبال
-    'mgr-desk.glb':          ['y', 0.775],  // مكتب مدير
-    'office-chair.glb':      ['y', 1.10],   // كرسي مكتب
-    'chair.glb':             ['y', 0.90],   // كرسي
-    'computer.glb':          ['y', 0.45],   // كمبيوتر (تاور)
-    'key.glb':               ['max', 0.07], // مفتاح
-    'doorway.glb':           ['y', 2.10],   // إطار باب
-    'exit-door.glb':         ['y', 2.10],   // باب خروج
-    'ward-door.glb':         ['y', 2.10],   // باب عنبر
-    'computerScreen.glb':    ['y', 0.30],   // شاشة
-    'computerKeyboard.glb':  ['x', 0.44],   // كيبورد
-    'chairDesk.glb':         ['y', 1.10],   // كرسي مكتب تاني
-    'lampSquareCeiling.glb': ['max', 0.40], // لمبة سقف
-    'lampRoundFloor.glb':    ['y', 1.60],   // لمبة أرضية
-    'lampWall.glb':          ['max', 0.30], // لمبة حيطة
-    'coatRackStanding.glb':  ['y', 1.80],   // شماعة
-    'bathroomSink.glb':      ['y', 0.85],   // حوض
-    'bookcaseClosed.glb':    ['y', 1.80],   // رف كتب
-    'kitchenFridgeSmall.glb':['y', 0.80],   // تلاجة صغيرة
+    'desk.glb':              ['y', 1.10],   // مكتب استقبال — Empfangstheke 160×80×110
+    'mgr-desk.glb':          ['y', 0.75],   // مكتب مدير — IKEA TROTTEN 160×80×75
+    'office-chair.glb':      ['y', 1.23],   // كرسي مكتب — IKEA MILLBERGET H123
+    'chair.glb':             ['y', 0.77],   // كرسي — IKEA TERJE W44 D51 H77
+    'computer.glb':          ['y', 0.465],  // كمبيوتر — mid tower 210×465×420
+    'key.glb':               ['max', 0.07], // مفتاح — مفيش مصدر
+    'doorway.glb':           ['y', 2.10],   // إطار باب — مقاس الباب القياسي 80×210
+    'exit-door.glb':         ['y', 2.10],   // باب خروج — 80×210
+    'ward-door.glb':         ['y', 2.10],   // باب عنبر — باب مستشفى 1500×2100
+    'computerScreen.glb':    ['y', 0.32],   // شاشة — Dell P2422H
+    'computerKeyboard.glb':  ['x', 0.45],   // كيبورد — Logitech K120 450 مم
+    'chairDesk.glb':         ['y', 1.23],   // كرسي مكتب تاني — IKEA MILLBERGET H123
+    'lampSquareCeiling.glb': ['max', 0.35], // لمبة سقف — IKEA ALÄNG قطر 35
+    'lampRoundFloor.glb':    ['y', 1.81],   // لمبة أرضية — IKEA HEKTAR H181
+    'lampWall.glb':          ['y', 0.11],   // لمبة حيطة — IKEA NYMÅNE H11 D15
+    'coatRackStanding.glb':  ['y', 1.80],   // شماعة — مفيش مصدر
+    'bathroomSink.glb':      ['y', 0.85],   // حوض — LILLÅNGEN 60×40 + ارتفاع قياسي
+    'bookcaseClosed.glb':    ['y', 2.02],   // رف كتب — IKEA BILLY 80×28×202
+    'kitchenFridgeSmall.glb':['y', 0.84],   // تلاجة صغيرة — HomCom H84 W47 D44
   };
   const PED = 1.5, PED_H = 0.4;
   const pedGeo = new THREE.BoxGeometry(PED, PED_H, PED);
