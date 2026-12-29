@@ -1095,33 +1095,33 @@ async function buildConsult({ scene, quality, roomDef, renderer }){
       return root;
     };
     const cA = await loadChair();
-    cA.position.set(0, 0, -0.85); group.add(cA);
-    colliders.push({ x1: -0.42, z1: -1.30, x2: 0.42, z2: -0.42 });
+    cA.position.set(0, 0, -1.00); group.add(cA);
+    colliders.push({ x1: -0.42, z1: -1.45, x2: 0.42, z2: -0.58 });
     const cB = await loadChair();
-    cB.position.set(0, 0, 0.85); cB.rotation.y = Math.PI; group.add(cB);
-    colliders.push({ x1: -0.42, z1: 0.42, x2: 0.42, z2: 1.30 });
+    cB.position.set(0, 0, 1.00); cB.rotation.y = Math.PI; group.add(cB);
+    colliders.push({ x1: -0.42, z1: 0.58, x2: 0.42, z2: 1.45 });
 
-    const tb = await ld.loadAsync('assets/models/nightstand_tevy_lod1.glb');
+    const tb = await ld.loadAsync('assets/models/coffee_table_tevy_lod1.glb');
     const table = tb.scene;
     table.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = true; } });
     table.position.set(0, 0, 0); group.add(table);
-    colliders.push({ x1: -0.25, z1: -0.25, x2: 0.25, z2: 0.25 });
+    colliders.push({ x1: -0.56, z1: -0.31, x2: 0.56, z2: 0.31 });
 
-    /* حاجات الترابيزة: منديل + نوتة + أقلام + كوباية مية (على ارتفاع ٠٫٥٢ م) */
-    const TOP = 0.52;
+    /* حاجات الترابيزة: منديل + نوتة + أقلام + كوباية مية (سطح الترابيزة ٠٫٤٢ م) */
+    const TOP = 0.42;
     const tissueMat = new THREE.MeshStandardMaterial({ color: 0xf7f7f5, roughness: 0.85 });
-    box(0.24, 0.085, 0.12, tissueMat, -0.04, TOP + 0.043, -0.14, false);
+    box(0.24, 0.085, 0.12, tissueMat, -0.30, TOP + 0.043, -0.14, false);
     const slot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.006, 0.035), new THREE.MeshStandardMaterial({ color: 0xd2d2ce, roughness: 0.9 }));
-    slot.position.set(-0.04, TOP + 0.087, -0.14); group.add(slot);
+    slot.position.set(-0.30, TOP + 0.087, -0.14); group.add(slot);
     const tissue = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.02), tissueMat);
-    tissue.position.set(-0.04, TOP + 0.115, -0.14); tissue.rotation.z = 0.12; group.add(tissue);
+    tissue.position.set(-0.30, TOP + 0.115, -0.14); tissue.rotation.z = 0.12; group.add(tissue);
 
     const coverMat = new THREE.MeshStandardMaterial({ color: 0x2f3a44, roughness: 0.7 });
-    box(0.21, 0.016, 0.148, coverMat, 0.0, TOP + 0.008, 0.09, false);
+    box(0.21, 0.016, 0.148, coverMat, -0.02, TOP + 0.008, 0.13, false);
     const pages = new THREE.Mesh(new THREE.BoxGeometry(0.196, 0.012, 0.136), new THREE.MeshStandardMaterial({ color: 0xf3f1e8, roughness: 0.95 }));
-    pages.position.set(0.0, TOP + 0.020, 0.09); group.add(pages);
+    pages.position.set(-0.02, TOP + 0.020, 0.13); group.add(pages);
 
-    for (const [px2, pz2, col] of [[0.11, 0.165, 0x1f3a6b], [0.145, 0.15, 0x202020]]){
+    for (const [px2, pz2, col] of [[0.20, 0.17, 0x1f3a6b], [0.245, 0.10, 0x202020]]){
       const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.14, 8), new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 }));
       pen.rotation.z = Math.PI / 2; pen.rotation.y = 0.2;
       pen.position.set(px2, TOP + 0.024, pz2); group.add(pen);
@@ -1129,11 +1129,11 @@ async function buildConsult({ scene, quality, roomDef, renderer }){
 
     const glassMat = new THREE.MeshStandardMaterial({ color: 0xdfeef2, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.42 });
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.030, 0.12, 16, 1, true), glassMat);
-    cup.position.set(0.165, TOP + 0.06, -0.15); group.add(cup);
+    cup.position.set(0.36, TOP + 0.06, -0.15); group.add(cup);
     const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.004, 16), glassMat);
-    bottom.position.set(0.165, TOP + 0.002, -0.15); group.add(bottom);
+    bottom.position.set(0.36, TOP + 0.002, -0.15); group.add(bottom);
     const water = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.028, 0.075, 16), new THREE.MeshStandardMaterial({ color: 0xbcd8e0, roughness: 0.1, transparent: true, opacity: 0.75 }));
-    water.position.set(0.165, TOP + 0.040, -0.15); group.add(water);
+    water.position.set(0.36, TOP + 0.040, -0.15); group.add(water);
   } catch(e){ console.warn('consult furniture failed', e && e.message); }
 
   /* إضاءة سقف ناعمة */
@@ -1147,7 +1147,7 @@ async function buildConsult({ scene, quality, roomDef, renderer }){
   }
 
   return {
-    def: { id: roomDef.id, room: 'consult', cleanScene: true, fog: { color: 0x0c0e10, density: 0 }, spawn: { x: 0, z: Z - 0.85, yaw: 0, pitch: -0.03 } },
+    def: { id: roomDef.id, room: 'consult', cleanScene: true, fog: { color: 0x0c0e10, density: 0 }, spawn: { x: 1.02, z: Z - 0.38, yaw: 0, pitch: -0.03 } },
     colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: [], room: 'consult', roomDef, shadowLight: null, group, time: 0,
     update(dt){ this.time += dt; },

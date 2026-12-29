@@ -1,316 +1,325 @@
 {
- "desk": {
-  "title": "Desk",
-  "author": "Quaternius",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/V86Go2rlnq",
-  "file": "desk.glb"
- },
- "office-chair": {
-  "title": "Office Chair",
-  "author": "Quaternius",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/UfKvrZBK6C",
-  "file": "office-chair.glb"
- },
- "computer": {
-  "title": "Computer",
-  "author": "Poly by Google",
-  "license": "CC-BY 3.0",
-  "license_url": "https://creativecommons.org/licenses/by/3.0/",
-  "url": "https://poly.pizza/m/2EHvZLax4Y3",
-  "file": "computer.glb"
- },
- "kenney-furniture": {
-  "title": "Furniture Kit",
-  "author": "Kenney",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://kenney.nl/assets/furniture-kit",
-  "file": "assets/models/*.glb"
- },
- "key": {
-  "title": "Key",
-  "author": "jeremy",
-  "license": "CC-BY 3.0",
-  "license_url": "https://creativecommons.org/licenses/by/3.0/",
-  "url": "https://poly.pizza/m/8mh5j7QH848",
-  "file": "key.glb"
- },
- "doorway": {
-  "title": "Doorway Front",
-  "author": "Kenney",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/ZIueKgYj4i",
-  "file": "doorway.glb"
- },
- "bed": {
-  "title": "Bed",
-  "author": "Quaternius",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/rXo5Rkl5LC",
-  "file": "bed.glb"
- },
- "ward-door": {
-  "title": "Door",
-  "author": "Kay Lousberg",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/MSIuI2jpqb",
-  "file": "ward-door.glb"
- },
- "floor-lamp": {
-  "title": "Light Floor",
-  "author": "Quaternius",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/9Mo3JruPHY",
-  "file": "chair.glb"
- },
- "exit-door": {
-  "title": "Modern door",
-  "author": "Kenney",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/919pouyoML",
-  "file": "exit-door.glb"
- },
- "armchair": {
-  "title": "Chair",
-  "author": "CMHT Oculus",
-  "license": "CC-BY 3.0",
-  "license_url": "https://creativecommons.org/licenses/by/3.0/",
-  "url": "https://poly.pizza/m/0xIH2GVYBR3",
-  "file": "armchair.glb"
- },
- "mgr-chair": {
-  "title": "Office Chair (Executive)",
-  "author": "CMHT Oculus",
-  "license": "CC-BY 3.0",
-  "license_url": "https://creativecommons.org/licenses/by/3.0/",
-  "url": "https://poly.pizza/m/dCEsSsJJ1Md",
-  "file": "mgr-chair.glb"
- },
- "mgr-desk": {
-  "title": "Executive Office Desk",
-  "author": "Mint (mint.gg)",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://mint.gg/free-3d-models/executive-office-desk",
-  "file": "mgr-desk.glb",
-  "tris": 19396
- },
- "character-man": {
-  "title": "Man (rigged, animated)",
-  "author": "Poly Pizza (CC0 library)",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/HMnuH5geEG",
-  "file": "ch_man.glb"
- },
- "character-woman": {
-  "title": "Woman (rigged, animated)",
-  "author": "Poly Pizza (CC0 library)",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/9kF7eTDbhO",
-  "file": "ch_woman.glb"
- },
- "ch_doctor": {
-  "title": "Doctor",
-  "author": "jeremy",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/0N-0gZmlVOb",
-  "file": "ch_doctor.glb"
- },
- "ch_granny": {
-  "title": "Old Lady",
-  "author": "Aya Kawa",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/brIJ7qxMvx-",
-  "file": "ch_granny.glb"
- },
- "coffee-table": {
-  "title": "Coffee Table",
-  "author": "Kenney (Furniture Kit)",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/y4ZU5S7RuD",
-  "file": "coffee-table.glb"
- },
- "ch_r_doctor": {
-  "title": "Male Doctor Character",
-  "author": "Mint.gg (CC0 library)",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://mint.gg/free-3d-models/male-doctor-character",
-  "file": "ch_r_doctor.glb"
- },
- "ch_r_oldwoman": {
-  "title": "Realistic Old Woman",
-  "author": "Mint.gg (CC0 library)",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://mint.gg/free-3d-models/realistic-old-woman",
-  "file": "ch_r_oldwoman.glb"
- },
- "ch_r_patient": {
-  "title": "Hospital Patient in Gown",
-  "author": "Mint.gg (CC0 library)",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://mint.gg/free-3d-models/hospital-patient-in-gown",
-  "file": "ch_r_patient.glb"
- },
- "ch_r_patient2": {
-  "title": "Man in Pajamas",
-  "author": "Mint.gg (CC0 library)",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://mint.gg/free-3d-models/man-in-pajamas",
-  "file": "ch_r_patient2.glb"
- },
- "ch_r_dancer": {
-  "title": "Hip Hop Dancer Character",
-  "author": "Mint.gg (CC0 library)",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://mint.gg/free-3d-models/hip-hop-dancer-character",
-  "file": "ch_r_dancer.glb"
- },
- "dining-table": {
-  "title": "Dining Table",
-  "author": "Grab3D (CC0 library)",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://grab3d.com/models/furniture/dining-table/",
-  "file": "dining-table.glb"
- },
- "dining-chair": {
-  "title": "Dining Chair",
-  "author": "Grab3D (CC0 library)",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://grab3d.com/models/furniture/dining-chair/",
-  "file": "dining-chair.glb"
- },
- "ch_q_dancer": {
-  "title": "Casual 2 (Quaternius Ultimate Modular Men, rigged)",
-  "author": "Quaternius",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://github.com/LuanDucate/Ducz.CharacterCreator",
-  "file": "ch_q_dancer.glb"
- },
- "hosp_tevy_lod2": {
-  "title": "Hospital Building (LOD2)",
-  "author": "tevy.dev",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://tevy.dev/models/hospital-building",
-  "file": "hosp_tevy_lod2.glb",
-  "tris": 1048
- },
- "tree_quat_a": {
-  "title": "Trees",
-  "author": "Quaternius",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/jUzojhHoYR",
-  "file": "tree_quat_a.glb",
-  "tris": 4776
- },
- "tree_quat_b": {
-  "title": "Trees",
-  "author": "Quaternius",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/etFGNvsiFv",
-  "file": "tree_quat_b.glb",
-  "tris": 32220
- },
- "cobweb": {
-  "title": "Cobweb",
-  "author": "Quaternius",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/EHYNWew6JK",
-  "file": "cobweb.glb",
-  "tris": 1106
- },
- "fence_pm": {
-  "title": "Iron Fence",
-  "author": "Poly Molly",
-  "license": "Poly Molly Free License (commercial use, no credit required)",
-  "license_url": "https://polymolly.dev/license",
-  "url": "https://polymolly.dev/model/iron-fence",
-  "file": "fence_pm.glb",
-  "tris": 2302
- },
- "armchair_tevy": {
-  "title": "Fabric Armchair (LOD1, re-coloured)",
-  "author": "tevy.dev",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://tevy.dev/models/armchair",
-  "file": "armchair_tevy_lod1.glb",
-  "tris": 1000
- },
- "wheelchair": {
-  "title": "Folding Wheelchair",
-  "author": "Mint.gg (CC0 library)",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://mint.gg/free-3d-models/folding-wheelchair",
-  "file": "wheelchair.glb",
-  "tris": 19400
- },
- "iv-stand": {
-  "title": "IV Stand",
-  "author": "Grab3D (CC0 library)",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://grab3d.com/models/props/iv-stand/",
-  "file": "iv-stand.glb",
-  "tris": 15776
- },
- "washbasin": {
-  "title": "Pedestal Washbasin",
-  "author": "tevy",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://tevy.dev/models/pedestal-washbasin",
-  "file": "washbasin_tevy_lod2.glb"
- },
- "mirror-round-brass": {
-  "title": "Round Brass Mirror",
-  "author": "tevy",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://tevy.dev/models/round-brass-mirror",
-  "file": "mirror_tevy_lod1.glb"
- },
- "toilet": {
-  "title": "Toilet",
-  "author": "tevy",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://tevy.dev/models/toilet",
-  "file": "toilet_tevy_lod2.glb"
- },
- "nightstand": {
-  "title": "Bedside Table (Nightstand)",
-  "author": "tevy",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://tevy.dev/models/nightstand",
-  "file": "nightstand_tevy_lod1.glb",
-  "tris": 640
- }
+  "desk": {
+    "title": "Desk",
+    "author": "Quaternius",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/V86Go2rlnq",
+    "file": "desk.glb"
+  },
+  "office-chair": {
+    "title": "Office Chair",
+    "author": "Quaternius",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/UfKvrZBK6C",
+    "file": "office-chair.glb"
+  },
+  "computer": {
+    "title": "Computer",
+    "author": "Poly by Google",
+    "license": "CC-BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "url": "https://poly.pizza/m/2EHvZLax4Y3",
+    "file": "computer.glb"
+  },
+  "kenney-furniture": {
+    "title": "Furniture Kit",
+    "author": "Kenney",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://kenney.nl/assets/furniture-kit",
+    "file": "assets/models/*.glb"
+  },
+  "key": {
+    "title": "Key",
+    "author": "jeremy",
+    "license": "CC-BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "url": "https://poly.pizza/m/8mh5j7QH848",
+    "file": "key.glb"
+  },
+  "doorway": {
+    "title": "Doorway Front",
+    "author": "Kenney",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/ZIueKgYj4i",
+    "file": "doorway.glb"
+  },
+  "bed": {
+    "title": "Bed",
+    "author": "Quaternius",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/rXo5Rkl5LC",
+    "file": "bed.glb"
+  },
+  "ward-door": {
+    "title": "Door",
+    "author": "Kay Lousberg",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/MSIuI2jpqb",
+    "file": "ward-door.glb"
+  },
+  "floor-lamp": {
+    "title": "Light Floor",
+    "author": "Quaternius",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/9Mo3JruPHY",
+    "file": "chair.glb"
+  },
+  "exit-door": {
+    "title": "Modern door",
+    "author": "Kenney",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/919pouyoML",
+    "file": "exit-door.glb"
+  },
+  "armchair": {
+    "title": "Chair",
+    "author": "CMHT Oculus",
+    "license": "CC-BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "url": "https://poly.pizza/m/0xIH2GVYBR3",
+    "file": "armchair.glb"
+  },
+  "mgr-chair": {
+    "title": "Office Chair (Executive)",
+    "author": "CMHT Oculus",
+    "license": "CC-BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "url": "https://poly.pizza/m/dCEsSsJJ1Md",
+    "file": "mgr-chair.glb"
+  },
+  "mgr-desk": {
+    "title": "Executive Office Desk",
+    "author": "Mint (mint.gg)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://mint.gg/free-3d-models/executive-office-desk",
+    "file": "mgr-desk.glb",
+    "tris": 19396
+  },
+  "character-man": {
+    "title": "Man (rigged, animated)",
+    "author": "Poly Pizza (CC0 library)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/HMnuH5geEG",
+    "file": "ch_man.glb"
+  },
+  "character-woman": {
+    "title": "Woman (rigged, animated)",
+    "author": "Poly Pizza (CC0 library)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/9kF7eTDbhO",
+    "file": "ch_woman.glb"
+  },
+  "ch_doctor": {
+    "title": "Doctor",
+    "author": "jeremy",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/0N-0gZmlVOb",
+    "file": "ch_doctor.glb"
+  },
+  "ch_granny": {
+    "title": "Old Lady",
+    "author": "Aya Kawa",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/brIJ7qxMvx-",
+    "file": "ch_granny.glb"
+  },
+  "coffee-table": {
+    "title": "Coffee Table",
+    "author": "Kenney (Furniture Kit)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/y4ZU5S7RuD",
+    "file": "coffee-table.glb"
+  },
+  "ch_r_doctor": {
+    "title": "Male Doctor Character",
+    "author": "Mint.gg (CC0 library)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://mint.gg/free-3d-models/male-doctor-character",
+    "file": "ch_r_doctor.glb"
+  },
+  "ch_r_oldwoman": {
+    "title": "Realistic Old Woman",
+    "author": "Mint.gg (CC0 library)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://mint.gg/free-3d-models/realistic-old-woman",
+    "file": "ch_r_oldwoman.glb"
+  },
+  "ch_r_patient": {
+    "title": "Hospital Patient in Gown",
+    "author": "Mint.gg (CC0 library)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://mint.gg/free-3d-models/hospital-patient-in-gown",
+    "file": "ch_r_patient.glb"
+  },
+  "ch_r_patient2": {
+    "title": "Man in Pajamas",
+    "author": "Mint.gg (CC0 library)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://mint.gg/free-3d-models/man-in-pajamas",
+    "file": "ch_r_patient2.glb"
+  },
+  "ch_r_dancer": {
+    "title": "Hip Hop Dancer Character",
+    "author": "Mint.gg (CC0 library)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://mint.gg/free-3d-models/hip-hop-dancer-character",
+    "file": "ch_r_dancer.glb"
+  },
+  "dining-table": {
+    "title": "Dining Table",
+    "author": "Grab3D (CC0 library)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://grab3d.com/models/furniture/dining-table/",
+    "file": "dining-table.glb"
+  },
+  "dining-chair": {
+    "title": "Dining Chair",
+    "author": "Grab3D (CC0 library)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://grab3d.com/models/furniture/dining-chair/",
+    "file": "dining-chair.glb"
+  },
+  "ch_q_dancer": {
+    "title": "Casual 2 (Quaternius Ultimate Modular Men, rigged)",
+    "author": "Quaternius",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://github.com/LuanDucate/Ducz.CharacterCreator",
+    "file": "ch_q_dancer.glb"
+  },
+  "hosp_tevy_lod2": {
+    "title": "Hospital Building (LOD2)",
+    "author": "tevy.dev",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://tevy.dev/models/hospital-building",
+    "file": "hosp_tevy_lod2.glb",
+    "tris": 1048
+  },
+  "tree_quat_a": {
+    "title": "Trees",
+    "author": "Quaternius",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/jUzojhHoYR",
+    "file": "tree_quat_a.glb",
+    "tris": 4776
+  },
+  "tree_quat_b": {
+    "title": "Trees",
+    "author": "Quaternius",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/etFGNvsiFv",
+    "file": "tree_quat_b.glb",
+    "tris": 32220
+  },
+  "cobweb": {
+    "title": "Cobweb",
+    "author": "Quaternius",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://poly.pizza/m/EHYNWew6JK",
+    "file": "cobweb.glb",
+    "tris": 1106
+  },
+  "fence_pm": {
+    "title": "Iron Fence",
+    "author": "Poly Molly",
+    "license": "Poly Molly Free License (commercial use, no credit required)",
+    "license_url": "https://polymolly.dev/license",
+    "url": "https://polymolly.dev/model/iron-fence",
+    "file": "fence_pm.glb",
+    "tris": 2302
+  },
+  "armchair_tevy": {
+    "title": "Fabric Armchair (LOD1, re-coloured)",
+    "author": "tevy.dev",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://tevy.dev/models/armchair",
+    "file": "armchair_tevy_lod1.glb",
+    "tris": 1000
+  },
+  "wheelchair": {
+    "title": "Folding Wheelchair",
+    "author": "Mint.gg (CC0 library)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://mint.gg/free-3d-models/folding-wheelchair",
+    "file": "wheelchair.glb",
+    "tris": 19400
+  },
+  "iv-stand": {
+    "title": "IV Stand",
+    "author": "Grab3D (CC0 library)",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://grab3d.com/models/props/iv-stand/",
+    "file": "iv-stand.glb",
+    "tris": 15776
+  },
+  "washbasin": {
+    "title": "Pedestal Washbasin",
+    "author": "tevy",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://tevy.dev/models/pedestal-washbasin",
+    "file": "washbasin_tevy_lod2.glb"
+  },
+  "mirror-round-brass": {
+    "title": "Round Brass Mirror",
+    "author": "tevy",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://tevy.dev/models/round-brass-mirror",
+    "file": "mirror_tevy_lod1.glb"
+  },
+  "toilet": {
+    "title": "Toilet",
+    "author": "tevy",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://tevy.dev/models/toilet",
+    "file": "toilet_tevy_lod2.glb"
+  },
+  "nightstand": {
+    "title": "Bedside Table (Nightstand)",
+    "author": "tevy",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://tevy.dev/models/nightstand",
+    "file": "nightstand_tevy_lod1.glb",
+    "tris": 640
+  },
+  "coffee_table": {
+    "title": "Coffee Table",
+    "author": "tevy",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "url": "https://tevy.dev/models/coffee-table",
+    "file": "coffee_table_tevy_lod1.glb",
+    "tris": 948
+  }
 }
