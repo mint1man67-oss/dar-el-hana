@@ -54,7 +54,7 @@ const PROC = [
 
 /* الأرقام المشالة: أرقام الترقيم الأصلي (زي ما المستخدم شافها أول مرة).
    بنسيب مكانها فاضي و الترقيم ما بيتغيّرش لحد ما يخلص، بعدها نرقّم من الأول. */
-const REMOVED = new Set([1, 2, 3, 4, 5, 6, 16, 20]);
+const REMOVED = new Set([1, 2, 3, 4, 5, 6, 16, 20, 21, 22, 23, 28]);
 
 function skelBox(obj){
   obj.updateWorldMatrix(true, true);
