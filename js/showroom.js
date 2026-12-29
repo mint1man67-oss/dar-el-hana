@@ -4,6 +4,8 @@ import { GLTFLoader } from './vendor/jsm/GLTFLoader.js';
 
 /* كل عنصر: file, اسم عربي, مفتاح الكريديت, و نوع التحميل */
 const CHARACTERS = [
+  { file: 'ch_r_doctor.glb',    ar: 'د. شريف (راجل ببالطو أبيض)', credit: 'ch_r_doctor',   h: 1.78 },
+  { file: 'ch_r_oldwoman.glb',  ar: 'أم السيد (ست كبيرة بشعر أبيض)', credit: 'ch_r_oldwoman', h: 1.60 },
   { file: 'ch_r_patient.glb',   ar: 'مريض بقميص مستشفى', credit: 'ch_r_patient',  h: 1.70 },
   { file: 'ch_r_patient2.glb',  ar: 'مريض تاني (بيجاما)', credit: 'ch_r_patient2', h: 1.72 },
   { file: 'ch_q_dancer.glb',    ar: 'الراقص (بيرقص برمجي)', credit: 'ch_q_dancer',  h: 1.74 },
@@ -49,6 +51,10 @@ const PROC = [
   { id: 'leaf',    ar: 'ضلفة الباب المكسورة' },
   { id: 'sheet',   ar: 'الملاءة (غطا النايمين)' },
 ];
+
+/* الأرقام المشالة: أرقام الترقيم الأصلي (زي ما المستخدم شافها أول مرة).
+   بنسيب مكانها فاضي و الترقيم ما بيتغيّرش لحد ما يخلص، بعدها نرقّم من الأول. */
+const REMOVED = new Set([1, 2, 3, 4, 5, 6]);
 
 function skelBox(obj){
   obj.updateWorldMatrix(true, true);
@@ -187,7 +193,7 @@ export async function buildShowroom({ scene, quality }){
   };
 
   const loader = new GLTFLoader();
-  const total = items.filter(it => it.kind !== 'proc').length;
+  const total = items.filter((it, idx) => it.kind !== 'proc' && !REMOVED.has(idx + 1)).length;
   let done = 0;
   const report = () => {
     if (typeof window.__loadProgress === 'function')
@@ -198,6 +204,7 @@ export async function buildShowroom({ scene, quality }){
     const it = items[i];
     const col = i % COLS, row = Math.floor(i / COLS);
     const px = x0 + col * SPACING, pz = z0 - row * SPACING;
+    if (REMOVED.has(i + 1)) continue;   // مشال: الخانة بتفضل فاضية و الرقم الأصلي ثابت
 
     const ped = new THREE.Mesh(pedGeo, pedMat);
     ped.position.set(px, 0.2, pz);
