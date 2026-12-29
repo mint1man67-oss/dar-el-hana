@@ -54,7 +54,7 @@ const PROC = [
 
 /* الأرقام المشالة: أرقام الترقيم الأصلي (زي ما المستخدم شافها أول مرة).
    بنسيب مكانها فاضي و الترقيم ما بيتغيّرش لحد ما يخلص، بعدها نرقّم من الأول. */
-const REMOVED = new Set([1, 2, 3, 4, 5, 6, 16, 20, 21, 22, 23, 28, 29, 30, 31, 32, 33, 34, 35, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 49, 50, 51]);
+const REMOVED = new Set([1, 2, 3, 4, 5, 6, 16, 20, 21, 22, 23, 28, 29, 30, 31, 32, 33, 34, 35, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 49, 50, 51, 55, 56]);
 
 function skelBox(obj){
   obj.updateWorldMatrix(true, true);
@@ -167,12 +167,14 @@ export async function buildShowroom({ scene, quality }){
   /* إضاءة محايدة: ambient + hemi + شمس بدون ظلال */
 
   /* ---------- قائمة العناصر ---------- */
-  const items = [];
-  for (const c of CHARACTERS) items.push({ kind: 'char', file: c.file, ar: c.ar, credit: c.credit, h: c.h });
-  for (const f of FIXED) items.push({ kind: 'model', file: f.file, ar: f.ar, credit: f.credit });
-  for (const d of DOORS) items.push({ kind: 'model', file: d.file, ar: d.ar, credit: d.credit });
-  for (const [n, ar] of KIT) items.push({ kind: 'kit', file: n + '.glb', ar, credit: 'kenney-furniture' });
-  for (const p of PROC) items.push({ kind: 'proc', id: p.id, ar: p.ar, credit: 'procedural' });
+  const allItems = [];
+  for (const c of CHARACTERS) allItems.push({ kind: 'char', file: c.file, ar: c.ar, credit: c.credit, h: c.h });
+  for (const f of FIXED) allItems.push({ kind: 'model', file: f.file, ar: f.ar, credit: f.credit });
+  for (const d of DOORS) allItems.push({ kind: 'model', file: d.file, ar: d.ar, credit: d.credit });
+  for (const [n, ar] of KIT) allItems.push({ kind: 'kit', file: n + '.glb', ar, credit: 'kenney-furniture' });
+  for (const p of PROC) allItems.push({ kind: 'proc', id: p.id, ar: p.ar, credit: 'procedural' });
+  // الحذف خلص: بنشيل المشال نهائياً و نرقّم الباقي من ١ من غير فجوات
+  const items = allItems.filter((_, idx) => !REMOVED.has(idx + 1));
 
   /* ---------- توزيع على شبكة ---------- */
   const COLS = 8, SPACING = 6.5;
@@ -193,7 +195,7 @@ export async function buildShowroom({ scene, quality }){
   };
 
   const loader = new GLTFLoader();
-  const total = items.filter((it, idx) => it.kind !== 'proc' && !REMOVED.has(idx + 1)).length;
+  const total = items.filter(it => it.kind !== 'proc').length;
   let done = 0;
   const report = () => {
     if (typeof window.__loadProgress === 'function')
@@ -204,7 +206,6 @@ export async function buildShowroom({ scene, quality }){
     const it = items[i];
     const col = i % COLS, row = Math.floor(i / COLS);
     const px = x0 + col * SPACING, pz = z0 - row * SPACING;
-    if (REMOVED.has(i + 1)) continue;   // مشال: الخانة بتفضل فاضية و الرقم الأصلي ثابت
 
     const ped = new THREE.Mesh(pedGeo, pedMat);
     ped.position.set(px, 0.2, pz);
@@ -329,7 +330,7 @@ export async function buildShowroom({ scene, quality }){
   group.add(title);
 
   const world = {
-    def: { id: 'showroom', cleanScene: true, fog: { color: 0xa9aeb4, density: 0.0 }, spawn: { x: 0, z: 24.0, yaw: 0 } },
+    def: { id: 'showroom', cleanScene: true, fog: { color: 0xa9aeb4, density: 0.0 }, spawn: { x: 0, z: z0 + 5.2, yaw: 0 } },
     colliders, mixers, swayers, dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: items, shadowLight, group,
     time: 0,

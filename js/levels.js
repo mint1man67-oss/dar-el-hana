@@ -700,7 +700,7 @@ const TEST_ROOM = {
 /* أوضة العرض: كل المجسمات المستعملة، كل واحد على قاعدة مرقّمة (js/showroom.js) */
 export const SHOWROOM = {
   id: 'showroom', variant: 'clean', cleanScene: true,
-  spawn: { x: 0, z: 24.0, yaw: 0 },
+  spawn: { x: 0, z: 11.7, yaw: 0 },
   fog: { color: 0xa9aeb4, density: 0.0 },
   ambient: { color: 0xffffff, intensity: 0.6 },
   lights: [], props: [], characters: [], items: [], blood: [],
