@@ -171,9 +171,8 @@ async function buildExterior({ scene, quality, roomDef, renderer }){
   /* تلات قواعد في صف واحد. المقاس بارتفاع الشجرة/المبنى نفسه مش بأكبر ضلع،
      عشان الاتنين يبانوا بمقاس حقيقي و المقارنة تبقى عادلة. */
   const ITEMS = [
-    { file: 'hosp_tevy_lod2.glb', label: 'مبنى المستشفى (tevy LOD2)', tris: '١٠٤٨ مثلث', x: -19, wide: 18, deep: 15, copies: 1, targetH: 13 },
-    { file: 'tree_quat_a.glb',    label: 'شجر Quaternius ١',          tris: '٤٧٧٦ مثلث', x: 0,   wide: 16, deep: 16, copies: 4, targetH: 4.2 },
-    { file: 'tree_quat_b.glb',    label: 'شجر Quaternius ٢',          tris: '٣٢٢٢٠ مثلث', x: 19,  wide: 16, deep: 16, copies: 1, targetH: 6.5 },
+    { file: 'hosp_tevy_lod2.glb', label: 'مبنى المستشفى (tevy LOD2)', tris: '١٠٤٨ مثلث',  x: -13, wide: 18, deep: 15, targetH: 13, offsets: [[0, 0]] },
+    { file: 'tree_quat_b.glb',    label: 'شجر Quaternius ٢',          tris: '٣٢٢٢٠ مثلث', x: 12,  wide: 20, deep: 16, targetH: 6.2, offsets: [[-4.4, 2.2], [4.4, -2.2]] },
   ];
   let done = 0; const total = ITEMS.length;
   const report = () => { if (typeof window.__loadProgress === 'function') window.__loadProgress(done, total, Math.min(0.99, done / total), ''); };
@@ -192,13 +191,12 @@ async function buildExterior({ scene, quality, roomDef, renderer }){
       const src = g.scene;
       const box0 = new THREE.Box3().setFromObject(src); const s0 = new THREE.Vector3(); box0.getSize(s0);
       const sc = it.targetH / Math.max(0.001, s0.y);
-      for (let c = 0; c < it.copies; c++){
+      const offs = it.offsets || [[0, 0]];
+      for (let c = 0; c < offs.length; c++){
         const m = (c === 0) ? src : src.clone(true);
         m.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = true; } });
         const wrap = new THREE.Group(); wrap.add(m); wrap.scale.setScalar(sc);
-        // ٢×٢ على القاعدة، مفيش دواير متلخبطة
-        const gx = it.copies === 1 ? 0 : (c % 2 === 0 ? -1 : 1) * it.wide * 0.17;
-        const gz = it.copies === 1 ? 0 : (c < 2 ? -1 : 1) * it.deep * 0.17;
+        const gx = offs[c][0], gz = offs[c][1];
         const b2 = new THREE.Box3().setFromObject(wrap);
         wrap.position.set(it.x + gx - (b2.min.x + b2.max.x)/2, 0.35 - b2.min.y, gz - (b2.min.z + b2.max.z)/2);
         group.add(wrap);
@@ -227,7 +225,7 @@ async function buildExterior({ scene, quality, roomDef, renderer }){
   }
 
   return {
-    def: { id: roomDef.id, room: 'exterior', cleanScene: true, fog: { color: 0xc2c7cc, density: 0 }, spawn: { x: 0, z: 36, yaw: 0, pitch: -0.03 } },
+    def: { id: roomDef.id, room: 'exterior', cleanScene: true, fog: { color: 0xc2c7cc, density: 0 }, spawn: { x: 0, z: 34, yaw: 0, pitch: -0.03 } },
     colliders, mixers, swayers, dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: ITEMS, room: 'exterior', roomDef, shadowLight: sun, group, time: 0,
     update(dt){ this.time += dt; },
