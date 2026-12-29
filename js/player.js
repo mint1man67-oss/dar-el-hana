@@ -47,7 +47,7 @@ export class Player {
   reset(spawn){
     this.pos.set(spawn.x, 0, spawn.z);
     this.yaw = spawn.yaw || 0;
-    this.pitch = 0;
+    this.pitch = spawn.pitch || 0;
     this.vel.set(0, 0, 0);
     this.stamina = 1;
     this.hidden = false;

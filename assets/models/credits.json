@@ -96,12 +96,13 @@
   "file": "mgr-chair.glb"
  },
  "mgr-desk": {
-  "title": "Desk (executive)",
-  "author": "CMHT Oculus",
-  "license": "CC-BY 3.0",
-  "license_url": "https://creativecommons.org/licenses/by/3.0/",
-  "url": "https://poly.pizza/m/7zuvXWL0v7f",
-  "file": "mgr-desk.glb"
+  "title": "Executive Office Desk",
+  "author": "Mint (mint.gg)",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://mint.gg/free-3d-models/executive-office-desk",
+  "file": "mgr-desk.glb",
+  "tris": 19396
  },
  "character-man": {
   "title": "Man (rigged, animated)",
@@ -206,5 +207,32 @@
   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
   "url": "https://github.com/LuanDucate/Ducz.CharacterCreator",
   "file": "ch_q_dancer.glb"
+ },
+ "hosp_tevy_lod2": {
+  "title": "Hospital Building (LOD2)",
+  "author": "tevy.dev",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://tevy.dev/models/hospital-building",
+  "file": "hosp_tevy_lod2.glb",
+  "tris": 1048
+ },
+ "tree_quat_a": {
+  "title": "Trees",
+  "author": "Quaternius",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/jUzojhHoYR",
+  "file": "tree_quat_a.glb",
+  "tris": 4776
+ },
+ "tree_quat_b": {
+  "title": "Trees",
+  "author": "Quaternius",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/etFGNvsiFv",
+  "file": "tree_quat_b.glb",
+  "tris": 32220
  }
 }

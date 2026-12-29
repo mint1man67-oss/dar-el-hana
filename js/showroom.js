@@ -135,15 +135,30 @@ export const ROOMS = {
 async function buildExterior({ scene, quality, roomDef, renderer }){
   const group = new THREE.Group(); scene.add(group);
   scene.background = new THREE.Color(0xc2c7cc);
-  scene.fog = new THREE.Fog(0xc2c7cc, 90, 200);
+  scene.fog = new THREE.Fog(0xc2c7cc, 110, 240);
 
   const colliders = [], mixers = [], lights = [], swayers = [];
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: 0x7b8187 }));
+  // أرضية بشبكة خفيفة: بتوضح المقاس و المسافات
+  const floorTex = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#7b8187'; g.fillRect(0, 0, 512, 512);
+    g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 2;
+    for (let i = 0; i <= 512; i += 64){
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
+      g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(50, 50);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ map: floorTex }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; group.add(ground);
 
-  const amb = new THREE.AmbientLight(0xffffff, 1.1); scene.add(amb);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x6a7076, 0.7); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff2d8, 0.85); sun.position.set(20, 30, 14);
+  const amb = new THREE.AmbientLight(0xffffff, 1.05); scene.add(amb);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x6a7076, 0.75); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff2d8, 0.9); sun.position.set(18, 34, 16);
   sun.castShadow = false; scene.add(sun);
 
   const loader = new GLTFLoader();
@@ -153,10 +168,12 @@ async function buildExterior({ scene, quality, roomDef, renderer }){
     const ktx2 = new KTX2Loader().setTranscoderPath('js/vendor/libs/basis/').detectSupport(renderer);
     loader.setKTX2Loader(ktx2);
   }
+  /* تلات قواعد في صف واحد. المقاس بارتفاع الشجرة/المبنى نفسه مش بأكبر ضلع،
+     عشان الاتنين يبانوا بمقاس حقيقي و المقارنة تبقى عادلة. */
   const ITEMS = [
-    { file: 'hosp_tevy_lod2.glb', label: 'مبنى المستشفى (tevy LOD2)', x: -24, wide: 16, deep: 13, copies: 1, target: 12 },
-    { file: 'tree_quat_a.glb',    label: 'شجر Quaternius ١', x: 2,   wide: 13, deep: 13, copies: 4, target: 7 },
-    { file: 'tree_quat_b.glb',    label: 'شجر Quaternius ٢', x: 26,  wide: 13, deep: 13, copies: 4, target: 7 },
+    { file: 'hosp_tevy_lod2.glb', label: 'مبنى المستشفى (tevy LOD2)', tris: '١٠٤٨ مثلث', x: -19, wide: 18, deep: 15, copies: 1, targetH: 13 },
+    { file: 'tree_quat_a.glb',    label: 'شجر Quaternius ١',          tris: '٤٧٧٦ مثلث', x: 0,   wide: 16, deep: 16, copies: 4, targetH: 4.2 },
+    { file: 'tree_quat_b.glb',    label: 'شجر Quaternius ٢',          tris: '٣٢٢٢٠ مثلث', x: 19,  wide: 16, deep: 16, copies: 1, targetH: 6.5 },
   ];
   let done = 0; const total = ITEMS.length;
   const report = () => { if (typeof window.__loadProgress === 'function') window.__loadProgress(done, total, Math.min(0.99, done / total), ''); };
@@ -174,37 +191,43 @@ async function buildExterior({ scene, quality, roomDef, renderer }){
       const g = await loader.loadAsync('assets/models/' + it.file);
       const src = g.scene;
       const box0 = new THREE.Box3().setFromObject(src); const s0 = new THREE.Vector3(); box0.getSize(s0);
-      const sc = it.target / Math.max(0.001, Math.max(s0.x, s0.y, s0.z));
+      const sc = it.targetH / Math.max(0.001, s0.y);
       for (let c = 0; c < it.copies; c++){
         const m = (c === 0) ? src : src.clone(true);
         m.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = true; } });
         const wrap = new THREE.Group(); wrap.add(m); wrap.scale.setScalar(sc);
-        const ang = (c / it.copies) * Math.PI * 2;
-        const rr = it.copies === 1 ? 0 : Math.min(it.wide, it.deep) * 0.26;
-        const px = it.x + Math.cos(ang) * rr, pz = Math.sin(ang) * rr;
+        // ٢×٢ على القاعدة، مفيش دواير متلخبطة
+        const gx = it.copies === 1 ? 0 : (c % 2 === 0 ? -1 : 1) * it.wide * 0.17;
+        const gz = it.copies === 1 ? 0 : (c < 2 ? -1 : 1) * it.deep * 0.17;
         const b2 = new THREE.Box3().setFromObject(wrap);
-        wrap.position.set(px - (b2.min.x + b2.max.x)/2, 0.35 - b2.min.y, pz - (b2.min.z + b2.max.z)/2);
+        wrap.position.set(it.x + gx - (b2.min.x + b2.max.x)/2, 0.35 - b2.min.y, gz - (b2.min.z + b2.max.z)/2);
         group.add(wrap);
         const b3 = new THREE.Box3().setFromObject(wrap);
         maxY = Math.max(maxY, b3.max.y);
       }
     } catch(e){ console.warn('ext item failed', it.file, e && e.message); }
 
+    // لوحة الاسم: الاسم + عدد المثلثات تحته
+    const nmT = labelTexture([
+      { text: it.label, font: '600 60px system-ui, sans-serif', color: '#f3ecdf', y: 66 },
+      { text: it.tris,  font: '500 40px system-ui, sans-serif', color: '#b9c0c8', y: 126 },
+    ], { w: 1024, h: 176, bg: 'rgba(18,20,24,.86)' });
+    const nm = new THREE.Sprite(new THREE.SpriteMaterial({ map: nmT, transparent: true, depthWrite: false, opacity: 0.95 }));
+    nm.position.set(it.x, maxY + 1.55, 0); nm.scale.set(9.0, 1.55, 1); group.add(nm);
+    // رقم كبير فوق
     const numT = labelTexture([{ text: String(idx + 1), font: 'bold 170px system-ui, sans-serif', color: '#ffe9c9', y: 128 }], { bg: 'rgba(18,20,24,.92)' });
-    const num = new THREE.Sprite(new THREE.SpriteMaterial({ map: numT, transparent: true, depthWrite: false, opacity: 0.85 }));
-    num.position.set(it.x, maxY + 2.0, 0); num.scale.set(1.0, 1.0, 1); group.add(num);
-    const nmT = labelTexture([{ text: it.label, font: '600 46px system-ui, sans-serif', color: '#e9e2d4', y: 80 }], { w: 512, h: 140 });
-    const nm = new THREE.Sprite(new THREE.SpriteMaterial({ map: nmT, transparent: true, depthWrite: false, opacity: 0.85 }));
-    nm.position.set(it.x, maxY + 1.05, 0); nm.scale.set(4.6, 1.25, 1); group.add(nm);
+    const num = new THREE.Sprite(new THREE.SpriteMaterial({ map: numT, transparent: true, depthWrite: false, opacity: 0.9 }));
+    num.position.set(it.x, maxY + 3.3, 0); num.scale.set(1.5, 1.5, 1); group.add(num);
+    // رقم على الأرض قدام القاعدة
     const fnT = labelTexture([{ text: String(idx + 1), font: 'bold 150px system-ui, sans-serif', color: '#2a2e33', y: 128 }], { w: 256, h: 256 });
-    const fn = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshBasicMaterial({ map: fnT, transparent: true, depthWrite: false }));
-    fn.rotation.x = -Math.PI / 2; fn.position.set(it.x, 0.02, it.deep/2 + 1.6); group.add(fn);
+    const fn = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({ map: fnT, transparent: true, depthWrite: false }));
+    fn.rotation.x = -Math.PI / 2; fn.position.set(it.x, 0.02, it.deep/2 + 2.2); group.add(fn);
 
     done++; report();
   }
 
   return {
-    def: { id: roomDef.id, room: 'exterior', cleanScene: true, fog: { color: 0xc2c7cc, density: 0 }, spawn: { x: 2, z: 20, yaw: 0 } },
+    def: { id: roomDef.id, room: 'exterior', cleanScene: true, fog: { color: 0xc2c7cc, density: 0 }, spawn: { x: 0, z: 36, yaw: 0, pitch: -0.03 } },
     colliders, mixers, swayers, dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: ITEMS, room: 'exterior', roomDef, shadowLight: sun, group, time: 0,
     update(dt){ this.time += dt; },

@@ -5,7 +5,7 @@
 | # | الاسم | المصدر | الترخيص | لينك |
 |---|---|---|---|---|
 | 1 | مكتب الاستقبال | Desk / Quaternius | CC0 1.0 | https://poly.pizza/m/V86Go2rlnq |
-| 2 | مكتب المدير | Desk (executive) / CMHT Oculus | CC-BY 3.0 | https://poly.pizza/m/7zuvXWL0v7f |
+| 2 | مكتب المدير | Executive Office Desk / Mint | CC0 1.0 | https://mint.gg/free-3d-models/executive-office-desk |
 | 3 | كرسي مكتب | Office Chair / Quaternius | CC0 1.0 | https://poly.pizza/m/UfKvrZBK6C |
 | 4 | كرسي / لمبة أرضية | Light Floor / Quaternius | CC0 1.0 | https://poly.pizza/m/9Mo3JruPHY |
 | 5 | الكمبيوتر | Computer / Poly by Google | CC-BY 3.0 | https://poly.pizza/m/2EHvZLax4Y3 |
