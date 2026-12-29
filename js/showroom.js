@@ -4,8 +4,6 @@ import { GLTFLoader } from './vendor/jsm/GLTFLoader.js';
 
 /* كل عنصر: file, اسم عربي, مفتاح الكريديت, و نوع التحميل */
 const CHARACTERS = [
-  { file: 'ch_r_doctor.glb',    ar: 'د. شريف (راجل ببالطو أبيض)', credit: 'ch_r_doctor',   h: 1.78 },
-  { file: 'ch_r_oldwoman.glb',  ar: 'أم السيد (ست كبيرة بشعر أبيض)', credit: 'ch_r_oldwoman', h: 1.60 },
   { file: 'ch_r_patient.glb',   ar: 'مريض بقميص مستشفى', credit: 'ch_r_patient',  h: 1.70 },
   { file: 'ch_r_patient2.glb',  ar: 'مريض تاني (بيجاما)', credit: 'ch_r_patient2', h: 1.72 },
   { file: 'ch_q_dancer.glb',    ar: 'الراقص (بيرقص برمجي)', credit: 'ch_q_dancer',  h: 1.74 },
