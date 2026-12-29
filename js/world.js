@@ -16,6 +16,29 @@ function canvasTex(w, h, draw){
   t.anisotropy = 1;
   return t;
 }
+function woodTexture(){
+  return canvasTex(256, 256, (g) => {
+    g.fillStyle = '#6f6049'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 150; i++){
+      const y = Math.random() * 256;
+      const a = 0.04 + Math.random() * 0.10;
+      g.strokeStyle = `rgba(46,35,23,${a.toFixed(3)})`;
+      g.lineWidth = 0.5 + Math.random() * 1.4;
+      g.beginPath();
+      for (let x = 0; x <= 256; x += 16){
+        const yy = y + Math.sin(x * 0.05 + i) * 2.2 + Math.random() * 1.2;
+        if (x === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+      }
+      g.stroke();
+    }
+    for (let i = 0; i < 4; i++){
+      const cx = Math.random() * 256, cy = Math.random() * 256;
+      g.strokeStyle = 'rgba(48,36,24,.16)';
+      g.lineWidth = 1;
+      for (let r = 3; r < 16; r += 3){ g.beginPath(); g.ellipse(cx, cy, r, r * 0.55, 0, 0, Math.PI * 2); g.stroke(); }
+    }
+  });
+}
 function stainTexture(){
   return canvasTex(256, 256, (g) => {
     g.clearRect(0, 0, 256, 256);
@@ -201,14 +224,15 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
     loadTex(loader, 'assets/tex/concrete034.jpg'),
   ]);
 
-  const matWall = new THREE.MeshLambertMaterial({ map: texWall, color: pal.wall });
-  const matBand = new THREE.MeshLambertMaterial({ map: texFloor, color: pal.bandTile || pal.band });
-  const matSkirt = new THREE.MeshLambertMaterial({ color: pal.skirt });
-  const matFloor = new THREE.MeshLambertMaterial({ map: texFloor, color: pal.floor });
-  const matCeil  = new THREE.MeshLambertMaterial({ map: texBand, color: pal.ceil });
-  const matDoor  = new THREE.MeshLambertMaterial({ map: texWall, color: pal.door });
-  const matFrame = new THREE.MeshLambertMaterial({ color: 0x3a4247 });
-  const matMetal = new THREE.MeshLambertMaterial({ color: 0x9aa3a8 });
+  const std = (o) => new THREE.MeshStandardMaterial(Object.assign({ metalness: 0, roughness: 0.85 }, o));
+  const matWall = std({ map: texWall, color: pal.wall, roughness: 0.92 });
+  const matBand = std({ map: texFloor, color: pal.bandTile || pal.band, roughness: 0.9 });
+  const matSkirt = std({ color: pal.skirt, roughness: 0.75 });
+  const matFloor = std({ map: texFloor, color: pal.floor, roughness: 0.72 });
+  const matCeil  = std({ map: texBand, color: pal.ceil, roughness: 0.95 });
+  const matDoor  = std({ map: texWall, color: pal.door, roughness: 0.7 });
+  const matFrame = std({ color: 0x3a4247, roughness: 0.5, metalness: 0.35 });
+  const matMetal = std({ color: 0x9aa3a8, roughness: 0.35, metalness: 0.6 });
   const matKey   = new THREE.MeshLambertMaterial({ color: 0xd9b23c, emissive: 0x4a3505 });
 
   const group = new THREE.Group();
@@ -329,8 +353,10 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   if (def.desk){
     const D = def.desk;
     const w = D.w || 1.30, d = D.d || 0.65, h = D.h || 0.75;
-    const wood = new THREE.MeshLambertMaterial({ color: 0x8a7a5f });
-    const metal = new THREE.MeshLambertMaterial({ color: 0x8d959a });
+    const woodTex = woodTexture();
+    const wood = new THREE.MeshStandardMaterial({ map: woodTex, color: 0xb0a088, roughness: 0.62, metalness: 0.0,
+      bumpMap: woodTex, bumpScale: 0.012 });
+    const metal = new THREE.MeshStandardMaterial({ color: 0x8d959a, roughness: 0.4, metalness: 0.55 });
     const g = new THREE.Group();
     const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.028, d), wood);
     top.position.y = h - 0.014;
@@ -500,17 +526,56 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   const hemi = new THREE.HemisphereLight(pal.amb, 0x0b0f12, (def.cleanScene ? 0.38 : pal.ambI) * 0.8);
   scene.add(hemi);
 
-  for (const L of (def.lights || []).slice(0, def.cleanScene ? 4 : 2)){
-    const pl = new THREE.PointLight(L.c, L.i * 12, L.r || 16, 1.5);
+  (def.lights || []).slice(0, def.cleanScene ? 4 : 2).forEach((L, i) => {
+    if (i === 0 && quality !== 'low'){
+      const sp = new THREE.SpotLight(L.c, L.i * 11.5, L.r || 18, 1.05, 0.9, 1.4);
+      sp.position.set(L.x, L.y || 2.7, L.z);
+      sp.target.position.set(L.x, 0, L.z);
+      sp.castShadow = true;
+      sp.shadow.mapSize.set(1024, 1024);
+      sp.shadow.camera.near = 0.4;
+      sp.shadow.camera.far = 16;
+      sp.shadow.bias = -0.0006;
+      sp.shadow.normalBias = 0.03;
+      sp.shadow.radius = 3;
+      sp.userData.shadowLight = true;
+      scene.add(sp); scene.add(sp.target);
+      world.shadowLight = sp;
+      world.lights.push({ light: sp, base: sp.intensity, flicker: L.flicker || 0, t: Math.random() * 10 });
+    }
+    const pl = new THREE.PointLight(L.c, L.i * (i === 0 ? 4 : 12), L.r || 16, 1.5);
     pl.position.set(L.x, L.y || 2.7, L.z);
     scene.add(pl);
     world.lights.push({ light: pl, base: pl.intensity, flicker: L.flicker || 0, t: Math.random() * 10 });
-  }
+  });
 
   /* ---------- تفصيل ---------- */
   if (!def.cleanScene){
     const dressing = dressWorld({ group, scene, mask, def, variant: def.variant, quality });
     for (const L of dressing.lights) world.lights.push(L);
+  }
+
+  /* ---------- ظلال ---------- */
+  if (quality !== 'low'){
+    group.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+    floor.receiveShadow = true;
+    ceil.receiveShadow = true;
+  }
+
+  /* ---------- لمبة السقف (شكل حقيقي للضوء) ---------- */
+  for (const L of (def.lights || [])){
+    const fx = new THREE.Group();
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, 0.66),
+      new THREE.MeshStandardMaterial({ color: 0x6c757c, roughness: 0.5, metalness: 0.5 }));
+    frame.position.y = WALL_H - 0.035;
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.58),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: 2.4, roughness: 0.5 }));
+    panel.rotation.x = Math.PI / 2;
+    panel.position.y = WALL_H - 0.067;
+    fx.add(frame); fx.add(panel);
+    fx.position.set(L.x, 0, L.z);
+    fx.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } });
+    group.add(fx);
   }
 
   /* ---------- الخروج ---------- */

@@ -14,10 +14,15 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 class Game {
   constructor(){
     this.canvas = $('gl');
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setClearColor(0x04060a, 1);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(72, 1, 0.08, 90);
+    this.camera = new THREE.PerspectiveCamera(70, 1, 0.06, 90);
     this.camera.layers.enable(0);
     this.scene.add(this.camera);
 
@@ -57,7 +62,8 @@ class Game {
   /* ---------------- الإعداد ---------------- */
   async boot(){
     const saved = this.loadPrefs();
-    this.applyQuality(saved.quality || 'mid', false);
+    this.buildEnvironment();
+    this.applyQuality(saved.quality || this.detectQuality(), false);
     this.sens = (saved.sens || 100) / 100;
     this.shakeOn = saved.shake !== false;
     this.audio.setVolume((saved.vol == null ? 80 : saved.vol) / 100);
@@ -86,8 +92,10 @@ class Game {
 
   resize(){
     const w = window.innerWidth, h = window.innerHeight;
-    const scale = this.quality === 'low' ? 0.72 : this.quality === 'mid' ? 0.9 : 1;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1) * scale);
+    const dpr = window.devicePixelRatio || 1;
+    const cap = this.quality === 'low' ? 1 : this.quality === 'mid' ? 1.5 : 2;
+    const scale = this.quality === 'low' ? 0.8 : this.quality === 'mid' ? 0.92 : 1;
+    this.renderer.setPixelRatio(Math.min(dpr, cap) * scale);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -95,7 +103,37 @@ class Game {
 
   applyQuality(q, doResize = true){
     this.quality = q;
+    this.renderer.shadowMap.enabled = q !== 'low';
+    if (this.world && this.world.shadowLight) this.world.shadowLight.castShadow = q !== 'low';
     if (doResize) this.resize();
+  }
+
+  detectQuality(){
+    const cores = navigator.hardwareConcurrency || 4;
+    const dpr = window.devicePixelRatio || 1;
+    const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    if (mobile || cores <= 4 || dpr > 2.2) return 'mid';
+    return cores >= 8 ? 'high' : 'mid';
+  }
+
+  buildEnvironment(){
+    // خريطة بيئة بسيطة (تدرّج رمادي) — بتخلي خامات Standard ناعمة من غير ما تلمع
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 64;
+    const g = c.getContext('2d');
+    const grd = g.createLinearGradient(0, 0, 0, 64);
+    grd.addColorStop(0, '#5a6470');
+    grd.addColorStop(0.5, '#2b3239');
+    grd.addColorStop(1, '#0d1116');
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 64);
+    const tex = new THREE.CanvasTexture(c);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    pmrem.compileEquirectangularShader();
+    this.scene.environment = pmrem.fromEquirectangular(tex).texture;
+    tex.dispose();
+    pmrem.dispose();
   }
 
   loadPrefs(){
@@ -635,6 +673,7 @@ class Game {
     this.player.eye = it.hide.type === 'desk' ? 0.75 : 1.45;
     this.player.pos.set(it.hide.x, 0, it.hide.z);
     this.player.yaw = it.hide.rot + Math.PI;
+    this.player.camY = null;
     this.player.updateCamera(0);
     this.audio.play('locker', { vol: 0.8 });
     this.say('—', 'أنت جوه. اطلع بـ E لما تكون آمن.', 2600);
@@ -643,7 +682,8 @@ class Game {
 
   unhide(){
     this.player.hidden = false;
-    this.player.eye = 1.62;
+    this.player.eye = 1.63;
+    this.player.camY = null;
     this.player.updateCamera(0);
     this.audio.play('locker', { vol: 0.7, rate: 1.1 });
   }

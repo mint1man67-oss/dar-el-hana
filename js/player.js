@@ -54,6 +54,7 @@ export class Player {
     this.pant = 0;
     this.bobAmt = 0;
     this.vy = 0; this.jumpY = 0; this.grounded = true; this.jumpHold = 0; this.landDip = 0;
+    this.camX = this.camY = this.camZ = null; this.lean = 0; this.fovCur = 70;
     this.updateCamera(0);
   }
 
@@ -98,7 +99,8 @@ export class Player {
       .addScaledVector(r, input.strafe);
     if (wish.lengthSq() > 0) wish.normalize();
     const desired = wish.multiplyScalar(targetSpeed);
-    this.vel.lerp(desired, Math.min(1, dt * 12));
+    const accel = desired.lengthSq() > this.vel.lengthSq() ? 9 : 6.5;
+    this.vel.lerp(desired, Math.min(1, dt * accel));
     this.speed = this.vel.length();
 
     // تصادم محور بمحور
@@ -165,17 +167,47 @@ export class Player {
     this.updateCamera(dt);
   }
 
-  updateCamera(){
+  updateCamera(dt = 0){
+    dt = Math.min(dt, 0.05);
     const amp = this.bobAmt * (this.hidden ? 0 : 1);
-    const bobY = Math.sin(this.bob) * 0.055 * amp;
-    const bobX = Math.cos(this.bob * 0.5) * 0.032 * amp;
-    const roll = Math.cos(this.bob * 0.5) * 0.012 * amp;
+    // مشي: بوب مربوط بالسرعة
+    const bobY = Math.sin(this.bob) * 0.042 * amp;
+    const bobX = Math.cos(this.bob * 0.5) * 0.024 * amp;
+    // و انت واقف: تنفّس خفيف جداً
+    this.swayT = (this.swayT || 0) + dt;
+    const idle = (1 - amp) * (this.hidden ? 0 : 1);
+    const swayY = Math.sin(this.swayT * 1.15) * 0.010 * idle;
+    const swayX = Math.sin(this.swayT * 0.63) * 0.005 * idle;
+    // ميل جانبي مع الحركة الجانبية (بحد أقصى ~1.5 درجة)
+    const side = this.vel.x * Math.cos(this.yaw) + this.vel.z * (-Math.sin(this.yaw));
+    const leanTarget = Math.max(-0.026, Math.min(0.026, -side * 0.007));
+    this.lean = (this.lean || 0) + (leanTarget - (this.lean || 0)) * Math.min(1, dt * 6);
+    const roll = Math.cos(this.bob * 0.5) * 0.009 * amp + this.lean;
     let shx = 0, shy = 0;
     if (this.shake > 0){
       shx = (Math.random() - 0.5) * this.shake * 0.06;
       shy = (Math.random() - 0.5) * this.shake * 0.06;
     }
-    this.camera.position.set(this.pos.x + bobX + shx, this.eye + bobY + this.jumpY - this.landDip + shy, this.pos.z);
+    // الكاميرا بتلحق الجسم بنعومة بدل ما تبقى مربوطة بمسامير
+    const targetY = this.eye + bobY + swayY + this.jumpY - this.landDip + shy;
+    const targetX = this.pos.x + bobX + swayX + shx;
+    if (this.camY == null){ this.camY = targetY; this.camX = targetX; this.camZ = this.pos.z; }
+    const k = Math.min(1, dt * 16);
+    const cap = 0.05; // أقصى حركة للكاميرا في الفريم (نعومة، مفيش قفزات)
+    const ny = this.camY + (targetY - this.camY) * k;
+    this.camY = Math.max(this.camY - cap, Math.min(this.camY + cap, ny));
+    this.camX += (targetX - this.camX) * k;
+    this.camZ += (this.pos.z - this.camZ) * k;
+    this.camera.position.set(this.camX, this.camY, this.camZ);
     this.camera.rotation.set(this.pitch, this.yaw, roll, 'YXZ');
+    // FOV: 70 و انت واقف → 74 و انت بتجري
+    const spd = Math.min(1, this.speed / 4.6);
+    const fovTarget = 70 + 4 * spd * (this.bobAmt > 0.8 ? 1 : 0);
+    if (this.fovCur == null) this.fovCur = 70;
+    this.fovCur += (fovTarget - this.fovCur) * Math.min(1, dt * 6.5);
+    if (Math.abs(this.camera.fov - this.fovCur) > 0.02){
+      this.camera.fov = this.fovCur;
+      this.camera.updateProjectionMatrix();
+    }
   }
 }
