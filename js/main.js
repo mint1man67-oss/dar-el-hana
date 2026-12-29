@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.js';
 import { AudioSys, SFX } from './audio.js';
 import { Kit } from './props.js';
 import { buildWorld, WALL_H } from './world.js';
-import { buildShowroom } from './showroom.js';
+import { buildShowroom, ROOMS } from './showroom.js';
 import { Player } from './player.js';
 import { Monster } from './monsters.js';
 import { LEVELS, LEVEL_BY_ID } from './levels.js';
@@ -232,7 +232,13 @@ class Game {
     const show = (id) => $(id).classList.remove('hidden');
     const hide = (id) => $(id).classList.add('hidden');
 
-    const startGame = () => { this.audio.resume(); this.startLevel('showroom', true); };
+    const startGame = () => {
+      this.audio.resume();
+      // التنقل بين الأوض دلوقتي باللينك: ?room=chars / ruined / chars2 (الافتراضي أثاث)
+      const r = (new URLSearchParams(location.search).get('room') || '').trim();
+      const id = (r && ROOMS[r]) ? ROOMS[r].id : 'showroom';
+      this.startLevel(id, true);
+    };
     this.bindMenu(startGame);
     if ($('m-continue')) $('m-continue').onclick = () => {
       const p = this.getProgress();
@@ -355,11 +361,16 @@ class Game {
     };
     this.menuApply = apply;
     items.forEach((el, i) => {
-      el.addEventListener('click', () => { apply(i); this.menuAct(el.dataset.act, startGame); });
+      el.addEventListener('click', () => { apply(i); this.menuAct(el.dataset.act, startGame, el); });
       el.addEventListener('mouseenter', () => apply(i));
     });
-    this.menuAct = (act, sg) => {
+    this.menuAct = (act, sg, el) => {
       if (act === 'start') sg();
+      else if (act === 'room'){
+        const key = (el && el.dataset.room) || 'furniture';
+        this.audio.resume();
+        this.startLevel((ROOMS[key] || ROOMS.furniture).id, true);
+      }
       else if (act === 'settings'){ $('menu').classList.add('hidden'); $('settings').classList.remove('hidden'); }
       else if (act === 'help'){ $('menu').classList.add('hidden'); $('help').classList.remove('hidden'); }
     };
@@ -424,7 +435,7 @@ class Game {
     this.audio.stopAllLoops();
 
     // كارت المرحلة
-    const st = LEVELS_STORY[id];
+    const st = LEVELS_STORY[id] || LEVELS_STORY.showroom;
     $('lc-num').textContent = st.num;
     $('lc-name').textContent = st.title;
     $('lc-sub').textContent = st.sub;
@@ -445,15 +456,17 @@ class Game {
     }, 500);
 
     await new Promise(r => setTimeout(r, 60));
-    this.world = (id === 'showroom')
-      ? await buildShowroom({ scene: this.scene, quality: this.quality })
+    const isShowroom = String(id).startsWith('showroom');
+    const roomKey = (id === 'showroom') ? 'furniture' : String(id).replace('showroom-', '');
+    this.world = isShowroom
+      ? await buildShowroom({ scene: this.scene, quality: this.quality, room: roomKey })
       : await buildWorld({ scene: this.scene, kit: this.kit, def, quality: this.quality, audio: this.audio });
 
     if (!this.player){
       this.player = new Player(this.camera, this.audio);
     }
     this.player.reset(def.spawn);
-    this.player.speedMul = (id === 'showroom') ? 2.6 : 1;
+    this.player.speedMul = isShowroom ? 2.6 : 1;
     this.player.surface = (def.variant === 'clean' || def.variant === 'ward7') ? 'tile' : 'concrete';
     this.camera.layers.enable(0);
 

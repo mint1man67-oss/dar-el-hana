@@ -707,4 +707,4 @@ export const SHOWROOM = {
   exit: null,
 };
 
-export const LEVEL_BY_ID = (id) => (id === 'showroom') ? SHOWROOM : (CLEAN_SCENE ? TEST_ROOM : (LEVELS.find(l => l.id === id) || LEVELS[0]));
+export const LEVEL_BY_ID = (id) => String(id).startsWith('showroom') ? SHOWROOM : (CLEAN_SCENE ? TEST_ROOM : (LEVELS.find(l => l.id === id) || LEVELS[0]));

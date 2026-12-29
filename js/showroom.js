@@ -119,7 +119,17 @@ function panelTex(kind){
   return t;
 }
 
-export async function buildShowroom({ scene, quality }){
+/* الأوض الأربع: كل واحدة مشهد لوحده، بتحمّل لوحدها، و الترقيم فيها من ١.
+   التلاتة الفاضية مستنية المجسمات. */
+export const ROOMS = {
+  furniture: { id: 'showroom',       title: 'أوضة عرض أثاث',        sub: '٢٢ مجسم — أثاث و إضاءة و أبواب و تفاصيل حيطة' },
+  chars:     { id: 'showroom-chars', title: 'أوضة شخصيات',          sub: 'فاضية — مستنية المجسمات' },
+  ruined:    { id: 'showroom-ruined',title: 'أوضة مستشفى متدمرة',   sub: 'فاضية — مستنية المجسمات' },
+  chars2:    { id: 'showroom-chars2',title: 'أوضة شخصيات ٢',        sub: 'فاضية — مستنية المجسمات' },
+};
+
+export async function buildShowroom({ scene, quality, room = 'furniture' }){
+  const roomDef = ROOMS[room] || ROOMS.furniture;
   const group = new THREE.Group();
   scene.add(group);
 
@@ -174,7 +184,9 @@ export async function buildShowroom({ scene, quality }){
   for (const [n, ar] of KIT) allItems.push({ kind: 'kit', file: n + '.glb', ar, credit: 'kenney-furniture' });
   for (const p of PROC) allItems.push({ kind: 'proc', id: p.id, ar: p.ar, credit: 'procedural' });
   // الحذف خلص: بنشيل المشال نهائياً و نرقّم الباقي من ١ من غير فجوات
-  const items = allItems.filter((_, idx) => !REMOVED.has(idx + 1));
+  const furnitureItems = allItems.filter((_, idx) => !REMOVED.has(idx + 1));
+  // التلاتة التانية فاضية دلوقتي
+  const items = (room === 'furniture') ? furnitureItems : [];
 
   /* ---------- توزيع على شبكة ---------- */
   const COLS = 8, SPACING = 6.5;
@@ -321,18 +333,18 @@ export async function buildShowroom({ scene, quality }){
 
   /* ---------- لافتة العنوان ---------- */
   const titleT = labelTexture([
-    { text: 'أوضة العرض', font: 'bold 92px system-ui, sans-serif', color: '#ffe9c9', y: 90 },
-    { text: 'كل مجسم مستعمل في اللعبة، مرقّم', font: '500 40px system-ui, sans-serif', color: '#cfc7b8', y: 165 },
+    { text: roomDef.title, font: 'bold 92px system-ui, sans-serif', color: '#ffe9c9', y: 90 },
+    { text: roomDef.sub, font: '500 40px system-ui, sans-serif', color: '#cfc7b8', y: 165 },
   ], { w: 768, h: 220, bg: 'rgba(12,14,18,.85)' });
   const title = new THREE.Sprite(new THREE.SpriteMaterial({ map: titleT, transparent: true, depthWrite: false }));
-  title.position.set(0, 4.6, -z0 - 3.4);
+  title.position.set(0, items.length ? 4.6 : 2.6, items.length ? (-z0 - 3.4) : -8);
   title.scale.set(8.2, 2.35, 1);
   group.add(title);
 
   const world = {
-    def: { id: 'showroom', cleanScene: true, fog: { color: 0xa9aeb4, density: 0.0 }, spawn: { x: 0, z: z0 + 5.2, yaw: 0 } },
+    def: { id: roomDef.id, room, cleanScene: true, fog: { color: 0xa9aeb4, density: 0.0 }, spawn: { x: 0, z: items.length ? z0 + 5.2 : 9.0, yaw: 0 } },
     colliders, mixers, swayers, dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
-    bedTops: [], showroomItems: items, shadowLight, group,
+    bedTops: [], showroomItems: items, room, roomDef, shadowLight, group,
     time: 0,
     update(dt, player){
       this.time += dt;
