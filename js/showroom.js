@@ -198,6 +198,7 @@ export async function buildShowroom({ scene, quality }){
   const x0 = -((COLS - 1) * SPACING) / 2;
   const z0 = ((rows - 1) * SPACING) / 2;   // الصف الأول عند باب الدخول
 
+  const labels = [];   // {num, name, x, z}
   const pedGeo = new THREE.BoxGeometry(1.35, 0.4, 1.35);
   const pedMat = new THREE.MeshLambertMaterial({ color: 0x4a4f55 });
 
@@ -226,20 +227,33 @@ export async function buildShowroom({ scene, quality }){
     ped.position.set(px, 0.2, pz);
     ped.castShadow = true; ped.receiveShadow = true;
     group.add(ped);
+    // حدود بسيطة على القاعدة
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(pedGeo), new THREE.LineBasicMaterial({ color: 0x9aa2ab, transparent: true, opacity: 0.55 }));
+    edge.position.set(px, 0.2, pz);
+    group.add(edge);
     colliders.push({ x1: px - 0.72, z1: pz - 0.72, x2: px + 0.72, z2: pz + 0.72 });
 
-    // الرقم فوق القاعدة
-    const num = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex(i + 1), transparent: true, depthWrite: false }));
-    num.position.set(px, 2.62, pz);
-    num.scale.set(0.78, 0.78, 1);
+    // رقم على الأرض قدام القاعدة (بيبان من بعيد)
+    const floorNumT = labelTexture([{ text: String(i + 1), font: 'bold 150px system-ui, sans-serif', color: '#dfe4ea', y: 128 }], { w: 256, h: 256 });
+    const floorNum = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95),
+      new THREE.MeshBasicMaterial({ map: floorNumT, transparent: true, depthWrite: false }));
+    floorNum.rotation.x = -Math.PI / 2;
+    floorNum.position.set(px, 0.012, pz + 1.05);
+    group.add(floorNum);
+
+    // لوحة الرقم + الاسم: بتظهر بس لما تقرب
+    const num = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex(i + 1), transparent: true, depthWrite: false, opacity: 0.85 }));
+    num.position.set(px, 2.42, pz);
+    num.scale.set(0.5, 0.5, 1);
     group.add(num);
 
-    // الاسم تحت الرقم
-    const nameT = labelTexture([{ text: it.ar, font: '600 54px system-ui, sans-serif', color: '#e9e2d4', y: 128 }], { w: 512, h: 160 });
-    const nameS = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameT, transparent: true, depthWrite: false }));
-    nameS.position.set(px, 2.16, pz);
-    nameS.scale.set(1.7, 0.53, 1);
+    const shortName = it.ar.length > 24 ? it.ar.slice(0, 23) + '…' : it.ar;
+    const nameT = labelTexture([{ text: shortName, font: '600 46px system-ui, sans-serif', color: '#e9e2d4', y: 80 }], { w: 512, h: 140 });
+    const nameS = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameT, transparent: true, depthWrite: false, opacity: 0.85 }));
+    nameS.position.set(px, 2.02, pz);
+    nameS.scale.set(1.35, 0.37, 1);
     group.add(nameS);
+    labels.push({ num, name: nameS, x: px, z: pz });
 
     if (it.kind === 'proc'){
       const m = makeProc(it.id);
@@ -336,9 +350,16 @@ export async function buildShowroom({ scene, quality }){
     colliders, mixers, swayers, dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: items, shadowLight, group,
     time: 0,
-    update(dt){
+    update(dt, player){
       this.time += dt;
       for (const mx of mixers) mx.update(dt);
+      const px = player ? player.pos.x : 0, pz = player ? player.pos.z : 0;
+      const near = 6 * 6;
+      for (const L of labels){
+        const dx = L.x - px, dz = L.z - pz;
+        const vis = (dx * dx + dz * dz) <= near;
+        if (L.num.visible !== vis){ L.num.visible = vis; L.name.visible = vis; }
+      }
     },
     dispose(){
       scene.remove(group);
