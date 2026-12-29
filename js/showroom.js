@@ -3377,7 +3377,7 @@ async function buildRooftop({ scene, quality, roomDef }){
 
   /* ---------- بيت ماكينة الأسانسير ---------- */
   {
-    const ex = 7.6, ez = Z - 1.9, ew = 3.6, ed = 3.0, eh = 2.7;
+    const ex = 2.5, ez = Z - 1.8, ew = 3.6, ed = 2.8, eh = 2.7;
     box(ew, eh, ed, concMat, ex, eh / 2, ez, true);
     box(ew + 0.22, 0.16, ed + 0.22, concDark, ex, eh + 0.08, ez, false);
     /* شبكة تهوية */
@@ -3523,7 +3523,7 @@ async function buildRooftop({ scene, quality, roomDef }){
 
   /* ---------- ورشة الصيانة ---------- */
   {
-    const wx = 7.6, wz = 7.4, ww = 6.4, wd = 4.0, wh = 2.6;
+    const wx = 9.0, wz = 7.0, ww = 5.6, wd = 3.6, wh = 2.6;
     /* حيطة خلفية + سقف مايل */
     box(ww, wh, 0.16, concMat, wx, wh / 2, wz + wd / 2, true);
     const roof = box(ww + 0.3, 0.12, wd + 0.4, concDark, wx, wh, wz, false);
