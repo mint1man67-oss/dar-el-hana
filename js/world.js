@@ -920,6 +920,41 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
     } catch (e) { console.warn('bed model failed', e && e.message); }
   }
 
+  /* ---------- شخصيات: مجسمات GLB حقيقية ---------- */
+  if (def.characters){
+    for (const C of def.characters){
+      try {
+        const gltf = await gltfLoader.loadAsync('assets/models/' + C.file);
+        const model = gltf.scene;
+        model.updateWorldMatrix(true, true);
+        // قياس الطول من العظام (الميش متسكين بمقاس صغير)
+        const bb = new THREE.Box3();
+        model.traverse(o => { if (o.isBone) bb.expandByPoint(new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)); });
+        const rawH = Math.max(0.001, bb.max.y - bb.min.y);
+        const scl = (C.h || 1.75) / rawH;
+        model.scale.setScalar(scl);
+        model.position.y = -bb.min.y * scl;
+        const wrap = new THREE.Group();
+        wrap.add(model);
+        wrap.position.set(C.x, C.y || 0, C.z);
+        wrap.rotation.y = C.rot || 0;
+        if (C.lying){ wrap.rotation.x = -Math.PI / 2; }
+        group.add(wrap);
+        model.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+        if (C.anim && gltf.animations && gltf.animations.length){
+          const clip = THREE.AnimationClip.findByName(gltf.animations, C.anim) || gltf.animations[0];
+          const mixer = new THREE.AnimationMixer(model);
+          const act = mixer.clipAction(clip);
+          act.play();
+          if (C.pose !== undefined){ act.time = C.pose; }
+          mixer.update(0);
+          if (!C.still){ world.mixers = world.mixers || []; world.mixers.push(mixer); }
+        }
+        if (!C.noCol) colliders.push({ x1: C.x - 0.26, z1: C.z - 0.26, x2: C.x + 0.26, z2: C.z + 0.26 });
+      } catch (e) { console.warn('character failed', C.file, e && e.message); }
+    }
+  }
+
   /* ---------- ظلال ---------- */
   if (quality !== 'low'){
     group.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
@@ -1030,9 +1065,13 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
     for (const d of world.doors){
       d.opened = true; d.blocked = false;
       for (const pnl of d.panels){
-        pnl.pivot.rotation.y = 0;
-        pnl.pivot.rotation.z = 0.22;
-        pnl.pivot.position.y = -0.12;
+        pnl.pivot.rotation.set(0, 0, 0);
+        pnl.pivot.position.set(pnl.hingeSign * d.w / 2, 0, 0);
+        for (const ch of pnl.pivot.children){
+          // الضلفة بتبقى مرمية على الأرض فعلاً
+          ch.rotation.set(-Math.PI / 2, 0, 0.12);
+          ch.position.set(0.12 * pnl.hingeSign, 0.035, 0.95);
+        }
       }
     }
   };

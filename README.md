@@ -17,3 +17,11 @@ WASD / الأسهم — مشي · Shift — جري · ماوس — بص · E —
 - الحكاية: نعنع. التنفيذ: Instinct.
 
 كل الأصول مرخّصة CC0 أو MIT. مفيش أي أصل من لعبة تانية.
+
+## شخصيات (CC0)
+| الملف | الأصل | المؤلف | الرخصة |
+|---|---|---|---|
+| `ch_man.glb` | https://poly.pizza/m/HMnuH5geEG | Poly Pizza (CC0 library) | CC0 1.0 |
+| `ch_woman.glb` | https://poly.pizza/m/9kF7eTDbhO | Poly Pizza (CC0 library) | CC0 1.0 |
+
+د. شريف، المريض، مريض بيرقص = `ch_man.glb`؛ أم السيد = `ch_woman.glb`. الأنيميشن المستخدم: Idle / Clapping.

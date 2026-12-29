@@ -567,69 +567,107 @@ export const CLEAN_SCENE = true;
 
 const TEST_ROOM = {
   id: 1, variant: 'clean', cleanScene: true,
-  // أوضة ١ (المكتب) 5×6 م — ممر الباب 1 م — أوضة ٢ (مكتب المدير) 5×5 م — ممر الطوارئ 1 م
+  // مخطط المستشفى الثابت (متر): استقبال 5×5 — ممر 2×10 — عنبر أ 4×5 — عنبر ب 4×4 — أوضة مريض 4×4 — عنبر ٧ 3×3
   areas: [
-    { x1: 2, z1: 2, x2: 7, z2: 8 },
-    { x1: 7, z1: 4, x2: 8, z2: 5 },
-    { x1: 8, z1: 2, x2: 13, z2: 7 },
-    { x1: 13, z1: 4, x2: 14, z2: 5 },
-    { x1: 4, z1: 8, x2: 5, z2: 9 },      // ممر باب العنبر ٧
-    { x1: 3, z1: 9, x2: 6, z2: 12 },     // أوضة العنبر ٧ (فاضية)
+    { x1: 2, z1: 2, x2: 7, z2: 7 },       // الاستقبال
+    { x1: 7, z1: 4, x2: 8, z2: 5 },       // باب الاستقبال
+    { x1: 8, z1: 2, x2: 10, z2: 12 },     // الممر
+    { x1: 10, z1: 4, x2: 11, z2: 5 },     // باب عنبر أ
+    { x1: 11, z1: 2, x2: 15, z2: 7 },     // عنبر أ
+    { x1: 10, z1: 8, x2: 11, z2: 9 },     // باب عنبر ب
+    { x1: 11, z1: 9, x2: 15, z2: 13 },    // عنبر ب
+    { x1: 7, z1: 8, x2: 8, z2: 9 },       // باب أوضة المريض
+    { x1: 2, z1: 8, x2: 6, z2: 12 },      // أوضة المريض
+    { x1: 8, z1: 12, x2: 9, z2: 13 },     // باب عنبر ٧
+    { x1: 7, z1: 13, x2: 10, z2: 16 },    // عنبر ٧
+    { x1: 9, z1: 1, x2: 10, z2: 2 },      // ممر مخرج الطوارئ
   ],
-  spawn: { x: 4.5, z: 6.8, yaw: 0 },
-  ward7: { x1: 3, z1: 9, x2: 6, z2: 12 },
+  spawn: { x: 4.5, z: 5.6, yaw: 0 },
+  zones: {
+    patient: { x1: 2, z1: 8, x2: 6, z2: 12 },
+    coffee:  { x1: 2, z1: 5.4, x2: 3.8, z2: 7 },
+    ward7:   { x1: 7, z1: 13, x2: 10, z2: 16 },
+  },
   exit: { x: -90, z: -90, w: 1, d: 1, label: '', need: '' },
-  fog: { color: 0x0a1016, density: 0.014 },
+  fog: { color: 0x0a1016, density: 0.012 },
   ambient: { color: 0xc6d4de, intensity: 0.5 },
   lights: [
-    { x: 4.5, z: 5.0, y: 2.62, i: 1.25, c: 0xf2f6ff },
-    { x: 10.5, z: 4.5, y: 2.62, i: 1.05, c: 0xf2f6ff },
-    { x: 4.5, z: 10.5, y: 2.62, i: 0.9, c: 0xf2f6ff },
+    { x: 4.5, z: 4.5, y: 2.62, i: 1.2, c: 0xf2f6ff },
+    { x: 9.0, z: 3.2, y: 2.62, i: 0.95, c: 0xf2f6ff },
+    { x: 9.0, z: 7.0, y: 2.62, i: 0.95, c: 0xf2f6ff },
+    { x: 9.0, z: 10.6, y: 2.62, i: 0.95, c: 0xf2f6ff },
+    { x: 13.0, z: 4.5, y: 2.62, i: 1.0, c: 0xf2f6ff },
+    { x: 13.0, z: 11.0, y: 2.62, i: 1.0, c: 0xf2f6ff },
+    { x: 4.0, z: 10.0, y: 2.62, i: 0.9, c: 0xf2f6ff },
+    { x: 8.5, z: 14.5, y: 2.62, i: 0.85, c: 0xf2f6ff },
   ],
   doors: [
-    { id: 'd1', x: 7.5, z: 4.5, rot: Math.PI / 2, w: 1.0, label: 'باب مكتب المدير', opened: true },
-    { id: 'd2', x: 13.5, z: 4.5, rot: Math.PI / 2, w: 1.0, label: 'باب مخرج الطوارئ' },
-    { id: 'd3', x: 4.5, z: 8.0, rot: 0, w: 1.30, label: 'باب العنبر ٧', locked: true },
+    { id: 'd1', x: 7.5, z: 4.5, rot: Math.PI / 2, w: 1.0, label: 'باب الاستقبال', opened: true },
+    { id: 'd2', x: 10.5, z: 4.5, rot: Math.PI / 2, w: 1.0, label: 'باب عنبر أ', opened: true },
+    { id: 'd3', x: 7.5, z: 8.5, rot: Math.PI / 2, w: 1.0, label: 'باب أوضة المريض', opened: true },
+    { id: 'd4', x: 10.5, z: 8.5, rot: Math.PI / 2, w: 1.0, label: 'باب عنبر ب', opened: true },
+    { id: 'd5', x: 8.5, z: 12.5, rot: 0, w: 1.0, label: 'باب العنبر ٧', locked: true },
+    { id: 'd6', x: 9.5, z: 1.5, rot: Math.PI / 2, w: 1.0, label: 'باب مخرج الطوارئ', opened: true },
   ],
   doorLeaves: [
-    { doorId: 'd2', file: 'exit-door.glb', h: 2.1, swing: true },
-    { doorId: 'd3', file: 'ward-door.glb', h: 2.1, swing: false },
+    { doorId: 'd6', file: 'exit-door.glb', h: 2.1, swing: true },
+    { doorId: 'd5', file: 'ward-door.glb', h: 2.1, swing: false },
   ],
-  tableLamp: { x: 10.02, z: 2.28, y: 0.75, i: 1.7 },
+  tableLamp: { x: 4.02, z: 2.28, y: 0.75, i: 1.5 },
   doorwayModel: { x: 7.5, z: 4.5, rot: Math.PI / 2, h: 2.1 },
   hides: [], monsters: [],
   signs: [
-    { text: 'مخرج طوارئ', sub: 'EXIT', x: 12.90, y: 2.38, z: 4.5, w: 0.92, h: 0.26, rot: -Math.PI / 2 },
-    { text: 'مكتب المدير', sub: 'MANAGER OFFICE', x: 8.10, y: 2.38, z: 4.5, w: 0.88, h: 0.25, rot: Math.PI / 2 },
+    { text: 'الاستقبال', sub: 'RECEPTION', x: 8.10, y: 2.38, z: 4.5, w: 0.88, h: 0.25, rot: Math.PI / 2 },
+    { text: 'عنبر أ', sub: 'WARD A', x: 9.94, y: 2.38, z: 4.5, w: 0.8, h: 0.24, rot: -Math.PI / 2 },
+    { text: 'عنبر ب', sub: 'WARD B', x: 9.94, y: 2.38, z: 8.5, w: 0.8, h: 0.24, rot: -Math.PI / 2 },
+    { text: 'أوضة المريض', sub: 'PATIENT ROOM', x: 8.10, y: 2.38, z: 8.5, w: 0.88, h: 0.25, rot: Math.PI / 2 },
+    { text: 'عنبر ٧', sub: 'WARD 7', x: 8.5, y: 2.38, z: 12.06, w: 0.8, h: 0.24, rot: 0 },
+    { text: 'مخرج طوارئ', sub: 'EXIT', x: 9.44, y: 2.38, z: 1.5, w: 0.92, h: 0.26, rot: Math.PI / 2 },
   ],
   posters: [], medical: [],
   props: [
-    // أوضة ٢ — مكتب المدير
-    { n: 'bookcaseOpen', x: 12.40, z: 6.70, rot: Math.PI, s: 0.95 },
-    { n: 'bookcaseOpen', x: 8.60, z: 6.70, rot: Math.PI, s: 0.95 },
-    { n: 'rugRectangle', x: 10.5, z: 5.1, rot: 0, s: 0.85, tint: 0x8d908c },
-    { n: 'pottedPlant', x: 12.45, z: 2.55, rot: 0, s: 1.0 },
-    { n: 'trashcan', x: 11.75, z: 2.6, rot: 0, s: 0.8 },
-    // أوضة ١ — المكتب
-    { n: 'rugRectangle', x: 4.5, z: 4.9, rot: 0, s: 0.85, tint: 0x8d908c },
-    { n: 'pottedPlant', x: 2.6, z: 7.4, rot: 0, s: 1.05 },
-    { n: 'trashcan', x: 5.6, z: 2.75, rot: 0, s: 0.8 },
-    { n: 'bookcaseOpen', x: 2.36, z: 5.6, rot: Math.PI / 2, s: 0.95 },
+    // الاستقبال
+    { n: 'rugRectangle', x: 4.6, z: 4.9, rot: 0, s: 0.8, tint: 0x8d908c },
+    { n: 'pottedPlant', x: 2.6, z: 2.7, rot: 0, s: 1.0 },
+    { n: 'trashcan', x: 6.4, z: 2.6, rot: 0, s: 0.8 },
+    { n: 'tableRound', x: 2.9, z: 6.3, rot: 0, s: 0.9 },     // قهوة أم السيد
+    { n: 'chairRounded', x: 2.7, z: 5.5, rot: 0.5, s: 0.95 },
+    { n: 'chairRounded', x: 3.5, z: 6.6, rot: 2.4, s: 0.95 },
+    // الممر
+    { n: 'bench', x: 8.45, z: 6.0, rot: Math.PI / 2, s: 0.9 },
+    { n: 'trashcan', x: 9.7, z: 9.8, rot: 0, s: 0.8 },
+    // عنبر أ — ٣ أسرّة
+    { n: 'bedSingle', x: 12.2, z: 3.0, rot: 0, s: 1.0 },
+    { n: 'bedSingle', x: 12.2, z: 5.2, rot: 0, s: 1.0 },
+    { n: 'bedSingle', x: 14.2, z: 3.0, rot: 0, s: 1.0 },
+    { n: 'cabinetBedDrawer', x: 11.5, z: 2.6, rot: 0, s: 2.0 },
+    // عنبر ب — ٣ أسرّة
+    { n: 'bedSingle', x: 12.2, z: 10.2, rot: 0, s: 1.0 },
+    { n: 'bedSingle', x: 12.2, z: 12.0, rot: 0, s: 1.0 },
+    { n: 'bedSingle', x: 14.2, z: 10.2, rot: 0, s: 1.0 },
+    { n: 'cabinetBedDrawer', x: 11.5, z: 12.4, rot: 0, s: 2.0 },
+    // أوضة المريض
+    { n: 'rugRectangle', x: 4.0, z: 10.6, rot: 0, s: 0.7, tint: 0x8d908c },
+    { n: 'cabinetBedDrawer', x: 2.6, z: 9.2, rot: 0, s: 2.0 },
+  ],
+  // شخصيات: مجسمات GLB حقيقية (CC0) — د. شريف، مريض، أم السيد، مريض بيرقص، نايمين في الأسرّة
+  characters: [
+    { file: 'ch_man.glb',   x: 5.75, z: 3.05, rot: 2.35, h: 1.78, anim: 'Idle' },      // د. شريف في الاستقبال
+    { file: 'ch_man.glb',   x: 3.30, z: 9.30, rot: 1.10, h: 1.72, anim: 'Idle' },      // مريض أوضة المريض
+    { file: 'ch_woman.glb', x: 2.55, z: 6.80, rot: 2.53, h: 1.62, anim: 'Idle' },     // أم السيد عند القهوة
+    { file: 'ch_man.glb',   x: 13.25, z: 5.70, rot: 0.35, h: 1.74, anim: 'Clapping' }, // مريض بيرقص في عنبر أ
   ],
   desk: { x: 4.5, z: 2.44, rot: 0, w: 1.30, d: 0.65, h: 0.75 },
-  mgrDesk: { x: 10.5, z: 2.44, rot: 0, h: 0.75 },
   chairs: [
     { id: 'chair1', file: 'office-chair.glb', x: 4.5, z: 3.50, rot: Math.PI, h: 1.10, seatRaw: 0.494, eye: 1.15, seatZ: 0.08 },
-    { id: 'chair2', file: 'mgr-chair.glb',    x: 10.5, z: 3.50, rot: Math.PI, h: 1.20, seatRaw: 17, eye: 1.13 },
-    { id: 'chair3', file: 'armchair.glb',     x: 9.40, z: 6.00, rot: Math.PI, h: 0.88, seatRaw: 18.5, eye: 1.10 },
-    { id: 'chair4', file: 'armchair.glb',     x: 11.60, z: 6.00, rot: Math.PI, h: 0.88, seatRaw: 18.5, eye: 1.10 },
   ],
+  bed: { x: 4.0, z: 10.4, rot: Math.PI / 2, len: 2.0, eye: 1.02 },
   computer: { monitorH: 0.30, dx: 0, dz: -0.25, caseX: 3.92, caseZ: 2.18 },
   items: [
     { t:'note', id:'n1', x:3.96, z:2.42, y:0.75, flat:true, rot:0.18 },
     { t:'key',  id:'k1', x:5.10, z:2.50, y:0.75, len:0.065, rot2:0.7, label:'مفتاح' },
-    { t:'note', id:'n2', x:11.02, z:2.55, y:0.75, flat:true, rot:0.35 },
   ],
+  blood: [[4.0,4.6],[5.4,5.6],[9.0,5.0],[9.2,9.6],[12.6,4.4],[13.4,10.8],[4.4,10.0],[8.6,13.8]],
 };
 
 export const LEVEL_BY_ID = (id) => CLEAN_SCENE ? TEST_ROOM : (LEVELS.find(l => l.id === id) || LEVELS[0]);

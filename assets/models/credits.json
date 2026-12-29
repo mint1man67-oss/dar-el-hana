@@ -102,5 +102,21 @@
   "license_url": "https://creativecommons.org/licenses/by/3.0/",
   "url": "https://poly.pizza/m/7zuvXWL0v7f",
   "file": "mgr-desk.glb"
+ },
+ "character-man": {
+  "title": "Man (rigged, animated)",
+  "author": "Poly Pizza (CC0 library)",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/HMnuH5geEG",
+  "file": "ch_man.glb"
+ },
+ "character-woman": {
+  "title": "Woman (rigged, animated)",
+  "author": "Poly Pizza (CC0 library)",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/9kF7eTDbhO",
+  "file": "ch_woman.glb"
  }
 }

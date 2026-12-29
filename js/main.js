@@ -1019,6 +1019,7 @@ class Game {
       else st.classList.remove('on');
 
       this.updateBreath(dt);
+      if (this.world.mixers) for (const mx of this.world.mixers) mx.update(dt);
       this.updateStory(dt);
       this.updatePrompt();
       this.updateExit();
@@ -1035,26 +1036,49 @@ class Game {
   /* ---------------- تسلسل الشيفت: نفس الفراغ، بيتبدل حاله بس ---------------- */
   updateStory(dt){
     const p = this.player, w = this.world, def = w && w.def;
-    if (!def || !def.ward7) return;
-    const inWard = (x, z) => x >= def.ward7.x1 && x <= def.ward7.x2 && z >= def.ward7.z1 && z <= def.ward7.z2;
+    if (!def || !def.zones) return;
+    const Z = def.zones;
+    const inZ = (z) => z && p.pos.x >= z.x1 && p.pos.x <= z.x2 && p.pos.z >= z.z1 && p.pos.z <= z.z2;
     if (this.storyStep === 0){
+      if (!this.flags.storyIntro){
+        this.flags.storyIntro = true;
+        this.say('د. شريف', 'أهلاً بيك في دار الهنا. ده الاستقبال.', 3600);
+        setTimeout(() => this.hint('اقعد على مكتب الاستقبال'), 1200);
+      }
       if (this.player.sitting){
         this.storyStep = 1;
-        const d3 = w.doors.find(d => d.id === 'd3');
-        if (d3){ d3.locked = false; d3.label = 'باب العنبر ٧'; }
-        this.hint('روح لباب العنبر ٧');
+        this.hint('روح أوضة المريض');
       }
     } else if (this.storyStep === 1){
-      if (inWard(p.pos.x, p.pos.z)){
+      if (inZ(Z.patient)){
         this.storyStep = 2;
+        this.say('مريض', 'أنا مريض هنا.', 3000);
+        this.hint('روح لقهوة أم السيد');
+      }
+    } else if (this.storyStep === 2){
+      if (inZ(Z.coffee)){
+        this.storyStep = 3;
+        this.say('أم السيد', 'القهوة جاهزة.', 3000);
+        this.hint('كمّل الشيفت — الممر');
+      }
+    } else if (this.storyStep === 3){
+      if (p.pos.z > 11 && p.pos.x > 7.5 && p.pos.x < 10.5){
+        this.storyStep = 4;
+        const d5 = w.doors.find(d => d.id === 'd5');
+        if (d5) d5.locked = false;
+        this.hint('افتح باب العنبر ٧');
+      }
+    } else if (this.storyStep === 4){
+      if (inZ(Z.ward7)){
+        this.storyStep = 5;
         this.storyTimer = 0;
         this.audio.playVoice('mona_1', { vol: 0.95, echo: 0.45, lowpass: 1500 });
         this.hint('أوضة فاضية');
       }
-    } else if (this.storyStep === 2){
+    } else if (this.storyStep === 5){
       this.storyTimer += dt;
       if (this.storyTimer > 1.8){
-        this.storyStep = 3;
+        this.storyStep = 6;
         w.decay();
         this.audio.play('stinger', { vol: 0.8 });
         this.audio.play('whisper', { vol: 0.6 });
