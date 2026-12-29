@@ -560,12 +560,19 @@ export const LEVELS = [
   },
 ];
 
-// وضع المراجعة: مشهد فاضي — اللاعب و حركته بس. الديكور كله محفوظ في الملفات و في git.
+// وضع تجربة الحركة: غرفة واحدة فاضية — أرضية + ٤ حيطة + سقف + نور واحد.
+// كل الخرايط و الديكور و الأرواح لسه موجودة في الملف و في git؛ بس مش مستخدمة.
 export const CLEAN_SCENE = true;
 
-function strip(l){
-  if (!CLEAN_SCENE) return l;
-  return { ...l, props: [], signs: [], posters: [], medical: [], monsters: [], hides: [], cleanScene: true };
-}
+const TEST_ROOM = {
+  id: 1, variant: 'clean', cleanScene: true,
+  areas: [{ x1: 2, z1: 2, x2: 14, z2: 14 }],
+  spawn: { x: 8, z: 12, yaw: 0 },
+  exit: { x: -90, z: -90, w: 1, d: 1, label: '', need: '' },
+  fog: { color: 0x0a1016, density: 0.010 },
+  ambient: { color: 0xc6d4de, intensity: 0.5 },
+  lights: [{ x: 8, z: 8, y: 2.85, i: 1.7, c: 0xf2f6ff }],
+  doors: [], props: [], items: [], hides: [], monsters: [], signs: [], posters: [], medical: [],
+};
 
-export const LEVEL_BY_ID = (id) => strip(LEVELS.find(l => l.id === id) || LEVELS[0]);
+export const LEVEL_BY_ID = (id) => CLEAN_SCENE ? TEST_ROOM : (LEVELS.find(l => l.id === id) || LEVELS[0]);

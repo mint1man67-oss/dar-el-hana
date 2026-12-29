@@ -2,6 +2,7 @@
 import * as THREE from './vendor/three.module.js';
 
 export const PLAYER_R = 0.34;
+const FOOTSTEP_SOUND = false;   // نعنع: صوت المشي يتشال
 export const EYE = 1.62;
 
 export class Player {
@@ -144,7 +145,7 @@ export class Player {
     if (this.stepAcc > stepLen){
       this.stepAcc = 0;
       this.stepSide ^= 1;
-      if (!this.hidden && this.speed > 0.6){
+      if (FOOTSTEP_SOUND && !this.hidden && this.speed > 0.6){
         const tile = this.surface === 'tile';
         const names = tile ? ['steps_tile', 'step_tile'] : ['steps_concrete', 'step_run', 'step_tile'];
         this.audio.playFirst(names, {
