@@ -5,7 +5,7 @@ import { dressWorld } from './dress.js';
 import { GLTFLoader } from './vendor/jsm/GLTFLoader.js';
 
 const CELL = 1;
-export const WALL_H = 3.0;
+export const WALL_H = 2.8;
 
 /* ---------------- تكسشرز إجرائية ---------------- */
 function canvasTex(w, h, draw){
@@ -340,6 +340,20 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
     world.interactables.push({
       kind: 'door', id: d.id, label: d.label || 'باب', pos: door.pos, door, enabled: true, radius: 2.5,
     });
+  }
+
+  /* ---------- فوق الأبواب: سد الفراغ من فوق الفريم للسقف ---------- */
+  for (const d of (def.doors || [])){
+    const w = (d.w || 1.0) + 0.02;
+    const h = WALL_H - 2.1;
+    const g2 = new THREE.Group();
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.16), matWall);
+    panel.position.y = 2.1 + h / 2;
+    panel.castShadow = true; panel.receiveShadow = true;
+    g2.add(panel);
+    g2.position.set(d.x, 0, d.z);
+    g2.rotation.y = d.rot;
+    group.add(g2);
   }
 
   /* ---------- بروبس ---------------- */
