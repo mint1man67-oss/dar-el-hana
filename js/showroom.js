@@ -138,7 +138,7 @@ export const ROOMS = {
   bath:      { id: 'showroom-bath', title: 'أوضة حمام مستشفى',     sub: 'هيكل بس — حيطان بلاط و أرضية و سقف و فتحة باب' },
   consult:   { id: 'showroom-consult', title: 'أوضة استشارة',       sub: 'أوضة استشارة نفسية صغيرة — كرسيين و ترابيزة و مراية سحرية' },
   ward7:     { id: 'showroom-ward7', title: 'عنبر ٧',               sub: 'أوضة مستشفى مهجورة — حشوات واقية و تراب و إضاءة ضعيفة' },
-  bathmodern:{ id: 'showroom-bathmodern', title: 'حمام حديث نضيف',    sub: 'حمام صغير ٢٫٥ × ٢٫٠ م — بلاط أبيض و كروم و زجاج' },
+  bathmodern:{ id: 'showroom-bathmodern', title: 'حمام المدير',        sub: 'حمام صغير نضيف ٢٫٥ × ٢٫٠ م — بلاط أبيض و كروم، تواليت و حوض و مراية' },
 };
 
 /* ---------- أوضة عرض الخارجي: المبنى و نوعين شجر للمقارنة ---------- */
@@ -2120,45 +2120,29 @@ async function buildBathModern({ scene, quality, roomDef }){
 
   /* ---- لوحة BATHROOM جانب الباب ---- */
   const signTex = (() => {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+    const c = document.createElement('canvas'); c.width = 640; c.height = 240;
     const g = c.getContext('2d');
-    g.fillStyle = '#e9edef'; g.fillRect(0, 0, 512, 160);
-    g.strokeStyle = 'rgba(120,132,138,.75)'; g.lineWidth = 6; g.strokeRect(9, 9, 494, 142);
-    g.fillStyle = '#2c3438'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'bold 74px "Tahoma","Segoe UI","DejaVu Sans",sans-serif';
-    g.fillText('BATHROOM', 256, 84);
+    g.fillStyle = '#e9edef'; g.fillRect(0, 0, 640, 240);
+    g.strokeStyle = 'rgba(120,132,138,.75)'; g.lineWidth = 7; g.strokeRect(11, 11, 618, 218);
+    g.strokeStyle = 'rgba(228,232,234,.6)'; g.lineWidth = 2; g.strokeRect(22, 22, 596, 196);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const fit = (txt, px, y, col, maxW) => {
+      let f = px;
+      g.font = 'bold ' + f + 'px "Tahoma","Segoe UI","DejaVu Sans",sans-serif';
+      const w0 = g.measureText(txt).width;
+      if (w0 > maxW){ f = Math.max(18, Math.floor(f * maxW / w0)); g.font = 'bold ' + f + 'px "Tahoma","Segoe UI","DejaVu Sans",sans-serif'; }
+      g.fillStyle = col; g.fillText(txt, 320, y);
+    };
+    fit('حمام المدير', 74, 90, '#2c3438', 560);
+    fit("DIRECTOR'S BATHROOM", 34, 176, '#3a4348', 560);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
   })();
-  box(0.30, 0.104, 0.010, chromeDull, 1.06, 1.55, Z - 0.010);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.088), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45, metalness: 0.2 }));
-  sign.position.set(1.06, 1.55, Z - 0.016); sign.rotation.y = Math.PI; group.add(sign);
+  box(0.40, 0.150, 0.010, chromeDull, 0.55, 1.55, Z - 0.056);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.375, 0.140), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45, metalness: 0.2 }));
+  sign.position.set(0.55, 1.55, Z - 0.062); sign.rotation.y = Math.PI; group.add(sign);
 
-  /* ---- الدش: زاوية شمال غرب، ٠٫٩٠ عرض × ١٫٠٠ عمق، حاجز زجاج ٨ مم ارتفاع ٢٠٠٠ مم ---- */
-  const SX = -X, GX = -0.35, GZ0 = -Z, GZ1 = -0.10, GH = 2.00;
-  /* صينية مخفية: الأرضية نفسها بميل بسيط + صرف */
-  const drainX = -0.80, drainZ = -0.60;
-  box(0.10, 0.006, 0.10, chromeDull, drainX, 0.005, drainZ);
-  for (let i = 0; i < 5; i++) box(0.006, 0.004, 0.088, darkMat, drainX - 0.036 + i * 0.018, 0.010, drainZ);
-  /* حاجز الزجاج */
-  const gw = GZ1 - GZ0;
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(0.008, GH, gw), glassMat);
-  glass.position.set(GX, GH/2, (GZ0 + GZ1)/2); group.add(glass);
-  box(0.024, 0.02, gw, chromeMat, GX, 0.012, (GZ0 + GZ1)/2);
-  box(0.028, GH, 0.024, chromeMat, GX, GH/2, GZ0 + 0.012);
-  box(0.020, 0.020, gw, chromeMat, GX, GH - 0.01, (GZ0 + GZ1)/2);
-  /* ذراع تثبيت من الزجاج للحيطة */
-  cyl(0.010, 0.010, 0.88, 10, chromeMat, (GX + SX)/2, GH - 0.04, GZ0 + 0.02, 'x');
-  colliders.push({ x1: GX - 0.02, z1: GZ0, x2: GX + 0.02, z2: GZ1 });
-  /* راس الدش + ذراع + عمود + خلاط */
-  cyl(0.014, 0.014, 0.34, 12, chromeMat, SX + 0.17, 2.06, drainZ, 'x');
-  const head = cyl(0.105, 0.095, 0.028, 24, chromeMat, SX + 0.34, 2.03, drainZ);
-  cyl(0.016, 0.016, 1.05, 12, chromeMat, SX + 0.055, 1.52, drainZ + 0.16);
-  box(0.16, 0.16, 0.020, chromeMat, SX + 0.012, 1.05, drainZ + 0.16);
-  cyl(0.010, 0.010, 0.13, 10, chromeMat, SX + 0.075, 1.05, drainZ + 0.16, 'x');
-  /* رفين كروم */
-  for (const sy of [1.20, 1.52]) box(0.34, 0.012, 0.115, chromeMat, SX + 0.062, sy, -0.52);
-
+  const SX = -X;
   /* ---- التواليت: معلق على الحيطة الغربية ٣٧٠ × ٦٢٠ مم ---- */
   const tz = 0.35;
   box(0.06, 0.34, 0.40, ceramicMat, SX + 0.03, 0.32, tz);
@@ -2219,14 +2203,14 @@ async function buildBathModern({ scene, quality, roomDef }){
   for (let i = 0; i < 5; i++) box(0.010, 0.100, 0.010, grilleMat, 0.85 - 0.044 + i * 0.022, 2.10, -Z + 0.030);
 
   /* ---- إضاءة: بانل LED أبيض ناعم ---- */
-  box(0.62, 0.03, 0.32, new THREE.MeshStandardMaterial({ color: 0xf7fbff, emissive: 0xf2f8ff, emissiveIntensity: 1.15, roughness: 0.5 }), 0, H - 0.016, 0);
+  box(0.62, 0.03, 0.32, new THREE.MeshStandardMaterial({ color: 0xf7fbff, emissive: 0xf2f8ff, emissiveIntensity: 0.9, roughness: 0.5 }), 0, H - 0.016, 0);
   box(0.66, 0.018, 0.36, new THREE.MeshStandardMaterial({ color: 0xe9eef0, roughness: 0.6, metalness: 0.2 }), 0, H - 0.002, 0);
-  const mainLight = new THREE.PointLight(0xffffff, 1.42, 9, 1.7);
+  const mainLight = new THREE.PointLight(0xffffff, 1.08, 9, 1.7);
   mainLight.position.set(0, H - 0.10, 0); scene.add(mainLight); lights.push(mainLight);
   const fill = new THREE.PointLight(0xe6eff4, 0.55, 6, 2);
   fill.position.set(0.35, 1.55, 0.45); scene.add(fill); lights.push(fill);
-  const amb = new THREE.AmbientLight(0xdfe6ea, 0.32); scene.add(amb);
-  const hemi = new THREE.HemisphereLight(0xf4f8fa, 0x8d9498, 0.24); scene.add(hemi);
+  const amb = new THREE.AmbientLight(0xdfe6ea, 0.24); scene.add(amb);
+  const hemi = new THREE.HemisphereLight(0xf4f8fa, 0x8d9498, 0.19); scene.add(hemi);
 
   return {
     def: { id: roomDef.id, room: 'bathmodern', cleanScene: true, fog: { color: 0x181c1f, density: 0 }, spawn: { x: 0.55, z: Z - 0.55, yaw: 0, pitch: -0.04 } },
