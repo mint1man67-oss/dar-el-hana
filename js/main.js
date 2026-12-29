@@ -453,6 +453,7 @@ class Game {
       this.player = new Player(this.camera, this.audio);
     }
     this.player.reset(def.spawn);
+    this.player.speedMul = (id === 'showroom') ? 2.6 : 1;
     this.player.surface = (def.variant === 'clean' || def.variant === 'ward7') ? 'tile' : 'concrete';
     this.camera.layers.enable(0);
 

@@ -13,6 +13,7 @@ export class Player {
     this.yaw = 0; this.pitch = 0;
     this.vel = new THREE.Vector3();
     this.speed = 0;
+    this.speedMul = 1;
     this.stamina = 1;
     this.hidden = false;
     this.lightOn = true;
@@ -101,7 +102,7 @@ export class Player {
       return;
     }
     const run = input.run && this.stamina > 0.02 && (Math.abs(input.fwd) > 0.1 || Math.abs(input.strafe) > 0.1);
-    const targetSpeed = this.hidden ? 0 : (run ? 4.6 : 2.9);
+    const targetSpeed = this.hidden ? 0 : (run ? 4.6 : 2.9) * (this.speedMul || 1);
     if (run) this.stamina = Math.max(0, this.stamina - dt * 0.22);
     else this.stamina = Math.min(1, this.stamina + dt * 0.16);
 

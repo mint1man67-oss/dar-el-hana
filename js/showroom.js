@@ -119,7 +119,7 @@ export async function buildShowroom({ scene, quality }){
   const group = new THREE.Group();
   scene.add(group);
 
-  const ROOM = 30, WALL_H = 4.0;
+  const ROOM = 46, WALL_H = 4.0;
   const colliders = [];
   const mixers = [];
   const swayers = [];
@@ -129,47 +129,30 @@ export async function buildShowroom({ scene, quality }){
   const floorTex = (() => {
     const c = document.createElement('canvas'); c.width = 512; c.height = 512;
     const g = c.getContext('2d');
-    g.fillStyle = '#3a3d41'; g.fillRect(0, 0, 512, 512);
-    g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 2;
+    g.fillStyle = '#7b8187'; g.fillRect(0, 0, 512, 512);
+    g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 2;
     for (let i = 0; i <= 512; i += 64){
       g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
       g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
     }
     const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(ROOM / 2, ROOM / 2);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(200, 200);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   })();
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM, ROOM), new THREE.MeshLambertMaterial({ map: floorTex }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ map: floorTex }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   group.add(floor);
 
-  const wallMat = new THREE.MeshLambertMaterial({ color: 0x6f7276 });
-  const wallGeo = new THREE.PlaneGeometry(ROOM, WALL_H);
-  for (let i = 0; i < 4; i++){
-    const w = new THREE.Mesh(wallGeo, wallMat);
-    w.position.y = WALL_H / 2;
-    if (i === 0){ w.position.z = -ROOM / 2; }
-    if (i === 1){ w.position.z = ROOM / 2; w.rotation.y = Math.PI; }
-    if (i === 2){ w.position.x = -ROOM / 2; w.rotation.y = Math.PI / 2; }
-    if (i === 3){ w.position.x = ROOM / 2; w.rotation.y = -Math.PI / 2; }
-    group.add(w);
-  }
-  const half = ROOM / 2;
-  colliders.push({ x1: -half - 1, z1: -half - 1, x2: half + 1, z2: -half });
-  colliders.push({ x1: -half - 1, z1: half, x2: half + 1, z2: half + 1 });
-  colliders.push({ x1: -half - 1, z1: -half, x2: -half, z2: half });
-  colliders.push({ x1: half, z1: -half, x2: half + 1, z2: half });
+  // مساحة مفتوحة: مفيش حياط و لا سقف
+  scene.background = new THREE.Color(0xc2c7cc);
 
   /* ---------- إضاءة ---------- */
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(ROOM, ROOM), new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }));
-  ceil.rotation.x = Math.PI / 2; ceil.position.y = WALL_H; group.add(ceil);
-
-  const amb = new THREE.AmbientLight(0xffffff, 0.95); scene.add(amb);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x4a5057, 0.75); scene.add(hemi);
+  const amb = new THREE.AmbientLight(0xffffff, 1.15); scene.add(amb);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x6a7076, 0.7); scene.add(hemi);
   const shadowLight = new THREE.DirectionalLight(0xffffff, 0.85);
   shadowLight.position.set(6, 12, 8);
-  shadowLight.castShadow = quality !== 'low';
+  shadowLight.castShadow = false;   // مفيش ظلال في وضع المعاينة: أخف على الجهاز
   if (shadowLight.castShadow){
     shadowLight.shadow.mapSize.set(1024, 1024);
     shadowLight.shadow.camera.left = -16; shadowLight.shadow.camera.right = 16;
@@ -177,12 +160,7 @@ export async function buildShowroom({ scene, quality }){
     shadowLight.shadow.camera.far = 40;
   }
   scene.add(shadowLight);
-  for (const [x, z] of [[-8, -8], [8, -8], [-8, 8], [8, 8], [0, 0]]){
-    const L = new THREE.PointLight(0xfff6e8, 1.15, 26, 1.6);
-    L.position.set(x, WALL_H - 0.6, z);
-    scene.add(L);
-    lights.push({ light: L, base: 1.15, flicker: 0, t: 0 });
-  }
+  /* إضاءة محايدة: ambient + hemi + شمس بدون ظلال */
 
   /* ---------- قائمة العناصر ---------- */
   const items = [];
@@ -193,14 +171,14 @@ export async function buildShowroom({ scene, quality }){
   for (const p of PROC) items.push({ kind: 'proc', id: p.id, ar: p.ar, credit: 'procedural' });
 
   /* ---------- توزيع على شبكة ---------- */
-  const COLS = 8, SPACING = 3.0;
+  const COLS = 8, SPACING = 6.5;
   const rows = Math.ceil(items.length / COLS);
   const x0 = -((COLS - 1) * SPACING) / 2;
   const z0 = ((rows - 1) * SPACING) / 2;   // الصف الأول عند باب الدخول
 
   const labels = [];   // {num, name, x, z}
   const pedGeo = new THREE.BoxGeometry(1.35, 0.4, 1.35);
-  const pedMat = new THREE.MeshLambertMaterial({ color: 0x4a4f55 });
+  const pedMat = new THREE.MeshLambertMaterial({ color: 0x2f3439 });
 
   const numTexCache = {};
   const numTex = (n) => {
@@ -234,7 +212,7 @@ export async function buildShowroom({ scene, quality }){
     colliders.push({ x1: px - 0.72, z1: pz - 0.72, x2: px + 0.72, z2: pz + 0.72 });
 
     // رقم على الأرض قدام القاعدة (بيبان من بعيد)
-    const floorNumT = labelTexture([{ text: String(i + 1), font: 'bold 150px system-ui, sans-serif', color: '#dfe4ea', y: 128 }], { w: 256, h: 256 });
+    const floorNumT = labelTexture([{ text: String(i + 1), font: 'bold 150px system-ui, sans-serif', color: '#2a2e33', y: 128 }], { w: 256, h: 256 });
     const floorNum = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95),
       new THREE.MeshBasicMaterial({ map: floorNumT, transparent: true, depthWrite: false }));
     floorNum.rotation.x = -Math.PI / 2;
@@ -341,12 +319,12 @@ export async function buildShowroom({ scene, quality }){
     { text: 'كل مجسم مستعمل في اللعبة، مرقّم', font: '500 40px system-ui, sans-serif', color: '#cfc7b8', y: 165 },
   ], { w: 768, h: 220, bg: 'rgba(12,14,18,.85)' });
   const title = new THREE.Sprite(new THREE.SpriteMaterial({ map: titleT, transparent: true, depthWrite: false }));
-  title.position.set(0, 3.15, -z0 - 2.0);
-  title.scale.set(4.6, 1.32, 1);
+  title.position.set(0, 4.6, -z0 - 3.4);
+  title.scale.set(8.2, 2.35, 1);
   group.add(title);
 
   const world = {
-    def: { id: 'showroom', cleanScene: true, fog: { color: 0x0a0d11, density: 0.0016 }, spawn: { x: 0, z: z0 + (rows - 1) * SPACING + 2.4, yaw: Math.PI } },
+    def: { id: 'showroom', cleanScene: true, fog: { color: 0xa9aeb4, density: 0.0 }, spawn: { x: 0, z: 24.0, yaw: 0 } },
     colliders, mixers, swayers, dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: items, shadowLight, group,
     time: 0,
@@ -363,6 +341,7 @@ export async function buildShowroom({ scene, quality }){
     },
     dispose(){
       scene.remove(group);
+      scene.background = null;
       scene.remove(amb); scene.remove(hemi); scene.remove(shadowLight);
       for (const L of lights) scene.remove(L.light);
       group.traverse(o => {
