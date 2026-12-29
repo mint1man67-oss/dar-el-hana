@@ -348,8 +348,76 @@ async function buildRuined({ scene, quality, roomDef }){
   colliders.push({ x1: deskX - DESK_W/2, z1: deskZ - DESK_D/2, x2: deskX + DESK_W/2, z2: deskZ + DESK_D/2 });
 
   const plate = makeNamePlate(0.66);
-  plate.position.set(deskX, DESK_H + 0.012, deskZ + 0.30);
+  plate.position.set(deskX - 0.52, DESK_H + 0.012, deskZ + 0.30);
+  plate.rotation.y = 0.22;   // ميلة خفيفة ناحية نقطة بداية اللاعب
   group.add(plate);
+
+  /* ---------- سرير مصحة: إطار حديد + قضبان + مرتبة و مخدة بيضا ---------- */
+  const bed = (() => {
+    const g2 = new THREE.Group();
+    const iron = new THREE.MeshLambertMaterial({ color: 0x3a3d42 });
+    const ironDark = new THREE.MeshLambertMaterial({ color: 0x2e3136 });
+    const BW = 0.9, BL = 2.0;
+    const post = new THREE.CylinderGeometry(0.022, 0.022, 0.60, 10);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]){
+      const p2 = new THREE.Mesh(post, iron);
+      p2.position.set(sx * (BW/2 - 0.02), 0.30, sz * (BL/2 - 0.02));
+      g2.add(p2);
+    }
+    const sideRail = new THREE.CylinderGeometry(0.018, 0.018, BL - 0.04, 8);
+    for (const sx of [-1, 1]){
+      const r = new THREE.Mesh(sideRail, ironDark);
+      r.rotation.x = Math.PI / 2; r.position.set(sx * (BW/2 - 0.02), 0.34, 0); g2.add(r);
+    }
+    const crossRail = new THREE.CylinderGeometry(0.018, 0.018, BW - 0.04, 8);
+    const vbar = new THREE.CylinderGeometry(0.012, 0.012, 0.245, 8);
+    for (const sz of [-1, 1]){
+      const bar = new THREE.Mesh(crossRail, iron);
+      bar.rotation.z = Math.PI / 2; bar.position.set(0, 0.585, sz * (BL/2 - 0.02)); g2.add(bar);
+      for (let i = 0; i < 5; i++){
+        const bx = -BW/2 + 0.12 + i * ((BW - 0.24) / 4);
+        const v = new THREE.Mesh(vbar, iron);
+        v.position.set(bx, 0.4625, sz * (BL/2 - 0.02)); g2.add(v);
+      }
+    }
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(BW - 0.06, 0.16, BL - 0.10),
+      new THREE.MeshLambertMaterial({ color: 0xf1f0ea }));
+    mattress.position.set(0, 0.42, 0); g2.add(mattress);
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.11, 0.34),
+      new THREE.MeshLambertMaterial({ color: 0xfbfaf6 }));
+    pillow.position.set(0, 0.555, -(BL/2 - 0.30)); g2.add(pillow);
+    return g2;
+  })();
+  bed.position.set(-3.4, 0, -2.5);
+  bed.rotation.y = 0.13;   // ميل بسيط عن الحيطة
+  group.add(bed);
+  colliders.push({ x1: -3.95, z1: -3.6, x2: -2.85, z2: -1.4 });
+
+  /* ---------- شبك العنكبوت: على الحيطة و في الأركان و على فتحة الباب ---------- */
+  try {
+    const loader2 = new GLTFLoader();
+    const cw = await loader2.loadAsync('assets/models/cobweb.glb');
+    const src = cw.scene;
+    src.traverse(o => { if (o.isMesh){ o.material = new THREE.MeshLambertMaterial({ color: 0xdfe4e8, side: THREE.DoubleSide }); } });
+    const SPOTS = [
+      [-5.62, 2.32, -4.12, 0.8, 1.45],   // ركن شمال غرب
+      [ 5.62, 2.32, -4.12, -0.8, 1.45],  // ركن شمال شرق
+      [-5.62, 2.32,  4.12, 2.4, 1.45],   // ركن جنوب غرب
+      [ 5.62, 2.32,  4.12, -2.4, 1.45],  // ركن جنوب شرق
+      [ 0.0,  2.35, -4.34, 0, 1.30],     // فوق فتحة الباب
+      [-3.2,  1.95, -4.34, 0, 1.15],     // حيطة شمال
+      [ 3.4,  2.10, -4.34, 0, 1.20],     // حيطة شمال تاني
+      [-5.86, 1.85,  0.6, Math.PI/2, 1.15], // حيطة غرب
+      [ 5.86, 2.05, -1.4, -Math.PI/2, 1.10], // حيطة شرق
+      [-1.1,  2.30, -2.2, 0.5, 1.05],    // فوق السرير
+    ];
+    for (const [cx, cy, cz, ry, sc] of SPOTS){
+      const m = src.clone(true);
+      const w = new THREE.Group(); w.add(m); w.scale.setScalar(sc);
+      w.position.set(cx, cy, cz); w.rotation.y = ry;
+      group.add(w);
+    }
+  } catch(e){ console.warn('cobweb failed', e && e.message); }
 
   // إضاءة ضعيفة باردة
   const amb = new THREE.AmbientLight(0x9aa8b4, 0.55); scene.add(amb);
@@ -579,7 +647,8 @@ export async function buildShowroom({ scene, quality, room = 'furniture', render
       // لوحة «د. شريف» على الحيطة القدامية لمكتب المدير
       if (it.file === 'mgr-desk.glb'){
         const p = makeNamePlate(0.34);
-        p.position.set(px, bTop.max.y + 0.004, pz + 0.30);
+        p.position.set(px - 0.52, bTop.max.y + 0.004, pz + 0.30);
+        p.rotation.y = 0.22;
         group.add(p);
       }
       // مفيش تشغيل أنيميشن هنا: وقفة ثابتة عشان يبان المجسم نفسه
