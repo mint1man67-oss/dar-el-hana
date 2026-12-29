@@ -209,7 +209,7 @@ export function dressWorld({ group, scene, mask, def, variant, quality }){
   const addPlane = (list, opts) => {
     const mat = new THREE.MeshLambertMaterial({
       map: opts.tex, transparent: true, depthWrite: false, opacity: opts.opacity ?? 1,
-      emissive: opts.emissive || 0x000000, side: THREE.DoubleSide,
+      emissive: opts.emissive || 0x000000, side: THREE.FrontSide,
     });
     for (const d of list){
       const m = new THREE.Mesh(new THREE.PlaneGeometry(opts.w, opts.h), mat);
@@ -221,7 +221,7 @@ export function dressWorld({ group, scene, mask, def, variant, quality }){
   };
   // لوحات (كل واحدة بتكسشرها)
   for (const p of posters){
-    const mat = new THREE.MeshLambertMaterial({ map: p.t, side: THREE.DoubleSide });
+    const mat = new THREE.MeshLambertMaterial({ map: p.t, side: THREE.FrontSide });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.82), mat);
     m.position.set(p.x, 1.62, p.z);
     m.rotation.y = Math.atan2(p.nx, p.nz);

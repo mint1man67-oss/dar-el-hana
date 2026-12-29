@@ -401,7 +401,7 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
 
   /* ---------- لافتات و بوسترات ---------- */
   for (const sg of (def.signs || [])){
-    const mat = new THREE.MeshBasicMaterial({ map: signTexture(sg.text, sg.sub), transparent: true });
+    const mat = new THREE.MeshBasicMaterial({ map: signTexture(sg.text, sg.sub), transparent: true, side: THREE.FrontSide });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(sg.w, sg.h), mat);
     m.position.set(sg.x, sg.y, sg.z);
     m.rotation.y = sg.rot;
@@ -422,9 +422,14 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
     if (it.t === 'note'){
       mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.4),
         new THREE.MeshLambertMaterial({ map: paperTex, side: THREE.DoubleSide }));
-      mesh.rotation.x = -Math.PI / 2;
-      mesh.rotation.z = it.rot || 0;
-      mesh.position.set(it.x, (it.y || 0) + 0.006, it.z);
+      if ((it.y || 0) >= 0.5){
+        mesh.rotation.y = it.rot || 0;
+        mesh.position.set(it.x, it.y, it.z);
+      } else {
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.rotation.z = it.rot || 0;
+        mesh.position.set(it.x, (it.y || 0) + 0.006, it.z);
+      }
     } else if (it.t === 'tape'){
       mesh = kit.make('radio', { x: it.x, z: it.z, y: it.y || 0, rot: it.rot || 0, scale: 0.9 });
       if (!mesh) continue;
