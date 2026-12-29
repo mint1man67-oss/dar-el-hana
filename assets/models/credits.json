@@ -252,5 +252,14 @@
   "url": "https://polymolly.dev/model/iron-fence",
   "file": "fence_pm.glb",
   "tris": 2302
+ },
+ "armchair_tevy": {
+  "title": "Fabric Armchair (LOD1, re-coloured)",
+  "author": "tevy.dev",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://tevy.dev/models/armchair",
+  "file": "armchair_tevy_lod1.glb",
+  "tris": 1000
  }
 }

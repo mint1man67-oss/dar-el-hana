@@ -362,8 +362,52 @@ function makeNamePlate(w = 0.66){
   return plate;
 }
 
+/* كرسي القماش: بنفصل الرجلين (تحت 0.30 م) عن جسم القماش و نلوّن كل واحد بمادة لوحده،
+   عشان القماش يبقى أبيض عاجي و الرجلين تفضل خشب غامق. المقاس من الملف نفسه ٠٫٧٩×٠٫٨٤×٠٫٩٤ م. */
+function recolorArmchair(root, fabricColor = 0xf0e7d8, legColor = 0x35271c){
+  let mesh = null;
+  root.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+  if (!mesh) return root;
+  root.updateWorldMatrix(true, true);
+  const geo = mesh.geometry, pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
+  const idx = geo.index ? geo.index.array : null;
+  const nTri = (idx ? idx.length : pos.count) / 3;
+  const v = new THREE.Vector3();
+  const wy = (i) => v.set(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(mesh.matrixWorld).y;
+  const parts = { fab: { p: [], n: [], u: [] }, leg: { p: [], n: [], u: [] } };
+  for (let t = 0; t < nTri; t++){
+    const a = idx ? idx[t * 3] : t * 3, b = idx ? idx[t * 3 + 1] : t * 3 + 1, c = idx ? idx[t * 3 + 2] : t * 3 + 2;
+    const dst = (wy(a) + wy(b) + wy(c)) / 3 < 0.30 ? parts.leg : parts.fab;
+    [a, b, c].forEach(i => {
+      dst.p.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+      if (nor) dst.n.push(nor.getX(i), nor.getY(i), nor.getZ(i));
+      if (uv) dst.u.push(uv.getX(i), uv.getY(i));
+    });
+  }
+  const build = (d) => {
+    const g2 = new THREE.BufferGeometry();
+    g2.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3));
+    if (d.n.length) g2.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3));
+    if (d.u.length) g2.setAttribute('uv', new THREE.Float32BufferAttribute(d.u, 2));
+    return g2;
+  };
+  const m0 = mesh.material;
+  const fabMat = new THREE.MeshStandardMaterial({
+    color: fabricColor, roughness: 0.95, metalness: 0,
+    normalMap: (m0 && m0.normalMap) ? m0.normalMap : null, side: THREE.DoubleSide,
+  });
+  const legMat = new THREE.MeshStandardMaterial({ color: legColor, roughness: 0.7, metalness: 0.05 });
+  const fab = new THREE.Mesh(build(parts.fab), fabMat);
+  const lg = new THREE.Mesh(build(parts.leg), legMat);
+  [fab, lg].forEach(m => { m.position.copy(mesh.position); m.quaternion.copy(mesh.quaternion); m.scale.copy(mesh.scale); });
+  const parent = mesh.parent;
+  parent.remove(mesh);
+  parent.add(fab); parent.add(lg);
+  return root;
+}
+
 /* ---------- أوضة المستشفى المتدمرة: هيكل بس (حيطان + سقف + أرضية + فتحة باب) ---------- */
-async function buildRuined({ scene, quality, roomDef }){
+async function buildRuined({ scene, quality, roomDef, renderer }){
   const group = new THREE.Group(); scene.add(group);
   scene.background = new THREE.Color(0x14171a);
   const colliders = [], lights = [];
@@ -487,6 +531,19 @@ async function buildRuined({ scene, quality, roomDef }){
   group.add(bed);
   colliders.push({ x1: -3.95, z1: -3.6, x2: -2.85, z2: -1.4 });
 
+  /* ---------- كرسي قماش أبيض جنب السرير (Fabric Armchair — tevy.dev، LOD1 ١٠٠٠ مثلث، CC0) ---------- */
+  try {
+    const l3 = new GLTFLoader();
+    l3.setMeshoptDecoder(MeshoptDecoder);
+    if (renderer) l3.setKTX2Loader(new KTX2Loader().setTranscoderPath('js/vendor/libs/basis/').detectSupport(renderer));
+    const ch = await l3.loadAsync('assets/models/armchair_tevy_lod1.glb');
+    const chair = recolorArmchair(ch.scene, 0xf0e7d8, 0x35271c);
+    chair.position.set(-2.2, 0, -1.0);
+    chair.rotation.y = -1.15;    // الوش ناحية السرير و الباب شوية
+    group.add(chair);
+    colliders.push({ x1: -2.7, z1: -1.55, x2: -1.7, z2: -0.45 });
+  } catch(e){ console.warn('armchair failed', e && e.message); }
+
   /* ---------- شبك العنكبوت: على الحيطة و في الأركان و على فتحة الباب ---------- */
   try {
     const loader2 = new GLTFLoader();
@@ -541,7 +598,7 @@ async function buildRuined({ scene, quality, roomDef }){
 export async function buildShowroom({ scene, quality, room = 'furniture', renderer }){
   const roomDef = ROOMS[room] || ROOMS.furniture;
   if (room === 'exterior') return await buildExterior({ scene, quality, roomDef, renderer });
-  if (room === 'ruined') return await buildRuined({ scene, quality, roomDef });
+  if (room === 'ruined') return await buildRuined({ scene, quality, roomDef, renderer });
   const group = new THREE.Group();
   scene.add(group);
 
