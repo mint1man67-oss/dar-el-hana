@@ -1711,6 +1711,23 @@ async function buildWard7({ scene, quality, roomDef }){
         g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + 60 + rr()*190, y0 + (rr()-0.5)*16); g.stroke();
       }
     }
+    if (kind === 'soak'){
+      for (let i = 0; i < 90; i++){
+        const a = rr()*Math.PI*2, d = Math.pow(rr(), 0.45) * 240;
+        g.fillStyle = ink(0.62 + rr()*0.32);
+        g.beginPath(); g.ellipse(256 + Math.cos(a)*d, 256 + Math.sin(a)*d*0.95, 44 + rr()*90, 36 + rr()*74, rr()*3, 0, Math.PI*2); g.fill();
+      }
+      for (let i = 0; i < 50; i++){
+        const a = rr()*Math.PI*2, d = 120 + rr()*150;
+        g.fillStyle = 'rgba(40,13,9,.55)';
+        g.beginPath(); g.ellipse(256 + Math.cos(a)*d, 256 + Math.sin(a)*d*0.95, 18 + rr()*46, 14 + rr()*34, rr()*3, 0, Math.PI*2); g.fill();
+      }
+      for (let i = 0; i < 30; i++){
+        const a = rr()*Math.PI*2, d = rr()*210;
+        g.fillStyle = 'rgba(116,46,33,.22)';
+        g.beginPath(); g.ellipse(256 + Math.cos(a)*d, 256 + Math.sin(a)*d*0.95, 22 + rr()*60, 16 + rr()*40, rr()*3, 0, Math.PI*2); g.fill();
+      }
+    }
     if (kind === 'pool'){
       for (let i = 0; i < 70; i++){
         const a = rr()*Math.PI*2, d = Math.pow(rr(), 0.6) * 190;
@@ -1835,6 +1852,14 @@ async function buildWard7({ scene, quality, roomDef }){
     }
     return best;
   };
+  const nearestPanelX = (arr, cy, cx) => {
+    let best = null, bd = 1e9;
+    for (const pnl of arr){
+      const d = Math.abs(pnl.cy - cy) + Math.abs(pnl.cx - cx);
+      if (d < bd){ bd = d; best = pnl; }
+    }
+    return best;
+  };
   const westP = panelInfo.filter(x => Math.abs(x.rotY - Math.PI/2) < 0.01);
   const eastP = panelInfo.filter(x => Math.abs(x.rotY + Math.PI/2) < 0.01);
   const southP = panelInfo.filter(x => Math.abs(Math.abs(x.rotY) - Math.PI) < 0.01);
@@ -1846,9 +1871,9 @@ async function buildWard7({ scene, quality, roomDef }){
   bloodOnPanel(nearestPanel(eastP, 1.76, 1.08), texMark, 0.46, 0.8, -0.05);
   bloodOnPanel(nearestPanel(eastP, 0.46, -1.08), texSpatter, 0.6, 0.8, 0.3);
   /* حيطة الباب: رشّات بس */
-  bloodOnPanel(nearestPanel(southP, 1.11, 1.52), texSpatter, 0.5, 0.75, -0.4);
+  bloodOnPanel(nearestPanelX(southP, 1.11, 1.52), texSpatter, 0.5, 0.75, -0.4);
   /* الحيطة الشمالية: رشّات على حشوة تانية غير الطلاسم */
-  bloodOnPanel(nearestPanel(northP, 0.46, -0.55), texSpatter, 0.55, 0.8, 0.2);
+  bloodOnPanel(nearestPanelX(northP, 0.46, 0.55), texSpatter, 0.55, 0.8, 0.2);
 
   /* دم على الأرض: بقع متجلطة + أثر سحب */
   bloodOnFloor(texStain, 0.78, 0.62, -0.78, 0.34, 0.5);
@@ -1867,22 +1892,26 @@ async function buildWard7({ scene, quality, roomDef }){
 
 
   /* ---- مسرح الحادثة: الحيطة الشمالية اللي عليها الطلاسم ---- */
-  const texPool = mkBlood('pool', 6123), texDrips = mkBlood('drips', 4487), texDrag = mkBlood('drag', 9109);
+  const texPool = mkBlood('pool', 6123), texDrips = mkBlood('drips', 4487), texDrag = mkBlood('drag', 9109), texSoak = mkBlood('soak', 5511);
   const nWall = panelInfo.filter(x => Math.abs(x.rotY) < 0.01);
-  /* آخر صفين من الحشوات متشرّبين دم */
-  bloodOnPanel(nearestPanel(nWall, 0.46, -0.55), texStain, 0.94, 0.96, 0);
-  bloodOnPanel(nearestPanel(nWall, 1.11, -0.55), texStain, 0.92, 0.96, 0);
+  /* آخر صفين من الحشوات (اللي تحت الرسم بالظبط) متشرّبين دم */
+  bloodOnPanel(nearestPanelX(nWall, 0.46, -0.55), texSoak, 0.96, 0.98, 0);
+  bloodOnPanel(nearestPanelX(nWall, 1.11, -0.55), texSoak, 0.96, 0.98, 0);
+  bloodOnPanel(nearestPanelX(nWall, 0.46, -1.65), texSoak, 0.85, 0.9, 0.2);
+  bloodOnPanel(nearestPanelX(nWall, 1.11, -1.65), texStain, 0.9, 0.92, 0.1);
+  bloodOnPanel(nearestPanelX(nWall, 0.46, 0.55), texStain, 0.8, 0.85, -0.2);
   /* خطوط نازلة طويلة ناشفة من الرسم */
-  bloodOnPanel(nearestPanel(nWall, 1.11, -0.55), texDrips, 0.82, 0.98, 0);
+  bloodOnPanel(nearestPanelX(nWall, 1.11, -0.55), texDrips, 0.86, 0.98, 0);
   /* رشّات فوق الرسم */
-  bloodOnPanel(nearestPanel(nWall, 2.41, -0.55), texSpatter, 0.88, 0.95, 0.1);
-  /* بركة دم متجلطة على الأرض قدام الحيطة */
-  bloodOnFloor(texPool, 1.9, 1.25, -0.55, -1.15, 0.15);
-  bloodOnFloor(texPool, 1.05, 0.8, -1.30, -0.80, 1.1);
+  bloodOnPanel(nearestPanelX(nWall, 2.41, -0.55), texSpatter, 0.88, 0.95, 0.1);
+  /* بركة دم متجلطة كبيرة على الأرض قدام الحيطة */
+  bloodOnFloor(texPool, 2.1, 1.35, -0.55, -0.95, 0.15);
+  bloodOnFloor(texPool, 1.15, 0.85, -1.45, -0.70, 1.1);
+  bloodOnFloor(texPool, 0.9, 0.7, 0.35, -0.75, 0.6);
   /* أثر سحب/زحف من البركة ناحية الباب */
-  bloodOnFloor(texDrag, 1.5, 0.85, -0.35, -0.55, -1.25);
-  bloodOnFloor(texDrag, 1.3, 0.7, 0.05, 0.55, -1.25);
-  bloodOnFloor(texDrag, 1.0, 0.6, 0.35, 1.45, -1.25);
+  bloodOnFloor(texDrag, 1.6, 0.9, -0.30, -0.20, -1.25);
+  bloodOnFloor(texDrag, 1.35, 0.75, 0.10, 0.90, -1.25);
+  bloodOnFloor(texDrag, 1.0, 0.6, 0.40, 1.75, -1.25);
   /* نقط على المرتبة اللي جنب الحيطة */
   if (softBodies[0]){
     bloodOnTop(softBodies[0], texStain, 0.42, 0.5, 0.6);
