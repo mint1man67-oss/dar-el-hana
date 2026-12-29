@@ -39,6 +39,8 @@ class Game {
     this.readNotes = [];
     this.readTapes = [];
     this.flags = {};
+    this.storyStep = 0;
+    this.storyTimer = 0;
     this.seenCards = {};
     this.input = { fwd: 0, strafe: 0, run: false, lookDX: 0, lookDY: 0 };
     this.keyDown = {};
@@ -1017,6 +1019,7 @@ class Game {
       else st.classList.remove('on');
 
       this.updateBreath(dt);
+      this.updateStory(dt);
       this.updatePrompt();
       this.updateExit();
       this.updateMirrors(dt);
@@ -1027,6 +1030,37 @@ class Game {
       this.player.shake = 0;
     }
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /* ---------------- تسلسل الشيفت: نفس الفراغ، بيتبدل حاله بس ---------------- */
+  updateStory(dt){
+    const p = this.player, w = this.world, def = w && w.def;
+    if (!def || !def.ward7) return;
+    const inWard = (x, z) => x >= def.ward7.x1 && x <= def.ward7.x2 && z >= def.ward7.z1 && z <= def.ward7.z2;
+    if (this.storyStep === 0){
+      if (this.player.sitting){
+        this.storyStep = 1;
+        const d3 = w.doors.find(d => d.id === 'd3');
+        if (d3){ d3.locked = false; d3.label = 'باب العنبر ٧'; }
+        this.hint('روح لباب العنبر ٧');
+      }
+    } else if (this.storyStep === 1){
+      if (inWard(p.pos.x, p.pos.z)){
+        this.storyStep = 2;
+        this.storyTimer = 0;
+        this.audio.playVoice('mona_1', { vol: 0.95, echo: 0.45, lowpass: 1500 });
+        this.hint('أوضة فاضية');
+      }
+    } else if (this.storyStep === 2){
+      this.storyTimer += dt;
+      if (this.storyTimer > 1.8){
+        this.storyStep = 3;
+        w.decay();
+        this.audio.play('stinger', { vol: 0.8 });
+        this.audio.play('whisper', { vol: 0.6 });
+        this.hint('اخرج من العنبر');
+      }
+    }
   }
 
   updateBreath(dt){

@@ -573,14 +573,18 @@ const TEST_ROOM = {
     { x1: 7, z1: 4, x2: 8, z2: 5 },
     { x1: 8, z1: 2, x2: 13, z2: 7 },
     { x1: 13, z1: 4, x2: 14, z2: 5 },
+    { x1: 4, z1: 8, x2: 5, z2: 9 },      // ممر باب العنبر ٧
+    { x1: 3, z1: 9, x2: 6, z2: 12 },     // أوضة العنبر ٧ (فاضية)
   ],
   spawn: { x: 4.5, z: 6.8, yaw: 0 },
+  ward7: { x1: 3, z1: 9, x2: 6, z2: 12 },
   exit: { x: -90, z: -90, w: 1, d: 1, label: '', need: '' },
   fog: { color: 0x0a1016, density: 0.014 },
   ambient: { color: 0xc6d4de, intensity: 0.5 },
   lights: [
     { x: 4.5, z: 5.0, y: 2.62, i: 1.25, c: 0xf2f6ff },
     { x: 10.5, z: 4.5, y: 2.62, i: 1.05, c: 0xf2f6ff },
+    { x: 4.5, z: 10.5, y: 2.62, i: 0.9, c: 0xf2f6ff },
   ],
   doors: [
     { id: 'd1', x: 7.5, z: 4.5, rot: Math.PI / 2, w: 1.0, label: 'باب مكتب المدير', opened: true },

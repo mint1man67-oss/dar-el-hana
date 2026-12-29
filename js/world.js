@@ -108,6 +108,22 @@ function posterTexture(title, lines, tone = 'paper'){
     lines.forEach((l, i) => g.fillText(l, 128, 130 + i * 40));
   });
 }
+function bloodTexture(){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 128, 128);
+  for (let i = 0; i < 26; i++){
+    const r = 6 + Math.random() * 22;
+    g.beginPath();
+    g.fillStyle = 'rgba(' + (60 + Math.random() * 40) + ',6,8,' + (0.35 + Math.random() * 0.4) + ')';
+    g.ellipse(20 + Math.random() * 88, 20 + Math.random() * 88, r, r * (0.5 + Math.random() * 0.7), Math.random() * 3, 0, Math.PI * 2);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function crackTexture(){
   return canvasTex(256, 256, (g) => {
     g.fillStyle = '#20262b'; g.fillRect(0, 0, 256, 256);
@@ -923,6 +939,8 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
     panel.position.y = WALL_H - 0.067;
     fx.add(frame); fx.add(panel);
     fx.position.set(L.x, 0, L.z);
+    world.lampPanels = world.lampPanels || [];
+    world.lampPanels.push(panel);
     fx.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = false; } });
     group.add(fx);
   }
@@ -972,6 +990,53 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   }
 
   /* ---------- تحديث ---------- */
+  /* ---------- حالة «متدمر»: نفس الفراغ بالظبط، بس مواد و إضاءة و ديكور ---------- */
+  world.materials = { wall: matWall, band: matBand, stripe: matStripe, skirt: matSkirt,
+                      floor: matFloor, ceil: matCeil, door: matDoor, frame: matFrame };
+  world.decay = () => {
+    if (world.decayed) return;
+    world.decayed = true;
+    const M = world.materials;
+    if (M.wall.color) M.wall.color.setHex(0x8f948e);
+    if (M.band.color) M.band.color.setHex(0x6a6f68);
+    if (M.stripe.color) M.stripe.color.setHex(0x3d5a4c);
+    if (M.skirt.color) M.skirt.color.setHex(0x1b2020);
+    if (M.floor.color) M.floor.color.setHex(0x7b807a);
+    if (M.ceil.color) M.ceil.color.setHex(0x4a4f4e);
+    if (M.door.color) M.door.color.setHex(0x6a6154);
+    // إضاءة مكسورة: أضعف + رمادية + وميض
+    for (const L of world.lights){
+      L.base = (L.base || L.light.intensity) * 0.35;
+      L.light.color.setHex(0xbfc6c4);
+      L.light.intensity = L.base;
+      L.flicker = true; L.t = Math.random() * 3;
+    }
+    if (scene.fog){ scene.fog.density = Math.min(0.09, scene.fog.density * 1.8); scene.fog.color.setHex(0x080a0b); }
+    // لمبات السقف: بتنطفي و بتبقى رمادية مكسورة
+    for (const lp of (world.lampPanels || [])){
+      if (lp.material){ lp.material.emissive.setHex(0x2a2e2c); lp.material.emissiveIntensity = 0.35; lp.material.color.setHex(0x6b6f6c); }
+    }
+    // دم على الأرض في أماكن ثابتة (نفس التخطيط)
+    const bloodMat = new THREE.MeshLambertMaterial({ map: bloodTexture(), transparent: true, opacity: 0.9, depthWrite: false });
+    const spots = (def.blood || [[4.0,5.0],[5.2,4.2],[10.0,5.0],[11.0,3.4],[4.5,9.6],[3.6,10.6]]);
+    for (const [bx, bz] of spots){
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(1.2 + Math.random() * 0.7, 1.0 + Math.random() * 0.6), bloodMat);
+      q.rotation.x = -Math.PI / 2;
+      q.rotation.z = Math.random() * Math.PI;
+      q.position.set(bx, 0.012, bz);
+      group.add(q);
+    }
+    // أبواب مكسورة: الضلفة مقلوعة و متكومة جانباً
+    for (const d of world.doors){
+      d.opened = true; d.blocked = false;
+      for (const pnl of d.panels){
+        pnl.pivot.rotation.y = 0;
+        pnl.pivot.rotation.z = 0.22;
+        pnl.pivot.position.y = -0.12;
+      }
+    }
+  };
+
   world.update = (dt) => {
     world.time += dt;
     for (const d of world.doors){
