@@ -108,20 +108,24 @@ export class Player {
 
     // نطة متغيرة الارتفاع
     if (this.grounded && input.jump && !this.hidden){
-      this.vy = 5.0;
+      this.vy = 6.0;
       this.grounded = false;
-      this.jumpHold = 0.2;
+      this.jumpHold = 0.15;
+      this.maxJumpY = 0;
       this.audio.playFirst(['jump', 'step_tile'], { vol: 0.45, rate: 1.15 });
       if (run) this.vel.multiplyScalar(1.14);
     }
     if (!this.grounded){
       if (input.jump && this.vy > 0 && this.jumpHold > 0){
-        this.vy += 20 * dt; this.jumpHold -= dt;
-      } else if (!input.jump && this.vy > 1.2){
-        this.vy = 1.2; this.jumpHold = 0;
+        this.vy = Math.min(this.vy + 3.2 * dt, 6.45);
+        this.jumpHold -= dt;
+      } else if (!input.jump && this.vy > 3.6){
+        this.vy = 3.6; this.jumpHold = 0;
       }
+      this.vy = Math.min(this.vy, 6.45);
       this.vy -= 21 * dt;
       this.jumpY += this.vy * dt;
+      if (this.jumpY > (this.maxJumpY || 0)) this.maxJumpY = this.jumpY;
       if (this.jumpY <= 0){
         const impact = -this.vy;
         this.jumpY = 0; this.vy = 0; this.grounded = true;
