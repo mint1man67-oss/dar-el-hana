@@ -72,7 +72,7 @@ class Game {
 
     const setBar = (p) => { $('load-bar').style.width = Math.round(p * 100) + '%'; };
     await this.audio.load(SFX, 'assets/sfx/', p => setBar(p * 0.35));
-    await this.audio.loadOptional(['steps_tile','steps_concrete','breath_calm','breath_heavy','pant','mona_1','mona_2','mona_3','shrif_1','shrif_2','shrif_3','omsayed_1','omsayed_2'], 'assets/audio/');
+    await this.audio.loadOptional(['mona_1','mona_2','mona_3','shrif_1','shrif_2','shrif_3','omsayed_1','omsayed_2'], 'assets/audio/');
     this.kit = new Kit();
     await this.kit.load(p => setBar(0.45 + p * 0.5));
     this.buildCredits();
@@ -1028,8 +1028,8 @@ class Game {
     if (state !== p.breath){
       p.breath = state;
       this.audio.stopLoop('breathstate', 0.25);
-      if (state === 'pant') this.audio.loopFirst(['pant', 'breath_heavy', 'breath'], { vol: 0.42, id: 'breathstate', rate: 1.05 });
-      else if (state === 'heavy') this.audio.loopFirst(['breath_heavy', 'breath'], { vol: 0.34, id: 'breathstate', rate: 1 });
+      if (state === 'pant') this.audio.loopFirst(['breath'], { vol: 0.42, id: 'breathstate', rate: 1.15 });
+      else if (state === 'heavy') this.audio.loopFirst(['breath'], { vol: 0.34, id: 'breathstate', rate: 1.02 });
       // في الوقوف: مفيش صوت نفس خالص
     }
     if (state !== 'calm'){
@@ -1041,7 +1041,7 @@ class Game {
       this.breathTimer = (this.breathTimer || 0) + dt;
       if (this.breathTimer > 4.5){
         this.breathTimer = 0;
-        this.audio.playFirst(['breath_calm', 'breath'], { vol: 0.16, rate: 0.95, dur: 1.5 });
+        this.audio.playFirst(['breath'], { vol: 0.16, rate: 0.95, dur: 1.5 });
       }
     }
   }
@@ -1072,12 +1072,10 @@ class Game {
         this.triggersDone.scream = true;
         this.audio.playAt('scream', { x: 17.5, z: 1.5 }, p, { vol: 0.8 });
         setTimeout(() => this.audio.playVoice('mona_1', { vol: 0.95, echo: 0.45, lowpass: 1500 }), 1200);
-        this.say('منى', 'محمود… أنا هنا. الباب مقفول من جوه.', 4200);
       }
       if (!this.triggersDone.w7 && near(17.5, 3.2, 3.5)){
         this.triggersDone.w7 = true;
         this.audio.play('whisper', { vol: 0.5 });
-        this.hint('الباب بارد. الصوت جاي من الناحية التانية.');
       }
     }
     if (id === 2){

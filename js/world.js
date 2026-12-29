@@ -445,7 +445,7 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
       world.chairs.push(data);
       colliders.push({ x1: C.x - 0.30, z1: C.z - 0.30, x2: C.x + 0.30, z2: C.z + 0.30 });
       world.interactables.push({
-        kind: 'chair', id: C.id || ('chair' + (ci + 1)), label: 'اقعد', enabled: true, radius: 2.2,
+        kind: 'chair', id: C.id || ('chair' + (ci + 1)), label: 'اقعد', enabled: true, radius: 1.5,
         pos: new THREE.Vector3(C.x, seatY, C.z), chair: data,
       });
     } catch (e) { console.warn('chair model failed', C.file || 'office-chair.glb', e && e.message); }

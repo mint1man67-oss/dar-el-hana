@@ -598,6 +598,9 @@ const TEST_ROOM = {
   props: [
     { n: 'desk', x: 20.5, z: 3.5, rot: 0, s: 0.813 },
     { n: 'bookcaseClosed', x: 15.9, z: 5.4, rot: Math.PI / 2, s: 0.95 },
+    { n: 'bookcaseOpen', x: 26.3, z: 4.3, rot: -Math.PI / 2, s: 0.95 },
+    { n: 'rugRectangle', x: 20.5, z: 6.9, rot: 0, s: 1.15 },
+    { n: 'pottedPlant', x: 16.4, z: 12.6, rot: 0, s: 1.1 },
   ],
   desk: { x: 8, z: 9.0, rot: 0, w: 1.30, d: 0.65, h: 0.75 },
   chairs: [
