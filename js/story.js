@@ -1,5 +1,5 @@
 // story.js — نص الحكاية: أوراق، ملفات مرضى، تسجيلات، أهداف المراحل
-export const VERSION = 'v1.10.0';
+export const VERSION = 'v1.11.0';
 
 export const PAPER = {
   n1: { kind:'ورقة', date:'١١:٤٢ م', title:'تعليمات شيفت الليل',

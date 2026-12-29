@@ -579,6 +579,7 @@ class Game {
     else if (it.kind === 'key') label = 'خد ' + it.label;
     else if (it.kind === 'hide') label = 'استخبى — ' + it.label;
     else if (it.kind === 'chair') label = 'اقعد';
+    else if (it.kind === 'bed') label = 'ارقد';
     $('prompt-text').textContent = label;
     $('prompt-key').textContent = this.touch ? 'استخدم' : 'E';
     el.classList.remove('hidden');
@@ -592,6 +593,7 @@ class Game {
     const it = this.nearestInteractable();
     if (!it) return;
     if (it.kind === 'chair'){ this.sitDown(it); return; }
+    if (it.kind === 'bed'){ this.lieDown(it); return; }
     if (it.kind === 'door') this.useDoor(it.door);
     else if (it.kind === 'note') this.readNote(it);
     else if (it.kind === 'tape') this.playTape(it);
@@ -602,6 +604,7 @@ class Game {
   sitDown(it){
     const C = this.world.chair;
     if (!C) return;
+    this.seatedOn = 'chair';
     this.player.sitting = true;
     this.player.vel.set(0, 0, 0);
     this.player.standingPos = { x: this.player.pos.x, z: this.player.pos.z };
@@ -616,16 +619,33 @@ class Game {
     if (this.touch) $('t-use').textContent = 'قوم';
   }
 
+  lieDown(it){
+    const B = this.world.bed;
+    if (!B) return;
+    this.seatedOn = 'bed';
+    this.player.sitting = true;
+    this.player.vel.set(0, 0, 0);
+    this.player.pos.set(B.x, 0, B.z + 0.15);
+    this.player.yaw = B.rot + Math.PI;
+    this.player.pitch = -0.06;
+    this.player.eye = B.eye;
+    this.player.jumpY = 0; this.player.vy = 0; this.player.grounded = true; this.player.landDip = 0;
+    this.player.camY = null;
+    this.player.updateCamera(1 / 60);
+    this.updatePrompt();
+    if (this.touch) $('t-use').textContent = 'قوم';
+  }
+
   standUp(){
-    const C = this.world.chair;
+    const C = this.seatedOn === 'bed' ? this.world.bed : this.world.chair;
     this.player.sitting = false;
     this.player.eye = 1.63;
     // مكان واقف جنب الكرسي، مش جوه
     const tries = C ? [
-      { x: C.x, z: C.z + 0.75 },
-      { x: C.x + 0.8, z: C.z + 0.4 },
-      { x: C.x - 0.8, z: C.z + 0.4 },
-      { x: C.x, z: C.z - 0.85 },
+      { x: C.x, z: C.z + (C.d ? C.d / 2 + 0.45 : 0.75) },
+      { x: C.x + (C.w ? C.w / 2 + 0.45 : 0.8), z: C.z },
+      { x: C.x - (C.w ? C.w / 2 + 0.45 : 0.8), z: C.z },
+      { x: C.x, z: C.z - (C.d ? C.d / 2 + 0.45 : 0.85) },
     ] : [];
     let placed = false;
     for (const t of tries){

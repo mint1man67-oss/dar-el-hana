@@ -566,20 +566,33 @@ export const CLEAN_SCENE = true;
 
 const TEST_ROOM = {
   id: 1, variant: 'clean', cleanScene: true,
-  areas: [{ x1: 2, z1: 2, x2: 14, z2: 14 }],
+  areas: [
+    { x1: 2, z1: 2, x2: 14, z2: 14 },
+    { x1: 14, z1: 7, x2: 15, z2: 8 },
+    { x1: 15, z1: 2, x2: 27, z2: 14 },
+  ],
   spawn: { x: 8, z: 12, yaw: 0 },
   exit: { x: -90, z: -90, w: 1, d: 1, label: '', need: '' },
   fog: { color: 0x0a1016, density: 0.010 },
   ambient: { color: 0xc6d4de, intensity: 0.5 },
-  lights: [{ x: 8, z: 7.4, y: 2.85, i: 1.25, c: 0xf2f6ff }],
-  doors: [], hides: [], monsters: [], signs: [], posters: [], medical: [],
-  props: [],
+  lights: [{ x: 8, z: 7.4, y: 2.85, i: 1.25, c: 0xf2f6ff }, { x: 21, z: 8.5, y: 2.85, i: 1.05, c: 0xf2f6ff }],
+  doors: [{ id: 'd1', x: 14.5, z: 7.5, rot: Math.PI / 2, w: 1.0, label: 'باب الغرفة التانية', opened: true }],
+  chair2: { x: 19.6, z: 6.6, rot: 2.4, h: 0.85 },
+  tableLamp: { x: 19.2, z: 4.1, y: 0.70, i: 1.7 },
+  doorwayModel: { x: 14.5, z: 7.5, rot: Math.PI / 2, h: 2.1 },
+  bed: { x: 21, z: 4.3, rot: 0, len: 2.0, eye: 0.62 },
+  hides: [], monsters: [], signs: [], posters: [], medical: [],
+  props: [
+    { n: 'cabinetBedDrawer', x: 19.2, z: 4.1, rot: 0 },
+    { n: 'chair', x: 19.4, z: 6.9, rot: 0.35 },
+  ],
   desk: { x: 8, z: 9.0, rot: 0, w: 1.30, d: 0.65, h: 0.75 },
   chair: { x: 8, z: 9.80, rot: Math.PI, h: 1.10, seatRaw: 0.494, eye: 1.15, seatZ: 0.08 },
   computer: { monitorH: 0.30, dx: 0, dz: -0.25, caseX: 7.42, caseZ: 8.74 },
   items: [
     { t:'note', id:'n1', x:7.46, z:8.98, y:0.75, flat:true, rot:0.18 },
     { t:'key',  id:'k1', x:8.60, z:9.06, y:0.75, len:0.065, rot2:0.7, label:'مفتاح' },
+    { t:'note', id:'n2', x:19.2, z:4.1, y:0.70, flat:true, rot:0.35 },
   ],
 };
 

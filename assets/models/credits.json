@@ -38,5 +38,37 @@
   "license_url": "https://creativecommons.org/licenses/by/3.0/",
   "url": "https://poly.pizza/m/8mh5j7QH848",
   "file": "key.glb"
+ },
+ "doorway": {
+  "title": "Doorway Front",
+  "author": "Kenney",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/ZIueKgYj4i",
+  "file": "doorway.glb"
+ },
+ "bed": {
+  "title": "Bed",
+  "author": "Quaternius",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/rXo5Rkl5LC",
+  "file": "bed.glb"
+ },
+ "chair-simple": {
+  "title": "Chair",
+  "author": "Quaternius",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/9Mo3JruPHY",
+  "file": "chair.glb"
+ },
+ "ward-door": {
+  "title": "Door",
+  "author": "Kay Lousberg",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/MSIuI2jpqb",
+  "file": "ward-door.glb"
  }
 }
