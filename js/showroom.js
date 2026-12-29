@@ -141,6 +141,7 @@ export const ROOMS = {
   bathmodern:{ id: 'showroom-bathmodern', title: 'حمام المدير',        sub: 'حمام صغير نضيف ٢٫٥ × ٢٫٠ م — بلاط أبيض و كروم، تواليت و حوض و مراية' },
   lobby:     { id: 'showroom-lobby', title: 'لوبي الاستقبال',      sub: 'لوبي ١٢ × ٩ م — أبواب زجاج أوتوماتيك، استقبال، ٨ كراسي انتظار، ممر انتقال مؤقت' },
   stafflounge: { id: 'showroom-stafflounge', title: 'صالة الموظفين', sub: 'صالة موظفين ٦ × ٥ م — صوفا L، مطبخ صغير، تربيزة سفرة، شباك بستاير' },
+  rooftop:   { id: 'showroom-rooftop', title: 'السطح',          sub: 'سطح ٢٦ × ٢٠ م — تكييف و خزانات مياه و كهرباء و ورشة صيانة و تراس موظفين' },
 };
 
 /* ---------- أوضة عرض الخارجي: المبنى و نوعين شجر للمقارنة ---------- */
@@ -3156,6 +3157,469 @@ async function buildStaffLounge({ scene, quality, roomDef }){
   };
 }
 
+/* ================= السطح — أوضة ٢٦ ================= */
+async function buildRooftop({ scene, quality, roomDef }){
+  const group = new THREE.Group(); scene.add(group);
+  scene.background = new THREE.Color(0xc9d8e4);
+  scene.fog = new THREE.Fog(0xc9d8e4, 55, 230);
+  const colliders = [], lights = [];
+  const W = 26, D = 20, H = 3.0;
+  const X = W / 2, Z = D / 2;                        // 13 , 10
+  const rnd = (() => { let s = 9713; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+
+  const box = (w, h, d, mat, x, y, z, solid = false) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.receiveShadow = true; m.castShadow = false; group.add(m);
+    if (solid) colliders.push({ x1: x - w/2, z1: z - d/2, x2: x + w/2, z2: z + d/2 });
+    return m;
+  };
+  const cyl = (rt, rb, h, seg, mat, x, y, z, axis) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+    m.position.set(x, y, z);
+    if (axis === 'x') m.rotation.z = Math.PI / 2;
+    if (axis === 'z') m.rotation.x = Math.PI / 2;
+    m.receiveShadow = true; group.add(m);
+    return m;
+  };
+  const shadowPatch = (w, d, x, z, op) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d),
+      new THREE.MeshBasicMaterial({ color: 0x2b3033, transparent: true, opacity: op || 0.13, depthWrite: false }));
+    p.rotation.x = -Math.PI / 2; p.position.set(x, 0.006, z); group.add(p);
+  };
+
+  /* ---------- مواد ---------- */
+  const concMat  = new THREE.MeshStandardMaterial({ color: 0xb6babb, roughness: 0.93 });
+  const concDark = new THREE.MeshStandardMaterial({ color: 0x9aa0a1, roughness: 0.9 });
+  const concEdge = new THREE.MeshStandardMaterial({ color: 0xa8adae, roughness: 0.88 });
+  const metal    = new THREE.MeshStandardMaterial({ color: 0xbcc3c7, metalness: 0.72, roughness: 0.33, envMapIntensity: 1.0 });
+  const metalMid = new THREE.MeshStandardMaterial({ color: 0x8f979b, metalness: 0.6, roughness: 0.42 });
+  const metalDark= new THREE.MeshStandardMaterial({ color: 0x646c70, metalness: 0.5, roughness: 0.5 });
+  const whiteMet = new THREE.MeshStandardMaterial({ color: 0xdde3e6, metalness: 0.45, roughness: 0.42 });
+  const paintWh  = new THREE.MeshStandardMaterial({ color: 0xe6ebed, roughness: 0.75 });
+  const paintYl  = new THREE.MeshStandardMaterial({ color: 0xe0bb36, roughness: 0.75 });
+  const greenMat = new THREE.MeshStandardMaterial({ color: 0x3f6b46, roughness: 0.9, side: THREE.DoubleSide });
+  const greenDark= new THREE.MeshStandardMaterial({ color: 0x2f5537, roughness: 0.92 });
+  const soilMat  = new THREE.MeshStandardMaterial({ color: 0x4a3d31, roughness: 1 });
+  const fabricMat= new THREE.MeshStandardMaterial({ color: 0xd9cdb6, roughness: 1, side: THREE.DoubleSide });
+  const woodMat  = new THREE.MeshStandardMaterial({ color: 0xb08a5e, roughness: 0.65 });
+  const doorMat  = new THREE.MeshStandardMaterial({ color: 0x5d6a70, metalness: 0.4, roughness: 0.5 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xd8e8f0, metalness: 0, roughness: 0.06, transparent: true, opacity: 0.2, depthWrite: false, envMapIntensity: 1.2 });
+
+  const plateMat = (cw, ch, draw) => {
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'); draw(g, cw, ch);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, metalness: 0.02 });
+  };
+  const fitText = (g, txt, px, y, col, maxW, cx, fam) => {
+    let f = px; const fontFam = fam || '"Tahoma","Segoe UI","DejaVu Sans",sans-serif';
+    g.font = 'bold ' + f + 'px ' + fontFam;
+    const w0 = g.measureText(txt).width;
+    if (w0 > maxW){ f = Math.max(10, Math.floor(f * maxW / w0)); g.font = 'bold ' + f + 'px ' + fontFam; }
+    g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, cx, y);
+  };
+  /* لوحة معدنية: عنوان عربي + سطر إنجليزي */
+  const plate = (ar, en, w, h) => plateMat(512, 160, (g, cw, ch) => {
+    g.fillStyle = '#e9edef'; g.fillRect(0, 0, cw, ch);
+    g.strokeStyle = '#8d979b'; g.lineWidth = 6; g.strokeRect(3, 3, cw - 6, ch - 6);
+    g.fillStyle = '#1d2a31'; g.fillRect(0, 0, cw, 8);
+    fitText(g, ar, 62, 62, '#1d2a31', cw - 40, cw / 2);
+    fitText(g, en, 40, 118, '#4d5c63', cw - 40, cw / 2);
+  });
+  const signBoard = (mat, w, h, x, y, z, ry) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    m.position.set(x, y, z); if (ry) m.rotation.y = ry; group.add(m); return m;
+  };
+
+  /* ---------- أرضية السطح العازلة ---------- */
+  const floorTex = (() => {
+    const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    g.fillStyle = '#a9aeaf'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 900; i++){
+      const v = 158 + Math.round(rnd() * 26);
+      g.fillStyle = 'rgba(' + v + ',' + (v + 2) + ',' + (v + 3) + ',0.5)';
+      g.fillRect(rnd() * S, rnd() * S, 2 + rnd() * 5, 2 + rnd() * 5);
+    }
+    g.strokeStyle = 'rgba(120,128,130,0.55)'; g.lineWidth = 3;
+    for (let i = 0; i <= S; i += 128){
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, S); g.stroke();
+      g.beginPath(); g.moveTo(0, i); g.lineTo(S, i); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(W / 4, D / 4);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  })();
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.62, metalness: 0.04, envMapIntensity: 0.5 });
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
+  fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; group.add(fl);
+
+  /* ---------- المبني تحت السطح + المدينة + السما ---------- */
+  {
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xc3c9cc, roughness: 0.9 });
+    box(W - 1.2, 26, D - 1.2, bodyMat, 0, -13.2, 0, false);          // كتلة المبني
+    box(W + 0.3, 0.42, D + 0.3, concEdge, 0, -0.21, 0, false);        // بلاطة السطح
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0x8d9598, roughness: 0.95 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = -26; group.add(ground);
+    /* مباني المدينة البعيدة */
+    const cityCols = [0xb8c2c8, 0xa9b4bb, 0xc6cfd4, 0x9fa9b0];
+    for (let i = 0; i < 30; i++){
+      const a = (i / 30) * Math.PI * 2 + 0.12;
+      const rad = 120 + rnd() * 90;
+      const bw = 10 + rnd() * 18, bd = 10 + rnd() * 18, bh = 10 + rnd() * 26;
+      box(bw, bh, bd, new THREE.MeshStandardMaterial({ color: cityCols[i % 4], roughness: 0.95 }),
+          Math.cos(a) * rad, -26 + bh / 2, Math.sin(a) * rad, false);
+    }
+    /* قبة سما */
+    const skyTex = (() => {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 256;
+      const g = c.getContext('2d');
+      const grd = g.createLinearGradient(0, 0, 0, 256);
+      grd.addColorStop(0.00, '#4a80bb'); grd.addColorStop(0.42, '#7fabd4');
+      grd.addColorStop(0.70, '#c9dbe8'); grd.addColorStop(1.00, '#e9eef0');
+      g.fillStyle = grd; g.fillRect(0, 0, 16, 256);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    })();
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(170, 20, 14),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
+    dome.position.y = -6; group.add(dome);
+  }
+
+  /* ---------- الحرف: بوزار خرسانة + درابزين معدني ---------- */
+  const CURB = 0.34, RAIL = 1.02;
+  {
+    const sides = [
+      { w: W, d: 0.28, x: 0, z: -Z + 0.14 },
+      { w: W, d: 0.28, x: 0, z:  Z - 0.14 },
+      { w: 0.28, d: D, x: -X + 0.14, z: 0 },
+      { w: 0.28, d: D, x:  X - 0.14, z: 0 },
+    ];
+    for (const s of sides){
+      box(s.w, CURB, s.d, concEdge, s.x, CURB / 2, s.z, false);
+      box(s.w + 0.02, 0.06, s.d + 0.02, concDark, s.x, CURB + 0.03, s.z, false);
+      /* ٣ قضبان أفقية */
+      const horiz = s.w > s.d;
+      for (let i = 0; i < 3; i++){
+        const y = CURB + 0.30 + i * 0.33;
+        if (horiz) box(s.w, 0.045, 0.045, metal, s.x, y, s.z, false);
+        else box(0.045, 0.045, s.d, metal, s.x, y, s.z, false);
+      }
+      /* قوائم كل ٢ م */
+      const len = horiz ? s.w : s.d, n = Math.round(len / 2);
+      for (let i = 0; i <= n; i++){
+        const t = -len / 2 + (len * i) / n;
+        if (horiz) box(0.05, RAIL, 0.05, metalMid, s.x + t, CURB + RAIL / 2, s.z, false);
+        else box(0.05, RAIL, 0.05, metalMid, s.x, CURB + RAIL / 2, s.z + t, false);
+      }
+    }
+    /* حواجز منع الاقتراب من الحرف */
+    colliders.push({ x1: -X, z1: -Z, x2: X, z2: -Z + 0.3 });
+    colliders.push({ x1: -X, z1: Z - 0.3, x2: X, z2: Z });
+    colliders.push({ x1: -X, z1: -Z, x2: -X + 0.3, z2: Z });
+    colliders.push({ x1: X - 0.3, z1: -Z, x2: X, z2: Z });
+  }
+
+  /* ---------- بيت السلم + باب الوصول + مخرج الطوارئ ---------- */
+  {
+    const sx = -6.6, sz = Z - 1.9, bw = 4.4, bd = 3.0, bh = 2.9;
+    box(bw, bh, bd, concMat, sx, bh / 2, sz, true);
+    box(bw + 0.24, 0.18, bd + 0.24, concDark, sx, bh + 0.09, sz, false);
+    /* باب معدني على الوش الشمالي */
+    const dw = 1.05, dh = 2.15, dz = sz - bd / 2 - 0.03;
+    box(dw + 0.16, dh + 0.10, 0.08, metalDark, sx, (dh + 0.10) / 2, dz, false);
+    box(dw, dh, 0.07, doorMat, sx, dh / 2, dz - 0.04, false);
+    box(0.05, 0.16, 0.05, metal, sx - dw / 2 + 0.12, 1.02, dz - 0.10, false);   // أكرة
+    box(dw, 0.30, 0.05, metalDark, sx, dh + 0.22, dz - 0.05, false);            // فتحة تهوية
+    signBoard(plate('مدخل السطح', 'ROOF ACCESS', 1.6, 0.5), 1.30, 0.40, sx, dh + 0.62, dz - 0.02);
+    /* لوحة مخرج طوارئ خضرا */
+    const exMat = plateMat(256, 96, (g, cw, ch) => {
+      g.fillStyle = '#137a45'; g.fillRect(0, 0, cw, ch);
+      g.strokeStyle = '#0d5c33'; g.lineWidth = 6; g.strokeRect(3, 3, cw - 6, ch - 6);
+      fitText(g, 'مخرج طوارئ', 40, 34, '#ffffff', cw - 30, cw / 2);
+      fitText(g, 'EMERGENCY EXIT', 26, 72, '#d9f2e4', cw - 30, cw / 2);
+    });
+    signBoard(exMat, 1.10, 0.34, sx + 0.05, dh + 1.02, dz - 0.02);
+    /* فتحة سلم داخلية مقفولة — شكل فتحة مش حيطة */
+    box(0.9, 0.06, 0.06, metalMid, sx + 1.55, 1.05, dz - 0.02, false);
+  }
+
+  /* ---------- بيت ماكينة الأسانسير ---------- */
+  {
+    const ex = 7.6, ez = Z - 1.9, ew = 3.6, ed = 3.0, eh = 2.7;
+    box(ew, eh, ed, concMat, ex, eh / 2, ez, true);
+    box(ew + 0.22, 0.16, ed + 0.22, concDark, ex, eh + 0.08, ez, false);
+    /* شبكة تهوية */
+    for (let i = 0; i < 6; i++) box(ew * 0.7, 0.05, 0.05, metalMid, ex, 1.25 + i * 0.16, ez - ed / 2 - 0.03, false);
+    box(ew * 0.72, 0.9, 0.04, metalDark, ex, 1.6, ez - ed / 2 - 0.02, false);
+    signBoard(plate('ماكينة الأسانسير', 'ELEVATOR MACHINE ROOM', 1.7, 0.52), 1.35, 0.42, ex, eh - 0.42, ez - ed / 2 - 0.04);
+  }
+
+  /* ---------- مشايات الصيانة + شبكة الصرف ---------- */
+  {
+    const paint = (w, d, x, z, mat) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+      m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); group.add(m);
+    };
+    paint(0.12, 9.4, -3.2, 1.2, paintWh);          // مشاية شمال-جنوب
+    paint(9.6, 0.12, -8.0, 3.1, paintWh);          // مشاية شرق-غرب
+    paint(11.0, 0.12, 3.4, -0.6, paintWh);
+    /* أسهم اتجاه */
+    for (const z of [5.6, 1.2, -3.2]) paint(0.5, 0.16, -3.2, z, paintYl);
+    /* قنوات صرف على الحرف */
+    box(W - 1.0, 0.03, 0.22, concDark, 0, 0.014, -Z + 0.9, false);
+    box(0.22, 0.03, D - 1.0, concDark, X - 0.9, 0.014, 0, false);
+    box(0.22, 0.03, D - 1.0, concDark, -X + 0.9, 0.014, 0, false);
+    /* مصافي */
+    for (const p of [[-8.5, -Z + 0.9], [-1.0, -Z + 0.9], [6.5, -Z + 0.9], [X - 0.9, -4.5], [X - 0.9, 4.0], [-X + 0.9, 5.5], [-X + 0.9, -3.0]]){
+      box(0.44, 0.05, 0.44, metalDark, p[0], 0.02, p[1], false);
+      for (let i = 0; i < 4; i++) box(0.36, 0.02, 0.03, metalMid, p[0], 0.045, p[1] - 0.15 + i * 0.10, false);
+    }
+  }
+
+  /* ---------- منطقة التكييف و التهوية ---------- */
+  {
+    const zc = -Z + 3.4;      // مركز المنطقة على المحور z
+    /* لوحة تعريف المنطقة */
+    const post = (x, z) => { box(0.08, 2.0, 0.08, metalMid, x, 1.0, z, false); };
+    post(-3.6, zc + 3.2); post(-1.0, zc + 3.2);
+    signBoard(plate('التكييف و التهوية', 'HVAC & VENTILATION', 2.4, 0.62), 2.3, 0.6, -2.3, 2.05, zc + 3.2);
+    /* ٢ وحدة مناولة هواء كبيرة على قواعد */
+    for (const ax of [-11.2, -7.4]){
+      box(3.2, 1.7, 1.9, whiteMet, ax, 0.62 + 0.85, zc, true);
+      box(3.0, 0.10, 1.7, metalMid, ax, 0.62, zc, false);
+      for (const lx of [-1.3, 1.3]) for (const lz of [-0.7, 0.7]) box(0.12, 0.6, 0.12, metalDark, ax + lx, 0.31, zc + lz, false);
+      /* أبواب صيانة */
+      for (const ox of [-0.9, 0, 0.9]) box(0.7, 1.1, 0.04, new THREE.MeshStandardMaterial({ color: 0xc6cdd1, metalness: 0.5, roughness: 0.4 }), ax + ox, 1.5, zc - 0.97, false);
+      box(3.2, 0.10, 1.9, metalMid, ax, 0.62 + 1.75, zc, false);
+      /* دكت خارج */
+      box(0.85, 0.6, 1.1, metal, ax, 1.9, zc - 1.3, false);
+      shadowPatch(3.8, 2.4, ax, zc, 0.14);
+    }
+    /* ٣ مكثفات + مراوح */
+    for (let i = 0; i < 3; i++){
+      const cx = -10.8 + i * 2.3, cz = zc + 2.6;
+      box(1.5, 1.0, 1.1, whiteMet, cx, 0.42 + 0.5, cz, true);
+      box(1.5, 0.08, 1.1, metalMid, cx, 0.42, cz, false);
+      cyl(0.42, 0.42, 0.06, 16, metalDark, cx, 1.46, cz);
+      for (let b = 0; b < 4; b++){
+        const a = b * Math.PI / 2;
+        const bl = box(0.34, 0.02, 0.10, metalMid, cx + Math.cos(a) * 0.18, 1.50, cz + Math.sin(a) * 0.18, false);
+        bl.rotation.y = -a;
+      }
+    }
+    /* شفاطين على قاعدة */
+    for (const fx of [-11.6, -8.6]){
+      box(1.2, 0.5, 1.2, concDark, fx, 0.25, zc + 4.3, true);
+      cyl(0.46, 0.46, 0.7, 16, metal, fx, 0.85, zc + 4.3);
+      cyl(0.50, 0.50, 0.10, 16, metalDark, fx, 1.24, zc + 4.3);
+    }
+    /* دكت رأسي طالع */
+    box(0.9, 3.0, 0.9, metal, -4.6, 1.5, -Z + 2.0, true);
+    box(1.1, 0.12, 1.1, metalDark, -4.6, 3.06, -Z + 2.0, false);
+    box(0.9, 0.9, 2.6, metal, -4.6, 2.2, -Z + 3.6, false);
+  }
+
+  /* ---------- خزانات المياه ---------- */
+  {
+    const tz = -Z + 4.0, t1 = 4.4, t2 = 8.6;
+    for (const [tx, lbl] of [[t1, 'T1'], [t2, 'T2']]){
+      box(3.6, 0.36, 3.6, concDark, tx, 0.18, tz, true);                 // قاعدة
+      cyl(1.55, 1.55, 3.0, 24, whiteMet, tx, 0.36 + 1.5, tz);            // جسم الخزان
+      cyl(1.58, 1.58, 0.10, 24, metalMid, tx, 0.36 + 1.05, tz);          // حلقة
+      cyl(1.58, 1.58, 0.10, 24, metalMid, tx, 0.36 + 2.15, tz);
+      cyl(1.45, 1.55, 0.42, 24, metal, tx, 0.36 + 3.21, tz);             // غطا
+      cyl(0.10, 0.10, 0.26, 10, metalDark, tx, 0.36 + 3.52, tz);         // فتحة تنفيس
+      /* سلم وصول */
+      for (const lz of [-1.62, 1.62]) box(0.05, 2.9, 0.05, metalMid, tx + 1.72, 0.36 + 1.45, tz + lz, false);
+      for (let i = 0; i < 7; i++) box(0.05, 0.04, 3.2, metalMid, tx + 1.72, 0.7 + i * 0.4, tz, false);
+      /* أنابيب نازلة */
+      cyl(0.09, 0.09, 2.2, 10, metal, tx - 1.35, 1.0, tz - 1.5);
+      cyl(0.09, 0.09, 2.6, 10, metal, tx - 1.35, 1.3, tz - 2.3, 'z');
+      /* لوحة رقم */
+      signBoard(plate(lbl, 'WATER TANK', 0.8, 0.32), 0.62, 0.26, tx, 1.35, tz - 1.57);
+      shadowPatch(4.4, 4.4, tx, tz, 0.13);
+    }
+    /* طلمبة + لوحة ضغط */
+    box(1.5, 0.9, 1.0, metalMid, 6.5, 0.45, tz - 3.2, true);
+    cyl(0.22, 0.22, 1.0, 12, metal, 6.2, 1.0, tz - 3.2, 'x');
+    cyl(0.10, 0.10, 1.6, 10, metal, 6.5, 1.35, tz - 2.4, 'z');
+    box(0.9, 1.7, 0.55, whiteMet, 9.4, 0.85, tz - 3.3, true);
+    box(0.66, 0.5, 0.04, new THREE.MeshStandardMaterial({ color: 0x2b3134, roughness: 0.5 }), 9.4, 1.35, tz - 3.02, false);
+    /* أنبوب توزيع على طول المنطقة */
+    cyl(0.12, 0.12, 7.4, 10, metal, 6.5, 1.9, -Z + 1.3, 'x');
+    signBoard(plate('خزانات المياه', 'WATER STORAGE', 2.2, 0.58), 2.0, 0.52, 6.5, 2.6, -Z + 0.9);
+  }
+
+  /* ---------- الكهرباء و الاتصالات ---------- */
+  {
+    const ez = 4.2;
+    box(4.4, 0.12, 1.0, concDark, 9.6, 0.06, ez, false);
+    for (let i = 0; i < 3; i++){
+      const cx = 8.0 + i * 1.6;
+      box(1.15, 1.75, 0.75, whiteMet, cx, 0.12 + 0.875, ez, true);
+      box(1.02, 0.9, 0.03, new THREE.MeshStandardMaterial({ color: 0xb9c0c4, metalness: 0.5, roughness: 0.4 }), cx, 1.25, ez - 0.39, false);
+      box(0.10, 0.10, 0.03, paintYl, cx + 0.38, 1.55, ez - 0.40, false);
+      box(1.15, 0.10, 0.80, metalMid, cx, 1.92, ez, false);
+    }
+    /* صاري هوائي + أطباق */
+    cyl(0.09, 0.12, 4.6, 10, metalMid, 12.0, 2.3, 1.6);
+    for (let i = 0; i < 3; i++){
+      const a = i * Math.PI * 2 / 3;
+      box(0.05, 0.05, 0.9, metal, 12.0 + Math.cos(a) * 0.2, 4.4 + i * 0.1, 1.6 + Math.sin(a) * 0.2, false).rotation.y = a;
+    }
+    const d1 = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.06, 16), whiteMet);
+    d1.position.set(11.5, 2.9, 1.9); d1.rotation.set(0.9, 0.5, 0); group.add(d1);
+    const d2 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 16), whiteMet);
+    d2.position.set(12.4, 3.5, 1.3); d2.rotation.set(0.8, -0.4, 0); group.add(d2);
+    /* مانعة صواعق */
+    cyl(0.025, 0.025, 1.2, 6, metal, 12.0, 5.2, 1.6);
+    /* مواسير كهربا */
+    for (let i = 0; i < 2; i++) cyl(0.05, 0.05, 3.4, 8, metalDark, 8.4 + i * 0.2, 0.30, 2.4, 'z');
+    signBoard(plate('لوحة الكهرباء', 'ELECTRICAL PANEL', 1.9, 0.5), 1.7, 0.45, 9.6, 2.5, ez - 0.3);
+  }
+
+  /* ---------- ورشة الصيانة ---------- */
+  {
+    const wx = 7.6, wz = 7.4, ww = 6.4, wd = 4.0, wh = 2.6;
+    /* حيطة خلفية + سقف مايل */
+    box(ww, wh, 0.16, concMat, wx, wh / 2, wz + wd / 2, true);
+    const roof = box(ww + 0.3, 0.12, wd + 0.4, concDark, wx, wh, wz, false);
+    roof.rotation.x = -0.05;
+    for (const px of [-1, 1]) for (const pz of [-1, 1]) box(0.10, wh, 0.10, metalMid, wx + px * (ww / 2 - 0.1), wh / 2, wz + pz * (wd / 2 - 0.1), false);
+    /* منضدة عمل */
+    box(2.2, 0.08, 0.9, woodMat, wx - 1.9, 0.9, wz + 0.9, true);
+    for (const px of [-1, 1]) for (const pz of [-1, 1]) box(0.08, 0.9, 0.08, metalDark, wx - 1.9 + px * 1.0, 0.45, wz + 0.9 + pz * 0.36, false);
+    /* تايجر (منشار) و صندوق عدد */
+    box(0.42, 0.22, 0.30, paintYl, wx - 1.9, 1.05, wz + 0.9, false);
+    box(0.50, 0.26, 0.34, metalDark, wx - 1.1, 1.07, wz + 0.9, false);
+    /* دولاب معدني + رفوف */
+    box(1.0, 1.9, 0.5, metalMid, wx + 2.3, 0.95, wz + 1.55, true);
+    for (let i = 0; i < 3; i++) box(0.92, 0.04, 0.04, metalDark, wx + 2.3, 0.6 + i * 0.45, wz + 1.28, false);
+    for (const ry of [0.55, 1.05, 1.55]){
+      box(1.6, 0.05, 0.45, metalMid, wx + 0.7, ry, wz + 1.7, false);
+      for (let i = 0; i < 3; i++){
+        const bw = 0.28 + rnd() * 0.2, bh = 0.18 + rnd() * 0.12;
+        box(bw, bh, 0.3, new THREE.MeshStandardMaterial({ color: [0xc0a97b, 0x9fb0b8, 0xcfd6d9][i % 3], roughness: 0.9 }), wx + 0.2 + i * 0.5, ry + 0.03 + bh / 2, wz + 1.7, false);
+      }
+    }
+    /* فلتر هواء احتياطي + صناديق + عربة */
+    box(0.7, 0.7, 0.12, new THREE.MeshStandardMaterial({ color: 0xd7dde0, roughness: 0.95 }), wx - 2.9, 0.36, wz + 1.6, false).rotation.z = 0.06;
+    box(0.6, 0.45, 0.5, new THREE.MeshStandardMaterial({ color: 0xc0a97b, roughness: 0.9 }), wx - 2.6, 0.23, wz + 0.2, false);
+    box(0.55, 0.4, 0.45, new THREE.MeshStandardMaterial({ color: 0xb5a07a, roughness: 0.9 }), wx - 1.9, 0.2, wz + 0.15, false);
+    box(0.9, 0.10, 0.6, metalMid, wx + 1.0, 0.62, wz - 1.4, false);
+    for (const px of [-1, 1]) for (const pz of [-1, 1]) box(0.05, 0.6, 0.05, metalDark, wx + 1.0 + px * 0.4, 0.3, wz - 1.4 + pz * 0.24, false);
+    /* لوحة إعلانات + جدول صيانة */
+    signBoard(plate('ورشة الصيانة', 'MAINTENANCE WORKSHOP', 2.0, 0.55), 1.8, 0.48, wx - 2.4, 1.95, wz + wd / 2 - 0.09);
+    const sched = plateMat(420, 300, (g, cw, ch) => {
+      g.fillStyle = '#eef1f2'; g.fillRect(0, 0, cw, ch);
+      g.strokeStyle = '#7d878b'; g.lineWidth = 5; g.strokeRect(3, 3, cw - 6, ch - 6);
+      fitText(g, 'جدول الصيانة', 40, 40, '#1d2a31', cw - 30, cw / 2);
+      fitText(g, 'MAINTENANCE SCHEDULE', 22, 74, '#54646b', cw - 30, cw / 2);
+      g.strokeStyle = '#b3bcc0'; g.lineWidth = 2;
+      for (let i = 0; i < 5; i++){
+        const y = 100 + i * 38;
+        g.beginPath(); g.moveTo(24, y); g.lineTo(cw - 24, y); g.stroke();
+        for (let k = 0; k < 4; k++) g.strokeRect(30 + k * 92, y + 6, 84, 26);
+      }
+    });
+    signBoard(sched, 0.95, 0.68, wx + 1.9, 1.55, wz + wd / 2 - 0.09);
+    /* علامة أرضية */
+    box(ww, 0.02, 0.10, paintYl, wx, 0.012, wz - wd / 2, false);
+  }
+
+  /* ---------- تراس الموظفين ---------- */
+  {
+    const tx = -8.4, tz = 7.0;
+    /* فاصل زرع بين المعدات و التراس */
+    box(8.2, 0.85, 0.6, concMat, -7.9, 0.42, 3.4, true);
+    box(7.9, 0.10, 0.5, soilMat, -7.9, 0.88, 3.4, false);
+    for (let i = 0; i < 14; i++){
+      const px = -11.7 + i * 0.56;
+      cyl(0.05, 0.04, 0.30 + rnd() * 0.18, 6, greenDark, px, 1.02, 3.4 + (rnd() - 0.5) * 0.3);
+      const lf = box(0.20, 0.14, 0.18, greenMat, px, 1.20 + rnd() * 0.1, 3.4 + (rnd() - 0.5) * 0.3, false);
+      lf.rotation.y = rnd() * 3;
+    }
+    /* مظلة قماش على ٤ قوائم */
+    for (const px of [-1, 1]) for (const pz of [-1, 1]) box(0.08, 2.35, 0.08, metalMid, tx + px * 2.1, 1.17, tz + pz * 1.7, true);
+    const can = box(4.8, 0.08, 4.0, fabricMat, tx, 2.42, tz, false);
+    can.rotation.z = 0.02;
+    for (const pz of [-1, 1]) box(4.8, 0.10, 0.10, metalMid, tx, 2.36, tz + pz * 2.0, false);
+    /* ٤ كراسي + ٢ ترابيزة */
+    const chairAt = (cx, cz, ry) => {
+      const g2 = new THREE.Group(); group.add(g2);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.07, 0.50), new THREE.MeshStandardMaterial({ color: 0x8e9aa2, roughness: 0.95 }));
+      seat.position.y = 0.44; g2.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.46, 0.06), new THREE.MeshStandardMaterial({ color: 0x8e9aa2, roughness: 0.95 }));
+      back.position.set(0, 0.67, -0.23); g2.add(back);
+      for (const px of [-1, 1]) for (const pz of [-1, 1]){
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.44, 0.05), metalDark);
+        leg.position.set(px * 0.21, 0.22, pz * 0.20); g2.add(leg);
+      }
+      g2.position.set(cx, 0, cz); g2.rotation.y = ry;
+      colliders.push({ x1: cx - 0.32, z1: cz - 0.32, x2: cx + 0.32, z2: cz + 0.32 });
+    };
+    chairAt(tx - 1.5, tz - 1.2, 0.2); chairAt(tx + 1.5, tz - 1.2, -0.2);
+    chairAt(tx - 1.5, tz + 1.2, Math.PI); chairAt(tx + 1.5, tz + 1.2, Math.PI);
+    for (const [ttx, ttz] of [[tx - 0.55, tz + 0.15], [tx + 0.75, tz + 0.35]]){
+      cyl(0.42, 0.42, 0.06, 18, new THREE.MeshStandardMaterial({ color: 0xb9a98d, roughness: 0.8 }), ttx, 0.62, ttz);
+      cyl(0.05, 0.05, 0.62, 8, metalDark, ttx, 0.31, ttz);
+      colliders.push({ x1: ttx - 0.45, z1: ttz - 0.45, x2: ttx + 0.45, z2: ttz + 0.45 });
+    }
+    /* ٣ أحواض زرع كبيرة + نباتات */
+    for (const [px, pz] of [[-12.0, 8.6], [-4.4, 8.6], [-12.0, 4.6]]){
+      box(1.2, 0.62, 1.2, concDark, px, 0.31, pz, true);
+      box(1.06, 0.08, 1.06, soilMat, px, 0.64, pz, false);
+      for (let i = 0; i < 7; i++){
+        const a = rnd() * Math.PI * 2, r = rnd() * 0.34;
+        cyl(0.035, 0.03, 0.55 + rnd() * 0.35, 5, greenDark, px + Math.cos(a) * r, 0.95, pz + Math.sin(a) * r);
+        const lf = box(0.30, 0.16, 0.24, greenMat, px + Math.cos(a) * r, 1.20 + rnd() * 0.25, pz + Math.sin(a) * r, false);
+        lf.rotation.y = rnd() * 3;
+      }
+    }
+    /* إضاءة حائط دافية */
+    for (const px of [-11.4, -5.2]){
+      box(0.18, 0.30, 0.12, metalDark, px, 2.0, Z - 0.35, false);
+      box(0.14, 0.20, 0.04, new THREE.MeshStandardMaterial({ color: 0xffe0b0, emissive: 0xffc07a, emissiveIntensity: 1.2 }), px, 1.99, Z - 0.42, false);
+      const wl = new THREE.PointLight(0xffc98a, 0.55, 7, 1.6);
+      wl.position.set(px, 1.9, Z - 0.7); scene.add(wl); lights.push(wl);
+    }
+    signBoard(plate('تراس الموظفين', 'STAFF TERRACE — STAFF ONLY', 2.6, 0.62), 2.4, 0.58, -8.4, 1.9, Z - 0.36);
+  }
+
+  /* ---------- لوحة منع الاقتراب من الحرف ---------- */
+  {
+    const warn = plateMat(420, 200, (g, cw, ch) => {
+      g.fillStyle = '#f0c93a'; g.fillRect(0, 0, cw, ch);
+      g.fillStyle = '#1d2a31'; g.fillRect(0, 0, cw, 14); g.fillRect(0, ch - 14, cw, 14);
+      fitText(g, 'ممنوع الاقتراب من الحرف', 40, 70, '#1d2a31', cw - 30, cw / 2);
+      fitText(g, 'KEEP BACK FROM EDGE', 28, 128, '#3c474d', cw - 30, cw / 2);
+    });
+    signBoard(warn, 1.5, 0.72, -1.4, 1.55, -Z + 0.42);
+    signBoard(plate('منطقة المعدات', 'PLANT AREA — MAINTENANCE ONLY', 2.6, 0.62), 2.4, 0.58, 0.4, 1.95, -Z + 1.6);
+  }
+
+  /* ---------- إضاءة ---------- */
+  const sun = new THREE.DirectionalLight(0xfff2dc, 1.30);
+  sun.position.set(-16, 24, -12); sun.target.position.set(0, 0, 0);
+  scene.add(sun); scene.add(sun.target); lights.push(sun);
+  const hemi = new THREE.HemisphereLight(0xdceaf6, 0x8f9698, 0.40); scene.add(hemi); lights.push(hemi);
+  const amb = new THREE.AmbientLight(0xe9eef2, 0.20); scene.add(amb);
+
+  return {
+    def: { id: roomDef.id, room: 'rooftop', cleanScene: true, fog: { color: 0xc9d8e4, density: 0 }, spawn: { x: -2.6, z: 6.2, yaw: Math.PI, pitch: -0.03 } },
+    colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
+    bedTops: [], showroomItems: [], room: 'rooftop', roomDef, shadowLight: null, group, time: 0,
+    update(dt){ this.time += dt; },
+    dispose(){
+      scene.remove(group); scene.remove(amb);
+      for (const l of lights) scene.remove(l);
+      scene.background = null; scene.fog = null;
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+    },
+  };
+}
+
 export async function buildShowroom({ scene, quality, room = 'furniture', renderer }){
   const roomDef = ROOMS[room] || ROOMS.furniture;
   if (room === 'exterior') return await buildExterior({ scene, quality, roomDef, renderer });
@@ -3166,6 +3630,7 @@ export async function buildShowroom({ scene, quality, room = 'furniture', render
   if (room === 'bathmodern') return await buildBathModern({ scene, quality, roomDef });
   if (room === 'lobby') return await buildLobby({ scene, quality, roomDef });
   if (room === 'stafflounge') return await buildStaffLounge({ scene, quality, roomDef });
+  if (room === 'rooftop') return await buildRooftop({ scene, quality, roomDef });
   const group = new THREE.Group();
   scene.add(group);
 
