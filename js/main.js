@@ -154,15 +154,16 @@ class Game {
     const show = (id) => $(id).classList.remove('hidden');
     const hide = (id) => $(id).classList.add('hidden');
 
-    $('m-start').onclick = () => { this.audio.resume(); this.startLevel(1, true); };
-    $('m-continue').onclick = () => {
+    const startGame = () => { this.audio.resume(); this.startLevel(1, true); };
+    this.bindMenu(startGame);
+    if ($('m-continue')) $('m-continue').onclick = () => {
       const p = this.getProgress();
       this.audio.resume();
       this.startLevel(p && p.level ? p.level : 1, true);
     };
-    $('m-settings').onclick = () => { hide('menu'); show('settings'); this.state = 'menu'; };
-    $('m-help').onclick = () => { hide('menu'); show('help'); };
-    $('m-credits').onclick = () => { hide('menu'); show('credits'); };
+    if ($('m-settings')) $('m-settings').onclick = () => { hide('menu'); show('settings'); };
+    if ($('m-help')) $('m-help').onclick = () => { hide('menu'); show('help'); };
+    if ($('m-credits')) $('m-credits').onclick = () => { hide('menu'); show('credits'); };
     $('h-close').onclick = () => { hide('help'); show('menu'); };
     $('c-close').onclick = () => { hide('credits'); show('menu'); };
     $('s-close').onclick = () => {
@@ -266,9 +267,39 @@ class Game {
     }
   }
 
+  bindMenu(startGame){
+    const items = [...document.querySelectorAll('#menu-nav .mi')];
+    this.menuItems = items;
+    this.menuIdx = 0;
+    const apply = (i) => {
+      this.menuIdx = (i + items.length) % items.length;
+      items.forEach((el, k) => el.classList.toggle('sel', k === this.menuIdx));
+    };
+    this.menuApply = apply;
+    items.forEach((el, i) => {
+      el.addEventListener('click', () => { apply(i); this.menuAct(el.dataset.act, startGame); });
+      el.addEventListener('mouseenter', () => apply(i));
+    });
+    this.menuAct = (act, sg) => {
+      if (act === 'start') sg();
+      else if (act === 'settings'){ $('menu').classList.add('hidden'); $('settings').classList.remove('hidden'); }
+      else if (act === 'help'){ $('menu').classList.add('hidden'); $('help').classList.remove('hidden'); }
+    };
+    apply(0);
+  }
+
   bindInput(){
     document.addEventListener('keydown', (e) => {
       if (e.repeat) return;
+      if (this.state === 'menu' && this.menuItems && this.menuItems.length){
+        if (e.code === 'ArrowDown' || e.code === 'ArrowLeft'){ this.menuApply(this.menuIdx + 1); e.preventDefault(); return; }
+        if (e.code === 'ArrowUp' || e.code === 'ArrowRight'){ this.menuApply(this.menuIdx - 1); e.preventDefault(); return; }
+        if (e.code === 'Enter' || e.code === 'NumpadEnter'){
+          const el = this.menuItems[this.menuIdx];
+          if (el){ el.click(); e.preventDefault(); }
+          return;
+        }
+      }
       this.keyDown[e.code] = true;
       if (this.state === 'playing' || this.state === 'paused'){
         if (e.code === 'KeyE') { this.interact(); }

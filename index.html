@@ -54,22 +54,25 @@
 
   <!-- ============ main menu ============ -->
   <div id="menu" class="screen hidden">
-    <div class="menu-inner">
-      <div class="logo">
-        <div class="logo-mark"></div>
+    <div id="menu-bg"></div>
+    <div class="menu-wrap">
+      <header class="menu-head">
         <h1>دار الهنا</h1>
-        <p class="tag">مستشفى نفسي. عنبر مقفول. صوت بيعرفك بالاسم.</p>
-      </div>
-      <div class="menu-btns">
-        <button class="btn primary" id="m-start">ابدأ</button>
-        <button class="btn" id="m-continue">كمّل من آخر مرحلة</button>
-        <button class="btn" id="m-settings">الإعدادات</button>
-        <button class="btn" id="m-help">إزاي تلعب</button>
-        <button class="btn" id="m-credits">الكريديتس</button>
-      </div>
-      <div class="menu-foot">
-        <span id="ver">v1.0.0</span> · صوت و لمس و كيبورد · كل الأصوات و التكسشرز CC0
-      </div>
+        <p>مستشفى نفسي. عنبر مقفول. صوت بيعرفك بالاسم.</p>
+      </header>
+      <nav class="menu-nav" id="menu-nav" role="menu">
+        <div class="menu-cap">القائمة</div>
+        <button class="mi sel" data-act="start" role="menuitem"><span class="mi-t">العب</span></button>
+        <button class="mi" data-act="settings" role="menuitem"><span class="mi-t">إعدادات</span></button>
+        <button class="mi" data-act="help" role="menuitem"><span class="mi-t">مساعدة</span></button>
+      </nav>
+      <footer class="menu-foot">
+        <span id="ver">v1.5.1</span>
+        <span class="dot">·</span>
+        <span>أسهم + إنتر</span>
+        <span class="dot">·</span>
+        <button id="m-credits" class="linkish">الكريديتس</button>
+      </footer>
     </div>
   </div>
 
