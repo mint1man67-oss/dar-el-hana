@@ -54,6 +54,12 @@ const PROC = [
   { id: 'sheet',   ar: 'الملاءة (غطا النايمين)' },
 ];
 
+/* مجسمات اتضافت بعد الترقيم الأول — بتتحط في آخر الطابور عشان تاخد الرقم اللي بعده */
+const EXTRA = [
+  { file: 'wheelchair.glb', ar: 'كرسي متحرك قابل للطي', credit: 'wheelchair' },
+  { file: 'iv-stand.glb',    ar: 'ستاند محاليل',         credit: 'iv-stand' },
+];
+
 /* الأرقام المشالة: أرقام الترقيم الأصلي (زي ما المستخدم شافها أول مرة).
    بنسيب مكانها فاضي و الترقيم ما بيتغيّرش لحد ما يخلص، بعدها نرقّم من الأول. */
 const REMOVED = new Set([1, 2, 3, 4, 5, 6, 16, 20, 21, 22, 23, 28, 29, 30, 31, 32, 33, 34, 35, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 49, 50, 51, 55, 56]);
@@ -124,11 +130,12 @@ function panelTex(kind){
 /* الأوض الأربع: كل واحدة مشهد لوحده، بتحمّل لوحدها، و الترقيم فيها من ١.
    التلاتة الفاضية مستنية المجسمات. */
 export const ROOMS = {
-  furniture: { id: 'showroom',       title: 'أوضة عرض أثاث',        sub: '٢٢ مجسم — أثاث و إضاءة و أبواب و تفاصيل حيطة' },
+  furniture: { id: 'showroom',       title: 'أوضة عرض أثاث',        sub: '٢٤ مجسم — أثاث و إضاءة و أبواب و تفاصيل حيطة' },
   chars:     { id: 'showroom-chars', title: 'أوضة شخصيات',          sub: 'فاضية — مستنية المجسمات' },
   ruined:    { id: 'showroom-ruined',title: 'أوضة مستشفى متدمرة',   sub: 'فاضية — مستنية المجسمات' },
   chars2:    { id: 'showroom-chars2',title: 'أوضة شخصيات ٢',        sub: 'فاضية — مستنية المجسمات' },
   exterior:  { id: 'showroom-exterior', title: 'أوضة عرض الخارجي',     sub: 'عرض أساسيات المشهد الخارجي' },
+  bath:      { id: 'showroom-bath', title: 'أوضة حمام مستشفى',     sub: 'هيكل بس — حيطان بلاط و أرضية و سقف و فتحة باب' },
 };
 
 /* ---------- أوضة عرض الخارجي: المبنى و نوعين شجر للمقارنة ---------- */
@@ -595,10 +602,315 @@ async function buildRuined({ scene, quality, roomDef, renderer }){
   };
 }
 
+
+/* ---------- أوضة حمام مستشفى: الهيكل بس (حيطان بلاط صغير + أرضية + سقف + فتحة باب + إضاءة باردة) ---------- */
+async function buildBath({ scene, quality, roomDef, renderer }){
+  const group = new THREE.Group(); scene.add(group);
+  scene.background = new THREE.Color(0x0e1113);
+  const colliders = [], lights = [];
+  let swingDoors = [];
+  let corrLight = null;
+  const W = 4.0, D = 5.0, H = 2.8, T = 0.18;
+
+  /* بلاط الحيطة: مربعات ١٠ سم أبيض/لبني فاتح بالتناوب، و بينهم خطوط ترويبة رفيعة */
+  const wallTex = (() => {
+    const N = 4, PX = 64, S = N * PX;             // ٤×٤ بلاطات في التكستشر = ٠٫٤ م
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+      const even = (x + y) % 2 === 0;
+      g.fillStyle = even ? '#eef3f5' : '#cfe2ec';   // أبيض / لبني فاتح
+      g.fillRect(x * PX, y * PX, PX, PX);
+      // لمعة خفيفة أعلى كل بلاطة
+      g.fillStyle = 'rgba(255,255,255,.35)';
+      g.fillRect(x * PX + 3, y * PX + 3, PX - 6, 6);
+    }
+    g.strokeStyle = '#b9c3c8'; g.lineWidth = 3;
+    for (let i = 0; i <= N; i++){
+      g.beginPath(); g.moveTo(i * PX, 0); g.lineTo(i * PX, S); g.stroke();
+      g.beginPath(); g.moveTo(0, i * PX); g.lineTo(S, i * PX); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  })();
+
+  /* بلاط الأرضية: مربعات ٢٠ سم، أبيض مائل للرمادي، ترويبة أغمق */
+  const floorTex = (() => {
+    const N = 2, PX = 128, S = N * PX;            // ٢×٢ بلاطات = ٠٫٤ م
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+      g.fillStyle = (x + y) % 2 === 0 ? '#dfe4e6' : '#d3d9dc';
+      g.fillRect(x * PX, y * PX, PX, PX);
+    }
+    g.strokeStyle = '#9aa4a8'; g.lineWidth = 5;
+    for (let i = 0; i <= N; i++){
+      g.beginPath(); g.moveTo(i * PX, 0); g.lineTo(i * PX, S); g.stroke();
+      g.beginPath(); g.moveTo(0, i * PX); g.lineTo(S, i * PX); g.stroke();
+    }
+    // بقع رطوبة خفيفة
+    for (let i = 0; i < 18; i++){
+      g.fillStyle = `rgba(120,135,140,${(0.04 + Math.random() * 0.07).toFixed(2)})`;
+      g.beginPath(); g.ellipse(Math.random() * S, Math.random() * S, 8 + Math.random() * 40, 6 + Math.random() * 30, Math.random() * 3, 0, Math.PI * 2); g.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  })();
+
+  const ft = floorTex.clone(); ft.needsUpdate = true;
+  ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(W / 0.4, D / 0.4);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ map: ft }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; group.add(floor);
+
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ color: 0xdfe3e5 }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = H; group.add(ceil);
+
+  /* حيطة ببلاط بمقاس تكرار حقيقي (كل ٠٫٤ م). كل وش من الصندوق بياخد تكراره الصح
+     حسب مقاس الوش، عشان البلاط يفضل مربع على كل الحيطة. */
+  const tileMat = (faceW, faceH) => {
+    const t2 = wallTex.clone(); t2.needsUpdate = true;
+    t2.wrapS = t2.wrapT = THREE.RepeatWrapping;
+    t2.repeat.set(Math.max(1, faceW / 0.4), Math.max(1, faceH / 0.4));
+    t2.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshLambertMaterial({ map: t2 });
+  };
+  const wall = (cx, cz, w, d, h, y) => {
+    const sideX = tileMat(d, h);    // الأوش اللي على المحور x: مقاسها d×h
+    const sideZ = tileMat(w, h);    // الأوش اللي على المحور z: مقاسها w×h
+    const cap   = new THREE.MeshLambertMaterial({ color: 0xb9c3c8 });   // فوق و تحت
+    const mats = [sideX, sideX, cap, cap, sideZ, sideZ];
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
+    m.position.set(cx, y + h / 2, cz);
+    m.receiveShadow = true;
+    group.add(m);
+    colliders.push({ x1: cx - w/2, z1: cz - d/2, x2: cx + w/2, z2: cz + d/2 });
+    return m;
+  };
+
+  // فتحة باب ٠٫٩ م في الحيطة القدامية (ناحية اللاعب)
+  const OPEN = 0.9, oh = OPEN / 2;
+  wall(-(W/2 + oh)/2, -D/2, W/2 - oh, T, H, 0);        // شمال يسار
+  wall( (W/2 + oh)/2, -D/2, W/2 - oh, T, H, 0);        // شمال يمين
+  wall(0, -D/2, OPEN, T, H - 2.1, 2.1);                // عتبة فوق الباب
+  wall(0,  D/2, W + T, T, H, 0);                       // جنوب
+  wall(-W/2, 0, T, D, H, 0);                           // غرب
+  wall( W/2, 0, T, D, H, 0);                           // شرق
+
+  /* ---------- التجهيزات: ٣ كبائن + حوض + مراية (tevy.dev — CC0) ---------- */
+  try {
+    const ld = new GLTFLoader();
+    ld.setMeshoptDecoder(MeshoptDecoder);
+    if (renderer) ld.setKTX2Loader(new KTX2Loader().setTranscoderPath('js/vendor/libs/basis/').detectSupport(renderer));
+    const loadScaled = async (file, targetH) => {
+      const gl = await ld.loadAsync('assets/models/' + file);
+      const root = gl.scene;
+      root.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = true; } });
+      const bb = new THREE.Box3().setFromObject(root); const sz = new THREE.Vector3(); bb.getSize(sz);
+      root.scale.setScalar(targetH / Math.max(sz.y, 0.001));
+      return root;
+    };
+    const boxOf = (o) => new THREE.Box3().setFromObject(o);
+    const WALL_E = W/2 - T/2;      // وش الحيطة الشرقية الداخلي  (+١٫٩١)
+    const WALL_W = -(W/2 - T/2);   // وش الحيطة الغربية الداخلي  (−١٫٩١)
+
+    /* ---- ٣ كبائن على الحيطة الغربية: حواجز ٢ م + باب بيتفتح للداخل ٩٠° ---- */
+    const SW = 0.9, SD = 1.5, SH = 2.0, SZ0 = -2.25;
+    const FRONT = WALL_W + SD;                       // وش الكباين من ناحية الأوضة (−٠٫٤١)
+    const partitionMat = new THREE.MeshLambertMaterial({ color: 0xbecdc9 });
+    const doorMat      = new THREE.MeshLambertMaterial({ color: 0x9fb4b0 });   // باب مقفول: أغمق
+    const doorInsetMat = new THREE.MeshLambertMaterial({ color: 0x93a8a4 });
+    const brassMat     = new THREE.MeshLambertMaterial({ color: 0xc9a95f });
+
+    const kickMat = new THREE.MeshLambertMaterial({ color: 0x6d7b7d });
+    for (let i = 0; i <= 3; i++){
+      const z = SZ0 + i * SW;
+      const part = new THREE.Mesh(new THREE.BoxGeometry(SD, SH, 0.05), partitionMat);
+      part.position.set((WALL_W + FRONT) / 2, SH / 2, z);
+      part.receiveShadow = true; group.add(part);
+      const kick = new THREE.Mesh(new THREE.BoxGeometry(SD - 0.02, 0.12, 0.056), kickMat);
+      kick.position.set((WALL_W + FRONT) / 2, 0.06, z); group.add(kick);
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.012, SH, 0.056), kickMat);
+      edge.position.set(FRONT - 0.006, SH / 2, z); group.add(edge);
+      colliders.push({ x1: WALL_W, z1: z - 0.025, x2: FRONT, z2: z + 0.025 });
+    }
+    // شريط فوق الأبواب يقفل شكل الكباين
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, SW * 3 + 0.05), partitionMat);
+    head.position.set(FRONT, SH + 0.05, SZ0 + SW * 1.5); group.add(head);
+
+    for (let i = 0; i < 3; i++){
+      const zc = SZ0 + (i + 0.5) * SW;               // مركز الكابينة
+      const zL = SZ0 + i * SW;                       // طرف المفصلة
+      const hinge = new THREE.Group();
+      hinge.position.set(FRONT, 0, zL + 0.03);
+      group.add(hinge);
+
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.90, 0.84), doorMat);
+      panel.position.set(0, 0.95, 0.45); panel.receiveShadow = true; hinge.add(panel);
+      const inset = new THREE.Mesh(new THREE.BoxGeometry(0.010, 1.34, 0.62), doorInsetMat);
+      inset.position.set(0.021, 1.08, 0.45); hinge.add(inset);
+      // مفصلة معدنية + مقبض نحاس (الباب يبان مقفول)
+      for (const hy of [0.35, 1.55]){
+        const kn = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.09, 8), brassMat);
+        kn.position.set(0, hy, 0.02); hinge.add(kn);
+      }
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.10, 10), brassMat);
+      knob.rotation.z = Math.PI / 2; knob.position.set(0.055, 1.02, 0.80); hinge.add(knob);
+      const latch = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.05), brassMat);
+      latch.position.set(0.03, 1.02, 0.80); hinge.add(latch);
+
+      const coll = { x1: FRONT - 0.03, z1: zL, x2: FRONT + 0.03, z2: zL + 0.88 };
+      colliders.push(coll);
+
+      const door = { label: 'باب الكابينة ' + (i + 1), locked: false, opened: false,
+                     pos: { x: FRONT, y: 1.0, z: zL + 0.45 }, x: FRONT, z: zL + 0.45 };
+      swingDoors.push({ leaf: hinge, door, coll, ang: 0, open: -Math.PI / 2,
+                        cx1: -0.46, cx2: -0.36, cz1: zL, cz2: zL + 0.88, zc });
+
+      // مرحاض جوه الكابينة، ظهره على الحيطة الغربية
+      const wc = await loadScaled('toilet_tevy_lod2.glb', 0.78);
+      wc.rotation.y = Math.PI / 2;
+      let b = boxOf(wc);
+      wc.position.set(WALL_W - b.min.x, -b.min.y, zc - (b.max.z + b.min.z) / 2);
+      group.add(wc);
+      b = boxOf(wc);
+      colliders.push({ x1: b.min.x, z1: b.min.z, x2: b.max.x, z2: b.max.z });
+    }
+
+    /* ---- حوض غسيل و مراية على الحيطة المقابلة (الشرقية) ---- */
+    const sink = await loadScaled('washbasin_tevy_lod2.glb', 0.80);
+    sink.rotation.y = -Math.PI / 2;
+    let b = boxOf(sink);
+    sink.position.set(WALL_E - b.max.x, -b.min.y, -1.30 - (b.max.z + b.min.z) / 2);
+    group.add(sink);
+    b = boxOf(sink);
+    colliders.push({ x1: b.min.x, z1: b.min.z, x2: b.max.x, z2: b.max.z });
+
+    /* ---- باب الأوضة: باب أبيض بالكود (لوح + مقبض معدني + مفصلة) ---- */
+    const whiteMat = new THREE.MeshLambertMaterial({ color: 0xcfd4d3 });
+    const jambMat  = new THREE.MeshLambertMaterial({ color: 0xdadfde });
+    const steelMat = new THREE.MeshLambertMaterial({ color: 0xb9bec2 });
+    const ZW = -D / 2;                                  // منتصف الحيطة الشمالية
+    // حلوق الباب
+    for (const jx of [-0.45, 0.45]){
+      const j = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.12, T + 0.02), jambMat);
+      j.position.set(jx, 1.06, ZW); group.add(j);
+    }
+    const jh = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, T + 0.02), jambMat);
+    jh.position.set(0, 2.09, ZW); group.add(jh);
+
+    const doorHinge = new THREE.Group();
+    doorHinge.position.set(0.42, 0, ZW + 0.045);        // المفصلة على يمين الفتحة
+    group.add(doorHinge);
+    const leafPanel = new THREE.Mesh(new THREE.BoxGeometry(0.84, 2.04, 0.045), whiteMat);
+    leafPanel.position.set(-0.42, 1.02, 0); leafPanel.receiveShadow = true; doorHinge.add(leafPanel);
+    // لوح مخدد خفيف عشان الباب ما يبقاش بلوك مسطح
+    for (const iy of [0.55, 1.45]){
+      const groove = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.012, 0.008), new THREE.MeshLambertMaterial({ color: 0xd6dad9 }));
+      groove.position.set(-0.42, iy, 0.026); doorHinge.add(groove);
+    }
+    for (const hy of [0.25, 1.80]){
+      const hg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.10, 8), steelMat);
+      hg.position.set(0.0, hy, 0); doorHinge.add(hg);
+    }
+    const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 12), steelMat);
+    rose.rotation.x = Math.PI / 2; rose.position.set(-0.72, 1.02, 0.032); doorHinge.add(rose);
+    const lever = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.025, 0.025), steelMat);
+    lever.position.set(-0.66, 1.02, 0.058); doorHinge.add(lever);
+    const lever2 = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, 0.05), steelMat);
+    lever2.position.set(-0.72, 1.02, 0.05); doorHinge.add(lever2);
+
+    const roomDoor = { label: 'باب الحمام', locked: false, opened: false, pos: { x: 0, y: 1.0, z: ZW }, x: 0, z: ZW };
+    swingDoors.push({ leaf: doorHinge, door: roomDoor, coll: { x1: 0, x2: 0, z1: 0, z2: 0 }, ang: 0, open: Math.PI / 2,
+                      cx1: -0.44, cx2: 0.44, cz1: ZW - 0.03, cz2: ZW + 0.06 });
+
+    /* ---- طرقة قصيرة ورا الباب عشان ما يبانش فراغ أسود لما الباب يتفتح ---- */
+    wall(-0.90, -3.35, 0.15, 1.75, H, 0);
+    wall( 0.90, -3.35, 0.15, 1.75, H, 0);
+    wall( 0.00, -4.20, 1.95, 0.15, H, 0);
+    const cf = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.8), new THREE.MeshLambertMaterial({ map: floorTex.clone() }));
+    cf.material.map.needsUpdate = true; cf.material.map.wrapS = cf.material.map.wrapT = THREE.RepeatWrapping;
+    cf.material.map.repeat.set(1.8 / 0.4, 1.8 / 0.4); cf.material.map.colorSpace = THREE.SRGBColorSpace;
+    cf.rotation.x = -Math.PI / 2; cf.position.set(0, 0.001, -3.35); cf.receiveShadow = true; group.add(cf);
+    const cc = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.8), new THREE.MeshLambertMaterial({ color: 0xdfe3e5 }));
+    cc.rotation.x = Math.PI / 2; cc.position.set(0, H, -3.35); group.add(cc);
+    corrLight = new THREE.PointLight(0xb9cfe0, 0.55, 6, 2); corrLight.position.set(0, 2.35, -3.3); scene.add(corrLight);
+
+    const mir = await loadScaled('mirror_tevy_lod1.glb', 0.60);
+    const mirTex = (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d');
+      const grd = g.createLinearGradient(0, 0, 128, 128);
+      grd.addColorStop(0, '#c9d8e2'); grd.addColorStop(0.45, '#9fb3bf'); grd.addColorStop(0.55, '#e7eef2'); grd.addColorStop(1, '#8fa4b1');
+      g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    })();
+    mir.traverse(o => { if (o.isMesh){
+      if (/glass/i.test(o.name || '')) o.material = new THREE.MeshLambertMaterial({ map: mirTex, color: 0xffffff, emissive: 0x101820 });
+      else o.material = new THREE.MeshLambertMaterial({ color: 0xbf9c58 });
+    }});
+    mir.rotation.y = -Math.PI / 2;
+    b = boxOf(mir);
+    mir.position.set(WALL_E - 0.02 - b.max.x, 1.20 - (b.max.y + b.min.y) / 2, -1.30 - (b.max.z + b.min.z) / 2);
+    group.add(mir);
+
+
+  } catch(e){ console.warn('bath fixtures failed', e && e.message); }
+
+  // إضاءة باردة (نيون حمام)
+  const amb = new THREE.AmbientLight(0x93a6b4, 0.30); scene.add(amb);
+  const hemi = new THREE.HemisphereLight(0xb9c9d6, 0x2b2f33, 0.20); scene.add(hemi);
+  for (const lz of [-1.6, 0, 1.6]){
+    const pl = new THREE.PointLight(0xd6e6f2, 0.85, 9, 2);
+    pl.position.set(0, H - 0.22, lz);
+    scene.add(pl); lights.push(pl);
+    // لمبة نيون مسطحة على السقف (شكل بس، من غير مجسم خارجي)
+    const tube = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 0.14), new THREE.MeshLambertMaterial({ color: 0xe8f4ff, emissive: 0x9dc3dd, emissiveIntensity: 1 }));
+    tube.position.set(0, H - 0.05, lz); group.add(tube);
+  }
+  const fill = new THREE.PointLight(0xbcd2e2, 0.55, 8, 2); fill.position.set(0, 1.8, 1.9); scene.add(fill);
+
+  return {
+    def: { id: roomDef.id, room: 'bath', cleanScene: true, fog: { color: 0x0e1113, density: 0 }, spawn: { x: 0, z: D/2 - 1.2, yaw: 0, pitch: -0.02 } },
+    colliders, mixers: [], swayers: [], dancers: [], items: [], doors: [], exits: [], lights,
+    interactables: swingDoors.map(s => ({ kind: 'door', enabled: true, label: s.door.label, door: s.door,
+                                          pos: s.door.pos, radius: s.door.label === 'باب الحمام' ? 2.6 : 2.4 })),
+    bedTops: [], showroomItems: [], room: 'bath', roomDef, shadowLight: null, group, time: 0,
+    update(dt, player){
+      this.time += dt;
+      const px = player ? player.pos.x : 0, pz = player ? player.pos.z : 0;
+      for (const s of swingDoors){
+        // الباب بيتفتح لوحده لما اللاعب يقرب ١٫٥ م، و برضه بمفتاح E
+        if (!s.door.opened && Math.hypot(s.door.pos.x - px, s.door.pos.z - pz) < 1.5) s.door.opened = true;
+        const target = s.door.opened ? s.open : 0;
+        const step = dt * 5.2;
+        s.ang += Math.max(-step, Math.min(step, target - s.ang));
+        s.leaf.rotation.y = s.ang;
+        if (Math.abs(s.ang) < 0.35){
+          s.coll.x1 = s.cx1; s.coll.x2 = s.cx2; s.coll.z1 = s.cz1; s.coll.z2 = s.cz2;
+        } else { s.coll.x1 = 9999; s.coll.x2 = 9999; s.coll.z1 = 9999; s.coll.z2 = 9999; }
+      }
+    },
+    dispose(){
+      scene.remove(group); scene.remove(amb); scene.remove(hemi); scene.remove(fill);
+      if (corrLight) scene.remove(corrLight);
+      for (const l of lights) scene.remove(l);
+      scene.background = null;
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+    },
+  };
+}
+
 export async function buildShowroom({ scene, quality, room = 'furniture', renderer }){
   const roomDef = ROOMS[room] || ROOMS.furniture;
   if (room === 'exterior') return await buildExterior({ scene, quality, roomDef, renderer });
   if (room === 'ruined') return await buildRuined({ scene, quality, roomDef, renderer });
+  if (room === 'bath') return await buildBath({ scene, quality, roomDef, renderer });
   const group = new THREE.Group();
   scene.add(group);
 
@@ -652,6 +964,7 @@ export async function buildShowroom({ scene, quality, room = 'furniture', render
   for (const d of DOORS) allItems.push({ kind: 'model', file: d.file, ar: d.ar, credit: d.credit });
   for (const [n, ar] of KIT) allItems.push({ kind: 'kit', file: n + '.glb', ar, credit: 'kenney-furniture' });
   for (const p of PROC) allItems.push({ kind: 'proc', id: p.id, ar: p.ar, credit: 'procedural' });
+  for (const f of EXTRA) allItems.push({ kind: 'model', file: f.file, ar: f.ar, credit: f.credit });
   // الحذف خلص: بنشيل المشال نهائياً و نرقّم الباقي من ١ من غير فجوات
   const furnitureItems = allItems.filter((_, idx) => !REMOVED.has(idx + 1));
   // التلاتة التانية فاضية دلوقتي
@@ -686,6 +999,8 @@ export async function buildShowroom({ scene, quality, room = 'furniture', render
     'bathroomSink.glb':      ['y', 0.85],   // حوض — LILLÅNGEN 60×40 + ارتفاع قياسي
     'bookcaseClosed.glb':    ['y', 2.02],   // رف كتب — IKEA BILLY 80×28×202
     'kitchenFridgeSmall.glb':['y', 0.84],   // تلاجة صغيرة — HomCom H84 W47 D44
+    'wheelchair.glb':        ['y', 0.90],   // كرسي متحرك — mint.gg: ٠٫٨٢×١٫١×١٫٠٩ م؛ بنكبّره/نصغّره بالتساوي على ارتفاع ٠٫٩ م
+    'iv-stand.glb':          ['y', 1.75],   // ستاند محاليل — grab3d: ٠٫٦٣×٢٫٠١ م؛ اتظبط على ارتفاع ١٫٧٥ م فالقاعدة بقت ٠٫٥٥ م
   };
   const PED = 1.5, PED_H = 0.4;
   const pedGeo = new THREE.BoxGeometry(PED, PED_H, PED);

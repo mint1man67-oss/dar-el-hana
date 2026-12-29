@@ -261,5 +261,47 @@
   "url": "https://tevy.dev/models/armchair",
   "file": "armchair_tevy_lod1.glb",
   "tris": 1000
+ },
+ "wheelchair": {
+  "title": "Folding Wheelchair",
+  "author": "Mint.gg (CC0 library)",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://mint.gg/free-3d-models/folding-wheelchair",
+  "file": "wheelchair.glb",
+  "tris": 19400
+ },
+ "iv-stand": {
+  "title": "IV Stand",
+  "author": "Grab3D (CC0 library)",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://grab3d.com/models/props/iv-stand/",
+  "file": "iv-stand.glb",
+  "tris": 15776
+ },
+ "washbasin": {
+  "title": "Pedestal Washbasin",
+  "author": "tevy",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://tevy.dev/models/pedestal-washbasin",
+  "file": "washbasin_tevy_lod2.glb"
+ },
+ "mirror-round-brass": {
+  "title": "Round Brass Mirror",
+  "author": "tevy",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://tevy.dev/models/round-brass-mirror",
+  "file": "mirror_tevy_lod1.glb"
+ },
+ "toilet": {
+  "title": "Toilet",
+  "author": "tevy",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://tevy.dev/models/toilet",
+  "file": "toilet_tevy_lod2.glb"
  }
 }
