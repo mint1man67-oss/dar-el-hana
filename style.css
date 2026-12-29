@@ -112,7 +112,7 @@ button{font-family:inherit}
 
 /* paper */
 #paper{background:rgba(2,4,6,.86)}
-.paper-sheet{width:min(620px,94vw);max-height:88vh;overflow:auto;background:#e8e1d0;color:#1a1712;
+.paper-sheet{position:relative;width:min(620px,94vw);max-height:88vh;overflow:auto;background:#e8e1d0;color:#1a1712;
   padding:26px 28px;border-radius:3px;box-shadow:0 30px 90px #000;
   background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.02) 0 1px,transparent 1px 28px)}
 .paper-head{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.08em;color:#6b6152;
@@ -159,3 +159,7 @@ button{font-family:inherit}
 #end-text{font-size:15px;line-height:2.1;color:#cfc6b6;margin-bottom:22px;white-space:pre-wrap}
 #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9;transition:opacity .8s}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
+
+.paper-x{position:absolute;top:8px;left:8px;width:34px;height:34px;border-radius:50%;background:#2b2620;
+  color:#e8e1d0;border:1px solid #6b6152;font-size:15px;cursor:pointer;line-height:1}
+.paper-x:active{background:#4a4238}

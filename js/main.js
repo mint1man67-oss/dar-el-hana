@@ -185,6 +185,11 @@ class Game {
     $('btn-pause').onclick = () => this.pause();
     $('btn-journal').onclick = () => this.openJournal();
     $('j-close').onclick = () => { $('journal').classList.add('hidden'); if (this.state === 'journal') this.resume(); };
+    const pc = $('paper-close');
+    if (pc) pc.onclick = (e) => { e.stopPropagation(); this.closePaper(); };
+    $('paper').addEventListener('pointerdown', (e) => {
+      if (this.state === 'paper' && e.target.id === 'paper') this.closePaper();
+    });
 
     // لمس
     if (this.touch){
@@ -396,11 +401,16 @@ class Game {
   updateKeysUI(){
     const el = $('keys');
     el.innerHTML = '';
+    const cnt = document.createElement('div');
+    cnt.className = 'k';
+    cnt.innerHTML = `<b>⚿</b> مفاتيح: ${this.keys.length}`;
+    el.appendChild(cnt);
     const labels = { k1:'العنبر ٧', k2:'أوضة ٢', k3:'العلاج', k4:'المخزن', k5:'الأرشيف', k6:'الاستقبال', k7:'السلم', k8:'أوضة ٢', k9:'المخزن' };
+    this.keyLabels = this.keyLabels || {};
     for (const k of this.keys){
       const d = document.createElement('div');
       d.className = 'k';
-      d.innerHTML = `<b>⚿</b> ${labels[k] || ''}`;
+      d.innerHTML = `<b>⚿</b> ${this.keyLabels[k] || labels[k] || ''}`;
       el.appendChild(d);
     }
   }
@@ -575,6 +585,8 @@ class Game {
   takeKey(it){
     if (this.keys.includes(it.id)) return;
     this.keys.push(it.id);
+    this.keyLabels = this.keyLabels || {};
+    this.keyLabels[it.id] = it.label || 'مفتاح';
     this.audio.play('key_pickup', { vol: 0.9 });
     this.updateKeysUI();
     it.enabled = false;

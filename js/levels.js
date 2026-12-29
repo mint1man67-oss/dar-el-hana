@@ -572,7 +572,12 @@ const TEST_ROOM = {
   fog: { color: 0x0a1016, density: 0.010 },
   ambient: { color: 0xc6d4de, intensity: 0.5 },
   lights: [{ x: 8, z: 8, y: 2.85, i: 1.7, c: 0xf2f6ff }],
-  doors: [], props: [], items: [], hides: [], monsters: [], signs: [], posters: [], medical: [],
+  doors: [], hides: [], monsters: [], signs: [], posters: [], medical: [],
+  props: [{ n:'desk', x:8, z:9.0, rot:0 }],
+  items: [
+    { t:'note', id:'n1', x:7.6, z:8.85, y:0.80, rot:0 },
+    { t:'key',  id:'k1', x:8.35, z:8.9, y:0.80, label:'مفتاح' },
+  ],
 };
 
 export const LEVEL_BY_ID = (id) => CLEAN_SCENE ? TEST_ROOM : (LEVELS.find(l => l.id === id) || LEVELS[0]);
