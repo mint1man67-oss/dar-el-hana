@@ -139,7 +139,7 @@ export const ROOMS = {
   consult:   { id: 'showroom-consult', title: 'أوضة استشارة',       sub: 'أوضة استشارة نفسية صغيرة — كرسيين و ترابيزة و مراية سحرية' },
   ward7:     { id: 'showroom-ward7', title: 'عنبر ٧',               sub: 'أوضة مستشفى مهجورة — حشوات واقية و تراب و إضاءة ضعيفة' },
   bathmodern:{ id: 'showroom-bathmodern', title: 'حمام المدير',        sub: 'حمام صغير نضيف ٢٫٥ × ٢٫٠ م — بلاط أبيض و كروم، تواليت و حوض و مراية' },
-  lobby:     { id: 'showroom-lobby', title: 'لوبي الاستقبال',      sub: 'لوبي ١٢ × ٩ م — أبواب زجاج أوتوماتيك، استقبال، ٨ كراسي انتظار، كوريدور' },
+  lobby:     { id: 'showroom-lobby', title: 'لوبي الاستقبال',      sub: 'لوبي ١٢ × ٩ م — أبواب زجاج أوتوماتيك، استقبال، ٨ كراسي انتظار، ممر انتقال مؤقت' },
   stafflounge: { id: 'showroom-stafflounge', title: 'صالة الموظفين', sub: 'صالة موظفين ٦ × ٥ م — صوفا L، مطبخ صغير، تربيزة سفرة، شباك بستاير' },
 };
 
@@ -2317,7 +2317,7 @@ async function buildLobby({ scene, quality, roomDef }){
   const OPEN_W = 2.4, OPEN_H = 2.4;                  // باب المدخل
   const COR_W = 2.2, COR_H = 2.4, COR_X = 3.7;       // فتحة الكوريدور
 
-  /* شمال: فتحة الكوريدور على يمين الاستقبال */
+  /* شمال: فتحة الممر المؤقت على يمين الاستقبال (تجريبي) */
   {
     const lw = (COR_X - COR_W/2) + X;
     box(lw, H, T, wallMat, (-X + (COR_X - COR_W/2))/2, H/2, -Z - T/2, false);
@@ -2680,7 +2680,7 @@ async function buildLobby({ scene, quality, roomDef }){
   /* كاميرا أمن في ركن السقف */
   box(0.14, 0.12, 0.20, whiteMat, X - 0.35, H - 0.22, Z - 0.35);
   cyl(0.045, 0.045, 0.05, 12, darkMat, X - 0.35, H - 0.24, Z - 0.47, 'z');
-  /* لوحة مخرج فوق فتحة الكوريدور */
+  /* لوحة مخرج فوق فتحة الممر المؤقت */
   const exitMat = plateMat(512, 160, (g, cw, ch) => {
     g.fillStyle = '#0f7a44'; g.fillRect(0, 0, cw, ch);
     fitText(g, 'EXIT  •  مخرج', 62, ch/2, '#ffffff', cw - 60, cw/2);
@@ -2703,7 +2703,7 @@ async function buildLobby({ scene, quality, roomDef }){
   const dirSign = new THREE.Mesh(new THREE.PlaneGeometry(1.30, 0.82), dirMat);
   dirSign.position.set(X - 0.06, 1.75, 3.30); dirSign.rotation.y = -Math.PI/2; group.add(dirSign);
 
-  /* ---- الكوريدور ورا الاستقبال ---- */
+  /* ---- ممر انتقال مؤقت ورا الاستقبال (مش المدخل الرئيسي — المستشفى الكبير ليه مدخله الخاص) ---- */
   const COR_L = 7.0;
   const corFloor = new THREE.Mesh(new THREE.PlaneGeometry(COR_W, COR_L), floorMat.clone());
   corFloor.material.map = floorTex.clone(); corFloor.material.map.needsUpdate = true;
@@ -3081,12 +3081,16 @@ async function buildStaffLounge({ scene, quality, roomDef }){
   {
     /* مكتبة على الحيطة الشرقية (جنوب) */
     const bz = 1.90;
-    box(0.34, 1.70, 1.00, woodMat, X - 0.19, 0.85, bz, true);
+    box(0.04, 1.70, 1.00, woodMat, X - 0.02, 0.85, bz, false);          // ضهر المكتبة
+    for (const sz of [-1, 1]) box(0.34, 1.70, 0.04, woodMat, X - 0.19, 0.85, bz + sz*0.48, false);
+    box(0.34, 0.04, 1.00, woodMat, X - 0.19, 1.68, bz, false);
+    box(0.34, 0.04, 1.00, woodMat, X - 0.19, 0.03, bz, false);
+    colliders.push({ x1: X - 0.36, z1: bz - 0.50, x2: X, z2: bz + 0.50 });
     for (let i = 0; i < 4; i++) box(0.30, 0.03, 0.94, woodDark, X - 0.19, 0.28 + i*0.42, bz, false);
     for (let i = 0; i < 12; i++){
       const bw = 0.03 + rnd()*0.02, bh = 0.20 + rnd()*0.07;
-      box(0.22, bh, bw, new THREE.MeshStandardMaterial({ color: [0x9a4f43, 0x3f5f7a, 0x6b7f52, 0xb08a4a][i % 4], roughness: 0.85 }),
-          X - 0.20, 0.30 + (i % 3) * 0.42 + bh/2, bz - 0.42 + Math.floor(i/3) * 0.28, false);
+      box(0.24, bh, bw, new THREE.MeshStandardMaterial({ color: [0x9a4f43, 0x3f5f7a, 0x6b7f52, 0xb08a4a][i % 4], roughness: 0.85 }),
+          X - 0.22, 0.30 + (i % 3) * 0.42 + bh/2, bz - 0.42 + Math.floor(i/3) * 0.28, false);
     }
     /* لوحة إعلانات على الحيطة الجنوبية (يمين الباب) */
     const nbMat = plateMat(640, 460, (g, cw, ch) => {
