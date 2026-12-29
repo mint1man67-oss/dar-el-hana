@@ -9,7 +9,8 @@ export const KIT = [
   'bookcaseClosed','cardboardBoxClosed','cardboardBoxOpen','trashcan','plantSmall1','pottedPlant',
   'computerScreen','computerKeyboard','kitchenCabinet','kitchenFridgeSmall','rugRectangle','toilet',
   'televisionModern','sideTable','tableRound','coffee-table','stoolBar','pillow','coatRackStanding','ceilingFan',
-  'paneling','radio','bear','books','tableCross','loungeSofa','speaker','wallWindow','wallWindowSlide'
+  'paneling','radio','bear','books','tableCross','loungeSofa','speaker','wallWindow','wallWindowSlide',
+  'dining-table','dining-chair'
 ];
 
 // حجم تقريبي (متر) — بنستخدمه للتثبيت و التصادم
@@ -60,6 +61,8 @@ export const PROP_INFO = {
   bear:{ w:0.3, d:0.3, h:0.4, col:false },
   books:{ w:0.3, d:0.25, h:0.2, col:false },
   tableCross:{ w:1.4, d:1.0, h:0.75, col:true },
+  'dining-table':{ w:1.21, d:0.68, h:0.75, col:true },
+  'dining-chair':{ w:0.47, d:0.48, h:0.91, col:false },
   loungeSofa:{ w:2.0, d:0.9, h:0.8, col:true },
   speaker:{ w:0.4, d:0.3, h:0.6, col:true },
   wallWindow:{ w:2.2, d:0.2, h:2.9, col:false },

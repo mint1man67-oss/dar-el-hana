@@ -1020,6 +1020,11 @@ class Game {
 
       this.updateBreath(dt);
       if (this.world.mixers) for (const mx of this.world.mixers) mx.update(dt);
+      if (this.world.swayers) for (const sw of this.world.swayers){
+        sw.t += dt;
+        sw.w.rotation.y = sw.base + Math.sin(sw.t * 0.75) * 0.55;
+        sw.w.rotation.z = Math.sin(sw.t * 1.15) * 0.07;
+      }
       this.updateStory(dt);
       this.updatePrompt();
       this.updateExit();

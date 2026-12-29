@@ -1044,7 +1044,8 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
             if (best && bd < 2.5) top = best.top;
           }
           const wb = measureWorld(wrap);
-          wrap.position.y = top + 0.02 - wb.min.y + (C.yFix || 0);
+          wrap.position.y += (top + 0.02) - wb.min.y + (C.yFix || 0);
+          wrap.updateMatrixWorld(true);
           // توسيط الجسم على السرير (الأصل عند الرجلين، فبيزحف لبرة)
           const wb2 = measureWorld(wrap);
           wrap.position.x += C.x - (wb2.min.x + wb2.max.x) / 2;
@@ -1055,13 +1056,32 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
           const clip = THREE.AnimationClip.findByName(gltf.animations, C.anim) || gltf.animations[0];
           const mixer = new THREE.AnimationMixer(model);
           const act = mixer.clipAction(clip);
+          if (C.animSpeed) act.timeScale = C.animSpeed;
           act.play();
           if (C.pose !== undefined){ act.time = C.pose; }
           mixer.update(0);
           if (!C.still){ world.mixers = world.mixers || []; world.mixers.push(mixer); }
         }
+        world.chars = world.chars || [];
+        world.chars.push({ file: C.file, lying: !!C.lying, wrap });
+        if (C.sway){
+          world.swayers = world.swayers || [];
+          world.swayers.push({ w: wrap, base: C.rot || 0, t: Math.random() * 6.28 });
+        }
         if (!C.noCol) colliders.push({ x1: C.x - 0.26, z1: C.z - 0.26, x2: C.x + 0.26, z2: C.z + 0.26 });
       } catch (e) { console.warn('character failed', C.file, e && e.message); }
+    }
+  }
+
+  /* ---------- ملاءات فوق النايمين ---------- */
+  if (def.sheets){
+    const sheetMat = new THREE.MeshLambertMaterial({ color: 0xdfe4e2 });
+    for (const S of def.sheets){
+      const g2 = new THREE.Mesh(new THREE.BoxGeometry(S.w, S.h, S.d), sheetMat);
+      g2.position.set(S.x, S.y, S.z);
+      g2.rotation.y = S.rot || 0;
+      g2.castShadow = true; g2.receiveShadow = true;
+      group.add(g2);
     }
   }
 

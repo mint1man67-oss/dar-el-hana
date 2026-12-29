@@ -142,5 +142,61 @@
   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
   "url": "https://poly.pizza/m/y4ZU5S7RuD",
   "file": "coffee-table.glb"
+ },
+ "ch_r_doctor": {
+  "title": "Male Doctor Character",
+  "author": "Mint.gg (CC0 library)",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://mint.gg/free-3d-models/male-doctor-character",
+  "file": "ch_r_doctor.glb"
+ },
+ "ch_r_oldwoman": {
+  "title": "Realistic Old Woman",
+  "author": "Mint.gg (CC0 library)",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://mint.gg/free-3d-models/realistic-old-woman",
+  "file": "ch_r_oldwoman.glb"
+ },
+ "ch_r_patient": {
+  "title": "Hospital Patient in Gown",
+  "author": "Mint.gg (CC0 library)",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://mint.gg/free-3d-models/hospital-patient-in-gown",
+  "file": "ch_r_patient.glb"
+ },
+ "ch_r_patient2": {
+  "title": "Man in Pajamas",
+  "author": "Mint.gg (CC0 library)",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://mint.gg/free-3d-models/man-in-pajamas",
+  "file": "ch_r_patient2.glb"
+ },
+ "ch_r_dancer": {
+  "title": "Hip Hop Dancer Character",
+  "author": "Mint.gg (CC0 library)",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://mint.gg/free-3d-models/hip-hop-dancer-character",
+  "file": "ch_r_dancer.glb"
+ },
+ "dining-table": {
+  "title": "Dining Table",
+  "author": "Grab3D (CC0 library)",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://grab3d.com/models/furniture/dining-table/",
+  "file": "dining-table.glb"
+ },
+ "dining-chair": {
+  "title": "Dining Chair",
+  "author": "Grab3D (CC0 library)",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://grab3d.com/models/furniture/dining-chair/",
+  "file": "dining-chair.glb"
  }
 }
