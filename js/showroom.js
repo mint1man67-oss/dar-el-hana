@@ -3181,6 +3181,20 @@ async function buildRooftop({ scene, quality, roomDef }){
     m.receiveShadow = true; group.add(m);
     return m;
   };
+  const foliage = (cx, cy, cz, rad, n, sc) => {
+    const geos = [new THREE.IcosahedronGeometry(0.30, 0), new THREE.IcosahedronGeometry(0.22, 0), new THREE.IcosahedronGeometry(0.15, 0)];
+    const mats = [new THREE.MeshStandardMaterial({ color: 0x3f6b46, roughness: 0.95, flatShading: true }),
+                  new THREE.MeshStandardMaterial({ color: 0x527f56, roughness: 0.95, flatShading: true }),
+                  new THREE.MeshStandardMaterial({ color: 0x2f5438, roughness: 0.95, flatShading: true })];
+    for (let i = 0; i < n; i++){
+      const a = rnd() * Math.PI * 2, r = rnd() * rad;
+      const m = new THREE.Mesh(geos[i % 3], mats[i % 3]);
+      const sc2 = sc * (0.75 + rnd() * 0.6);
+      m.position.set(cx + Math.cos(a) * r, cy + (rnd() - 0.3) * rad * 0.9, cz + Math.sin(a) * r);
+      m.scale.set(sc2, sc2 * 0.8, sc2); m.rotation.set(rnd(), rnd() * 3, rnd());
+      group.add(m);
+    }
+  };
   const shadowPatch = (w, d, x, z, op) => {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d),
       new THREE.MeshBasicMaterial({ color: 0x2b3033, transparent: true, opacity: op || 0.13, depthWrite: false }));
@@ -3264,12 +3278,29 @@ async function buildRooftop({ scene, quality, roomDef }){
     ground.rotation.x = -Math.PI / 2; ground.position.y = -26; group.add(ground);
     /* مباني المدينة البعيدة */
     const cityCols = [0xb8c2c8, 0xa9b4bb, 0xc6cfd4, 0x9fa9b0];
+    /* شبابيك المباني البعيدة — تكستشر واحد مشترك */
+    const cityTex = (() => {
+      const S = 64, c = document.createElement('canvas'); c.width = c.height = S;
+      const g = c.getContext('2d');
+      g.fillStyle = '#d9e0e4'; g.fillRect(0, 0, S, S);
+      for (let y = 4; y < S; y += 8) for (let x = 4; x < S; x += 8){
+        const v = 176 + Math.round(rnd() * 40);
+        g.fillStyle = 'rgb(' + (v - 10) + ',' + (v - 4) + ',' + v + ')';
+        g.fillRect(x, y, 5, 4);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+    const cityMats = cityCols.map((col, i) => {
+      const t = cityTex.clone(); t.needsUpdate = true; t.repeat.set(2 + i, 3 + i);
+      return new THREE.MeshStandardMaterial({ color: col, map: t, roughness: 0.95, emissive: 0x2a3136, emissiveIntensity: 0.35 });
+    });
     for (let i = 0; i < 34; i++){
       const a = (i / 34) * Math.PI * 2 + 0.12;
       const rad = 78 + rnd() * 95;
       const bw = 10 + rnd() * 18, bd = 10 + rnd() * 18, bh = 32 + rnd() * 58;
-      box(bw, bh, bd, new THREE.MeshStandardMaterial({ color: cityCols[i % 4], roughness: 0.95 }),
-          Math.cos(a) * rad, -26 + bh / 2, Math.sin(a) * rad, false);
+      box(bw, bh, bd, cityMats[i % 4], Math.cos(a) * rad, -26 + bh / 2, Math.sin(a) * rad, false);
     }
     /* قبة سما */
     const skyTex = (() => {
@@ -3277,7 +3308,7 @@ async function buildRooftop({ scene, quality, roomDef }){
       const g = c.getContext('2d');
       const grd = g.createLinearGradient(0, 0, 0, 256);
       grd.addColorStop(0.00, '#4a80bb'); grd.addColorStop(0.42, '#7fabd4');
-      grd.addColorStop(0.70, '#c9dbe8'); grd.addColorStop(1.00, '#e9eef0');
+      grd.addColorStop(0.70, '#a9c3d8'); grd.addColorStop(1.00, '#cdd9e0');
       g.fillStyle = grd; g.fillRect(0, 0, 16, 256);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     })();
@@ -3322,7 +3353,7 @@ async function buildRooftop({ scene, quality, roomDef }){
 
   /* ---------- بيت السلم + باب الوصول + مخرج الطوارئ ---------- */
   {
-    const sx = -6.6, sz = Z - 1.9, bw = 4.4, bd = 3.0, bh = 2.9;
+    const sx = -1.6, sz = Z - 1.8, bw = 4.0, bd = 2.8, bh = 2.9;
     box(bw, bh, bd, concMat, sx, bh / 2, sz, true);
     box(bw + 0.24, 0.18, bd + 0.24, concDark, sx, bh + 0.09, sz, false);
     /* باب معدني على الوش الشمالي */
@@ -3382,8 +3413,9 @@ async function buildRooftop({ scene, quality, roomDef }){
     const zc = -Z + 3.4;      // مركز المنطقة على المحور z
     /* لوحة تعريف المنطقة */
     const post = (x, z) => { box(0.08, 2.0, 0.08, metalMid, x, 1.0, z, false); };
-    post(-3.6, zc + 3.2); post(-1.0, zc + 3.2);
-    signBoard(plate('التكييف و التهوية', 'HVAC & VENTILATION', 2.4, 0.62), 2.3, 0.6, -2.3, 2.05, zc + 3.2);
+    post(-6.9, zc + 3.0); post(-5.1, zc + 3.0);
+    box(1.90, 0.05, 0.05, metalMid, -6.0, 1.72, zc + 3.0, false);
+    signBoard(plate('التكييف و التهوية', 'HVAC & VENTILATION', 1.7, 0.5), 1.70, 0.50, -6.0, 1.62, zc + 3.0);
     /* ٢ وحدة مناولة هواء كبيرة على قواعد */
     for (const ax of [-11.2, -7.4]){
       box(3.2, 1.7, 1.9, whiteMet, ax, 0.62 + 0.85, zc, true);
@@ -3415,9 +3447,19 @@ async function buildRooftop({ scene, quality, roomDef }){
       cyl(0.50, 0.50, 0.10, 16, metalDark, fx, 1.24, zc + 4.3);
     }
     /* دكت رأسي طالع */
-    box(0.9, 3.0, 0.9, metal, -4.6, 1.5, -Z + 2.0, true);
-    box(1.1, 0.12, 1.1, metalDark, -4.6, 3.06, -Z + 2.0, false);
-    box(0.9, 0.9, 2.6, metal, -4.6, 2.2, -Z + 3.6, false);
+    {
+      const dx = -4.6, dz = -Z + 2.0;
+      box(0.72, 2.6, 0.72, metal, dx, 1.30, dz, true);                    // الدكت الرأسي
+      for (const fy of [0.55, 1.30, 2.05]) box(0.80, 0.06, 0.80, metalDark, dx, fy, dz, false);   // وصلات
+      box(0.62, 0.18, 0.62, metalMid, dx, 2.68, dz, false);              // قاعدة المروحة
+      cyl(0.30, 0.30, 0.26, 14, metalDark, dx, 2.90, dz);                // مروحة السحب
+      box(0.94, 0.08, 0.94, metalDark, dx, 3.08, dz, false);             // طربوش
+      box(0.72, 0.72, 1.5, metal, dx, 2.30, dz + 1.05, false);           // كوع أفقي
+      box(0.80, 0.06, 0.06, metalDark, dx, 2.30, dz + 1.78, false);
+      box(0.72, 1.4, 0.72, metal, dx, 1.60, dz + 1.85, false);           // نزول للأسفل
+      box(0.80, 0.06, 0.80, metalDark, dx, 0.94, dz + 1.85, false);
+      box(0.9, 0.9, 0.9, concDark, dx, 0.45, dz + 1.85, false);          // قاعدة الدكت
+    }
   }
 
   /* ---------- خزانات المياه ---------- */
@@ -3534,11 +3576,21 @@ async function buildRooftop({ scene, quality, roomDef }){
     /* فاصل زرع بين المعدات و التراس */
     box(8.2, 0.85, 0.6, concMat, -7.9, 0.42, 3.4, true);
     box(7.9, 0.10, 0.5, soilMat, -7.9, 0.88, 3.4, false);
-    for (let i = 0; i < 14; i++){
-      const px = -11.7 + i * 0.56;
-      cyl(0.05, 0.04, 0.30 + rnd() * 0.18, 6, greenDark, px, 1.02, 3.4 + (rnd() - 0.5) * 0.3);
-      const lf = box(0.20, 0.14, 0.18, greenMat, px, 1.20 + rnd() * 0.1, 3.4 + (rnd() - 0.5) * 0.3, false);
-      lf.rotation.y = rnd() * 3;
+    for (let i = 0; i < 16; i++){
+      const px = -11.7 + i * 0.50;
+      cyl(0.035, 0.03, 0.28, 5, greenDark, px, 1.05, 3.4 + (rnd() - 0.5) * 0.22);
+      foliage(px, 1.36, 3.4, 0.15, 3, 0.80);
+    }
+    /* أرضية خشب للتراس */
+    const deckMat = new THREE.MeshStandardMaterial({ color: 0xab8a61, roughness: 0.88 });
+    const deck = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 5.4), deckMat);
+    deck.rotation.x = -Math.PI / 2; deck.position.set(-8.4, 0.008, 6.5); group.add(deck);
+    for (let i = 0; i < 12; i++) box(7.6, 0.006, 0.02, new THREE.MeshStandardMaterial({ color: 0x8b6f4d, roughness: 0.9 }), -8.4, 0.016, 4.0 + i * 0.46, false);
+    /* دكتين خشب على البارابيت الغربي */
+    for (const dz2 of [5.2, 7.4]){
+      box(1.7, 0.10, 0.52, woodMat, -X + 1.35, 0.46, dz2, true);
+      box(0.10, 0.46, 0.52, metalDark, -X + 0.55, 0.23, dz2, false);
+      box(0.10, 0.46, 0.52, metalDark, -X + 2.15, 0.23, dz2, false);
     }
     /* مظلة قماش على ٤ قوائم */
     for (const px of [-1, 1]) for (const pz of [-1, 1]) box(0.08, 2.35, 0.08, metalMid, tx + px * 2.1, 1.17, tz + pz * 1.7, true);
@@ -3570,12 +3622,11 @@ async function buildRooftop({ scene, quality, roomDef }){
     for (const [px, pz] of [[-12.0, 8.6], [-4.4, 8.6], [-12.0, 4.6]]){
       box(1.2, 0.62, 1.2, concDark, px, 0.31, pz, true);
       box(1.06, 0.08, 1.06, soilMat, px, 0.64, pz, false);
-      for (let i = 0; i < 7; i++){
-        const a = rnd() * Math.PI * 2, r = rnd() * 0.34;
-        cyl(0.035, 0.03, 0.55 + rnd() * 0.35, 5, greenDark, px + Math.cos(a) * r, 0.95, pz + Math.sin(a) * r);
-        const lf = box(0.30, 0.16, 0.24, greenMat, px + Math.cos(a) * r, 1.20 + rnd() * 0.25, pz + Math.sin(a) * r, false);
-        lf.rotation.y = rnd() * 3;
+      for (let i = 0; i < 4; i++){
+        const a = rnd() * Math.PI * 2, r = rnd() * 0.30;
+        cyl(0.035, 0.03, 0.46, 5, greenDark, px + Math.cos(a) * r, 0.92, pz + Math.sin(a) * r);
       }
+      foliage(px, 1.26, pz, 0.34, 10, 1.10);
     }
     /* إضاءة حائط دافية */
     for (const px of [-11.4, -5.2]){
@@ -3584,7 +3635,7 @@ async function buildRooftop({ scene, quality, roomDef }){
       const wl = new THREE.PointLight(0xffc98a, 0.55, 7, 1.6);
       wl.position.set(px, 1.9, Z - 0.7); scene.add(wl); lights.push(wl);
     }
-    signBoard(plate('تراس الموظفين', 'STAFF TERRACE — STAFF ONLY', 2.6, 0.62), 2.4, 0.58, -8.4, 1.9, Z - 0.36);
+    signBoard(plate('تراس الموظفين', 'STAFF TERRACE — STAFF ONLY', 2.2, 0.54), 2.00, 0.48, -8.4, 0.72, Z - 0.29, Math.PI);
   }
 
   /* ---------- لوحة منع الاقتراب من الحرف ---------- */
@@ -3595,8 +3646,8 @@ async function buildRooftop({ scene, quality, roomDef }){
       fitText(g, 'ممنوع الاقتراب من الحرف', 40, 70, '#1d2a31', cw - 30, cw / 2);
       fitText(g, 'KEEP BACK FROM EDGE', 28, 128, '#3c474d', cw - 30, cw / 2);
     });
-    signBoard(warn, 1.5, 0.72, -1.4, 1.55, -Z + 0.42);
-    signBoard(plate('منطقة المعدات', 'PLANT AREA — MAINTENANCE ONLY', 2.6, 0.62), 2.4, 0.58, 0.4, 1.95, -Z + 1.6);
+    signBoard(warn, 1.15, 0.55, -1.4, 0.72, -Z + 0.29);
+    signBoard(plate('منطقة المعدات', 'PLANT AREA — MAINTENANCE ONLY', 2.2, 0.54), 1.90, 0.46, 4.6, 0.72, -Z + 0.29);
   }
 
   /* ---------- إضاءة ---------- */
