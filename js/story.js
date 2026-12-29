@@ -1,5 +1,5 @@
 // story.js — نص الحكاية: أوراق، ملفات مرضى، تسجيلات، أهداف المراحل
-export const VERSION = 'v1.42.0';
+export const VERSION = 'v1.43.0';
 
 export const PAPER = {
   n1: { kind:'ورقة', date:'', title:'ورقة', body:'' },
@@ -159,6 +159,11 @@ export const LEVELS_STORY = {
     title: 'أوضة شخصيات ٢',
     num: 'معاينة',
     sub: 'فاضية — مستنية المجسمات.',
+  },
+  'showroom-exterior': {
+    title: 'الخارجي',
+    num: 'معاينة',
+    sub: 'المستشفى من بره — جنينة و شجر.',
   },
   showroom: {
     title: 'أوضة العرض',

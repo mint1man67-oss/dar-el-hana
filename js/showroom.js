@@ -126,10 +126,76 @@ export const ROOMS = {
   chars:     { id: 'showroom-chars', title: 'أوضة شخصيات',          sub: 'فاضية — مستنية المجسمات' },
   ruined:    { id: 'showroom-ruined',title: 'أوضة مستشفى متدمرة',   sub: 'فاضية — مستنية المجسمات' },
   chars2:    { id: 'showroom-chars2',title: 'أوضة شخصيات ٢',        sub: 'فاضية — مستنية المجسمات' },
+  exterior:  { id: 'showroom-exterior', title: 'الخارجي',              sub: 'المستشفى من بره — جنينة و شجر' },
 };
+
+/* ---------- المشهد الخارجي: مستشفى + جنينة + شجر ---------- */
+async function buildExterior({ scene, quality, roomDef }){
+  const group = new THREE.Group(); scene.add(group);
+  scene.background = new THREE.Color(0x9fc2e0);
+  scene.fog = new THREE.Fog(0x9fc2e0, 55, 130);
+
+  const colliders = [], mixers = [], lights = [], swayers = [];
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshLambertMaterial({ color: 0x5d7f45 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; group.add(ground);
+
+  const amb = new THREE.AmbientLight(0xffffff, 0.85); scene.add(amb);
+  const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x4a5c3a, 0.75); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff2d8, 1.0); sun.position.set(20, 30, 14);
+  sun.castShadow = false; scene.add(sun);
+
+  const loader = new GLTFLoader();
+  const total = 2; let done = 0;
+  const report = () => { if (typeof window.__loadProgress === 'function') window.__loadProgress(done, total, Math.min(0.99, done / total), ''); };
+
+  try {
+    const g = await loader.loadAsync('assets/models/hospital_ext.glb');
+    const m = g.scene;
+    m.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = true; } });
+    const box = new THREE.Box3().setFromObject(m); const sz = new THREE.Vector3(); box.getSize(sz);
+    const sc = 34 / Math.max(0.001, Math.max(sz.x, sz.z));
+    const wrap = new THREE.Group(); wrap.add(m); wrap.scale.setScalar(sc);
+    const b2 = new THREE.Box3().setFromObject(wrap); const c2 = new THREE.Vector3(); b2.getCenter(c2);
+    wrap.position.set(-c2.x, -b2.min.y, -c2.z - 26);
+    group.add(wrap);
+    const b3 = new THREE.Box3().setFromObject(wrap);
+    colliders.push({ x1: b3.min.x, z1: b3.min.z, x2: b3.max.x, z2: b3.max.z });
+  } catch(e){ console.warn('hospital failed', e && e.message); }
+  done++; report();
+
+  try {
+    const g = await loader.loadAsync('assets/models/tree_quat.glb');
+    const src = g.scene;
+    const spots = [[-26,-4],[24,-6],[-30,-18],[30,-16],[-18,4],[18,2],[-34,6],[34,4],[-12,6],[12,5]];
+    for (const [x, z] of spots){
+      const t = src.clone(true);
+      t.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = true; } });
+      const bb = new THREE.Box3().setFromObject(t); const ss = new THREE.Vector3(); bb.getSize(ss);
+      t.scale.setScalar((6 + Math.random() * 3) / Math.max(0.001, ss.y));
+      const b2 = new THREE.Box3().setFromObject(t);
+      t.position.set(x - (b2.min.x + b2.max.x) / 2, -b2.min.y, z - (b2.min.z + b2.max.z) / 2);
+      t.rotation.y = Math.random() * Math.PI * 2;
+      group.add(t);
+    }
+  } catch(e){ console.warn('trees failed', e && e.message); }
+  done++; report();
+
+  return {
+    def: { id: roomDef.id, room: 'exterior', cleanScene: true, fog: { color: 0x9fc2e0, density: 0 }, spawn: { x: 0, z: 22, yaw: 0 } },
+    colliders, mixers, swayers, dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
+    bedTops: [], showroomItems: [], room: 'exterior', roomDef, shadowLight: sun, group, time: 0,
+    update(dt){ this.time += dt; },
+    dispose(){
+      scene.remove(group); scene.remove(amb); scene.remove(hemi); scene.remove(sun);
+      scene.fog = null; scene.background = null;
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+    },
+  };
+}
 
 export async function buildShowroom({ scene, quality, room = 'furniture' }){
   const roomDef = ROOMS[room] || ROOMS.furniture;
+  if (room === 'exterior') return await buildExterior({ scene, quality, roomDef });
   const group = new THREE.Group();
   scene.add(group);
 
