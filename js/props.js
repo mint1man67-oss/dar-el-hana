@@ -8,7 +8,7 @@ export const KIT = [
   'lampWall','lampRoundFloor','bathroomSink','bathroomMirror','bathroomCabinet','bookcaseOpen',
   'bookcaseClosed','cardboardBoxClosed','cardboardBoxOpen','trashcan','plantSmall1','pottedPlant',
   'computerScreen','computerKeyboard','kitchenCabinet','kitchenFridgeSmall','rugRectangle','toilet',
-  'televisionModern','sideTable','tableRound','stoolBar','pillow','coatRackStanding','ceilingFan',
+  'televisionModern','sideTable','tableRound','coffee-table','stoolBar','pillow','coatRackStanding','ceilingFan',
   'paneling','radio','bear','books','tableCross','loungeSofa','speaker','wallWindow','wallWindowSlide'
 ];
 
@@ -50,6 +50,7 @@ export const PROP_INFO = {
   televisionModern:{ w:1.1, d:0.2, h:0.7, col:false },
   sideTable:{ w:0.5, d:0.4, h:0.5, col:true },
   tableRound:{ w:0.9, d:0.9, h:0.75, col:true },
+  'coffee-table':{ w:1.0, d:0.6, h:0.42, col:true },
   stoolBar:{ w:0.4, d:0.4, h:0.75, col:false },
   pillow:{ w:0.4, d:0.3, h:0.15, col:false },
   coatRackStanding:{ w:0.5, d:0.5, h:1.8, col:true },

@@ -635,11 +635,10 @@ const TEST_ROOM = {
     { n: 'rugRectangle', x: 4.6, z: 4.9, rot: 0, s: 0.8, tint: 0x8d908c },
     { n: 'pottedPlant', x: 2.6, z: 2.7, rot: 0, s: 1.0 },
     { n: 'trashcan', x: 6.4, z: 2.6, rot: 0, s: 0.8 },
-    { n: 'desk', x: 3.55, z: 6.10, rot: Math.PI / 2, s: 0.96 },  // ترابيزة القهوة — موديل كامل بأرجل، ارتفاع 0.75 م
-    { n: 'chairRounded', x: 3.55, z: 5.35, rot: Math.PI, s: 0.95 },
-    { n: 'chairRounded', x: 4.45, z: 6.10, rot: -Math.PI / 2, s: 0.95 },
-    { n: 'chairRounded', x: 3.55, z: 6.85, rot: 0, s: 0.95 },
-    { n: 'chairRounded', x: 2.65, z: 6.10, rot: Math.PI / 2, s: 0.95 },
+    { n: 'coffee-table', x: 3.15, z: 6.25, rot: 0, s: 1 },  // ترابيزة قهوة كاملة بأرجل (Kenney CC0)
+    { n: 'chairRounded', x: 4.15, z: 6.25, rot: -Math.PI / 2, s: 0.95 },
+    { n: 'chairRounded', x: 3.15, z: 7.05, rot: 0, s: 0.95 },
+    { n: 'chairRounded', x: 2.15, z: 6.25, rot: Math.PI / 2, s: 0.95 },
     // الممر
     { n: 'bench', x: 8.45, z: 6.0, rot: Math.PI / 2, s: 0.9 },
     { n: 'trashcan', x: 9.7, z: 9.8, rot: 0, s: 0.8 },
@@ -654,7 +653,10 @@ const TEST_ROOM = {
   // شخصيات: مجسمات GLB حقيقية (CC0) — د. شريف، مريض، أم السيد، مريض بيرقص، نايمين في الأسرّة
   characters: [
     { file: 'ch_doctor.glb', x: 5.75, z: 3.05, rot: -0.79, h: 1.78 },                                  // د. شريف — بالطو أبيض
-    { file: 'ch_granny.glb', x: 2.30, z: 7.55, rot: -2.35, h: 1.58 },                                  // أم السيد — ست كبيرة
+    { file: 'ch_granny.glb', x: 2.15, z: 6.55, rot: -1.09, h: 1.58 },                                  // أم السيد — ست كبيرة
+    { file: 'ch_man.glb',    x: 12.20, z: 2.70, rot: 0, h: 1.74, sclMul: 0.5, yFix: -0.92, lying: true, bed: true, still: true, noCol: true },
+    { file: 'ch_man.glb',    x: 12.20, z: 4.90, rot: 0, h: 1.74, sclMul: 0.5, yFix: -0.92, lying: true, bed: true, still: true, noCol: true },
+    { file: 'ch_man.glb',    x: 12.20, z: 9.90, rot: 0, h: 1.74, sclMul: 0.5, yFix: -0.92, lying: true, bed: true, still: true, noCol: true },
     { file: 'ch_man.glb',    x: 13.00, z: 6.55, rot: 0.35, h: 1.74, anim: 'Clapping' },               // مريض بيرقص — على أرض العنبر
   ],
   wardBeds: [

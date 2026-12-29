@@ -25,5 +25,6 @@ WASD / الأسهم — مشي · Shift — جري · ماوس — بص · E —
 | `ch_woman.glb` | https://poly.pizza/m/9kF7eTDbhO | Poly Pizza (CC0 library) | CC0 1.0 |
 | `ch_doctor.glb` | https://poly.pizza/m/0N-0gZmlVOb | jeremy (Poly Pizza) | CC0 1.0 |
 | `ch_granny.glb` | https://poly.pizza/m/brIJ7qxMvx- | Aya Kawa (Poly Pizza) | CC0 1.0 |
+| `coffee-table.glb` | https://poly.pizza/m/y4ZU5S7RuD | Kenney (Poly Pizza) | CC0 1.0 |
 
 د. شريف = `ch_doctor.glb`؛ أم السيد = `ch_granny.glb`؛ مريض بيرقص = `ch_man.glb`. الأنيميشن المستخدم: Idle / Clapping.

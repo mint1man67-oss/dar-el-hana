@@ -112,12 +112,21 @@ function bloodTexture(){
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
   g.clearRect(0, 0, 128, 128);
+  // رشات صغيرة
   for (let i = 0; i < 26; i++){
-    const r = 6 + Math.random() * 22;
+    const r = 1.5 + Math.random() * 3.5;
     g.beginPath();
-    g.fillStyle = 'rgba(' + (60 + Math.random() * 40) + ',6,8,' + (0.35 + Math.random() * 0.4) + ')';
-    g.ellipse(20 + Math.random() * 88, 20 + Math.random() * 88, r, r * (0.5 + Math.random() * 0.7), Math.random() * 3, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(' + (58 + Math.random() * 26) + ',5,7,' + (0.6 + Math.random() * 0.35) + ')';
+    g.ellipse(8 + Math.random() * 112, 8 + Math.random() * 112, r, r * (0.7 + Math.random() * 0.8), Math.random() * 3, 0, Math.PI * 2);
     g.fill();
+  }
+  // خطوط بتنزل (دم سايح)
+  for (let i = 0; i < 7; i++){
+    const x = 20 + Math.random() * 88, y = 20 + Math.random() * 50;
+    const h = 18 + Math.random() * 45, w = 2 + Math.random() * 3.5;
+    g.fillStyle = 'rgba(' + (52 + Math.random() * 20) + ',4,6,' + (0.55 + Math.random() * 0.3) + ')';
+    g.beginPath(); g.ellipse(x, y + h / 2, w, h / 2, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(x, y + h, w * 1.8, w * 1.8, 0, 0, Math.PI * 2); g.fill();
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -126,12 +135,20 @@ function bloodTexture(){
 
 function crackTexture(){
   return canvasTex(256, 256, (g) => {
-    g.fillStyle = '#20262b'; g.fillRect(0, 0, 256, 256);
-    g.strokeStyle = 'rgba(190,205,215,.75)'; g.lineWidth = 2;
-    for (let i = 0; i < 9; i++){
-      g.beginPath(); let x = 128, y = 128; g.moveTo(x, y);
+    g.clearRect(0, 0, 256, 256);
+    for (let i = 0; i < 7; i++){
+      let x = 60 + Math.random() * 136, y = 40 + Math.random() * 176;
       let a = Math.random() * 6.28;
-      for (let s = 0; s < 6; s++){ a += (Math.random() - .5) * 1.2; x += Math.cos(a) * 22; y += Math.sin(a) * 22; g.lineTo(x, y); }
+      const w = 1.2 + Math.random() * 1.6;
+      g.beginPath(); g.moveTo(x, y);
+      g.lineWidth = w; g.strokeStyle = 'rgba(26,22,19,.88)';
+      for (let k = 0; k < 7; k++){
+        a += (Math.random() - .5) * 1.1;
+        x += Math.cos(a) * (10 + Math.random() * 16); y += Math.sin(a) * (10 + Math.random() * 16);
+        g.lineTo(x, y);
+      }
+      g.stroke();
+      g.lineWidth = w * 0.5; g.strokeStyle = 'rgba(10,8,7,.55)';
       g.stroke();
     }
   });
@@ -908,6 +925,20 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   }
   if (world.doorLeaves['d2']) world.exitDoor = world.doorLeaves['d2'];
 
+  /* ---------- ملاءات على الأسرّة (بتغطي المريض النايم لحد رقبته) ---------- */
+  if (def.blankets && def.blankets.length){
+    const sheetMat = new THREE.MeshLambertMaterial({ color: 0xdfe4e3 });
+    const sheetMat2 = new THREE.MeshLambertMaterial({ color: 0xcfd6d4 });
+    for (const B of def.blankets){
+      const g = new THREE.BoxGeometry(B.w || 0.95, 0.09, B.d || 1.35);
+      const m = new THREE.Mesh(g, B.dark ? sheetMat2 : sheetMat);
+      m.position.set(B.x, B.y, B.z);
+      m.rotation.y = B.rot || 0;
+      m.castShadow = true; m.receiveShadow = true;
+      group.add(m);
+    }
+  }
+
   /* ---------- سرير: مجسم (CC0) ---------- */
   if (def.bed){
     const B = def.bed;
@@ -1013,7 +1044,7 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
             if (best && bd < 2.5) top = best.top;
           }
           const wb = measureWorld(wrap);
-          wrap.position.y = top + 0.02 - wb.min.y;
+          wrap.position.y = top + 0.02 - wb.min.y + (C.yFix || 0);
           // توسيط الجسم على السرير (الأصل عند الرجلين، فبيزحف لبرة)
           const wb2 = measureWorld(wrap);
           wrap.position.x += C.x - (wb2.min.x + wb2.max.x) / 2;
@@ -1134,11 +1165,20 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
     const bloodMat = new THREE.MeshLambertMaterial({ map: bloodTexture(), transparent: true, opacity: 0.9, depthWrite: false });
     const spots = (def.blood || [[4.0,5.0],[5.2,4.2],[10.0,5.0],[11.0,3.4],[4.5,9.6],[3.6,10.6]]);
     for (const [bx, bz] of spots){
-      const q = new THREE.Mesh(new THREE.PlaneGeometry(1.2 + Math.random() * 0.7, 1.0 + Math.random() * 0.6), bloodMat);
+      const s0 = 0.30 + Math.random() * 0.20;
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(s0 * 1.25, s0), bloodMat);
       q.rotation.x = -Math.PI / 2;
       q.rotation.z = Math.random() * Math.PI;
       q.position.set(bx, 0.012, bz);
       group.add(q);
+      for (let k = 0; k < 4; k++){
+        const s1 = 0.10 + Math.random() * 0.14;
+        const q2 = new THREE.Mesh(new THREE.PlaneGeometry(s1 * 1.3, s1), bloodMat);
+        q2.rotation.x = -Math.PI / 2;
+        q2.rotation.z = Math.random() * Math.PI;
+        q2.position.set(bx + (Math.random() - .5) * 1.1, 0.011, bz + (Math.random() - .5) * 1.1);
+        group.add(q2);
+      }
     }
     // شقوق و بقع على الحيطة (نفس التخطيط، مفيش جيومتري جديد)
     const crackMat = new THREE.MeshLambertMaterial({ map: crackTexture(), transparent: true, opacity: 0.95, depthWrite: false });
@@ -1150,7 +1190,7 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
     }
     // دم على الحيطة
     for (const C of (def.wallBlood || [])){
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(C.w || 1.4, C.h || 1.6), bloodMat);
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry((C.w || 1.4) * 0.45, (C.h || 1.6) * 0.45), bloodMat);
       pl.position.set(C.x, (C.y || 1.1), C.z);
       pl.rotation.y = C.rot || 0;
       group.add(pl);
