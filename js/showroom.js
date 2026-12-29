@@ -305,7 +305,31 @@ export async function buildShowroom({ scene, quality, room = 'furniture', render
   const z0 = ((rows - 1) * SPACING) / 2;   // الصف الأول عند باب الدخول
 
   const labels = [];   // {num, name, x, z}
-  const pedGeo = new THREE.BoxGeometry(1.35, 0.4, 1.35);
+  /* المقاس الحقيقي بالمتر لكل مجسم: [المحور اللي بنقيس عليه, المقاس بالمتر].
+     المحور y = الارتفاع، x = العرض، max = أكبر ضلع. الباقي بيتناسب معاه. */
+  const REAL = {
+    'desk.glb':              ['y', 0.92],   // مكتب استقبال
+    'mgr-desk.glb':          ['y', 0.775],  // مكتب مدير
+    'office-chair.glb':      ['y', 1.10],   // كرسي مكتب
+    'chair.glb':             ['y', 0.90],   // كرسي
+    'computer.glb':          ['y', 0.45],   // كمبيوتر (تاور)
+    'key.glb':               ['max', 0.07], // مفتاح
+    'doorway.glb':           ['y', 2.10],   // إطار باب
+    'exit-door.glb':         ['y', 2.10],   // باب خروج
+    'ward-door.glb':         ['y', 2.10],   // باب عنبر
+    'computerScreen.glb':    ['y', 0.30],   // شاشة
+    'computerKeyboard.glb':  ['x', 0.44],   // كيبورد
+    'chairDesk.glb':         ['y', 1.10],   // كرسي مكتب تاني
+    'lampSquareCeiling.glb': ['max', 0.40], // لمبة سقف
+    'lampRoundFloor.glb':    ['y', 1.60],   // لمبة أرضية
+    'lampWall.glb':          ['max', 0.30], // لمبة حيطة
+    'coatRackStanding.glb':  ['y', 1.80],   // شماعة
+    'bathroomSink.glb':      ['y', 0.85],   // حوض
+    'bookcaseClosed.glb':    ['y', 1.80],   // رف كتب
+    'kitchenFridgeSmall.glb':['y', 0.80],   // تلاجة صغيرة
+  };
+  const PED = 1.5, PED_H = 0.4;
+  const pedGeo = new THREE.BoxGeometry(PED, PED_H, PED);
   const pedMat = new THREE.MeshLambertMaterial({ color: 0x2f3439 });
 
   const numTexCache = {};
@@ -337,14 +361,14 @@ export async function buildShowroom({ scene, quality, room = 'furniture', render
     const edge = new THREE.LineSegments(new THREE.EdgesGeometry(pedGeo), new THREE.LineBasicMaterial({ color: 0x9aa2ab, transparent: true, opacity: 0.55 }));
     edge.position.set(px, 0.2, pz);
     group.add(edge);
-    colliders.push({ x1: px - 0.72, z1: pz - 0.72, x2: px + 0.72, z2: pz + 0.72 });
+    colliders.push({ x1: px - PED/2, z1: pz - PED/2, x2: px + PED/2, z2: pz + PED/2 });
 
     // رقم على الأرض قدام القاعدة (بيبان من بعيد)
     const floorNumT = labelTexture([{ text: String(i + 1), font: 'bold 150px system-ui, sans-serif', color: '#2a2e33', y: 128 }], { w: 256, h: 256 });
     const floorNum = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95),
       new THREE.MeshBasicMaterial({ map: floorNumT, transparent: true, depthWrite: false }));
     floorNum.rotation.x = -Math.PI / 2;
-    floorNum.position.set(px, 0.012, pz + 1.05);
+    floorNum.position.set(px, 0.012, pz + PED/2 + 0.55);
     group.add(floorNum);
 
     // لوحة الرقم + الاسم: بتظهر بس لما تقرب
@@ -382,10 +406,17 @@ export async function buildShowroom({ scene, quality, room = 'furniture', render
         const bb = new THREE.Box3().setFromObject(model); bb.getSize(size);
       }
       const biggest = Math.max(size.x, size.y, size.z, 0.001);
-      const s = it.kind === 'char'
-        ? (it.h || 1.75) / Math.max(0.001, size.y)
-        : Math.min(1.45 / biggest, 1.9 / Math.max(0.001, size.y));
+      const real = REAL[it.file];
+      let s;
+      if (it.kind === 'char') s = (it.h || 1.75) / Math.max(0.001, size.y);
+      else if (real){
+        // معامل التكبير/التصغير = المقاس الحقيقي ÷ المقاس المقيس من الملف
+        const axis = real[0], meters = real[1];
+        const measured = axis === 'x' ? size.x : axis === 'y' ? size.y : biggest;
+        s = meters / Math.max(0.001, measured);
+      } else s = Math.min(1.45 / biggest, 1.9 / Math.max(0.001, size.y));
       const wrap = new THREE.Group();
+      wrap.name = 'item:' + it.file;
       wrap.add(model);
       wrap.scale.setScalar(s);
       const b2 = new THREE.Box3().setFromObject(wrap);
@@ -401,6 +432,10 @@ export async function buildShowroom({ scene, quality, room = 'furniture', render
         wrap.position.set(px - c2.x, 0.4 - b2.min.y, pz - c2.z);
       }
       group.add(wrap);
+      // اللافتات فوق المجسم نفسه (مش رقم ثابت)، عشان الأبواب و الدولاب الطويلة
+      const bTop = new THREE.Box3().setFromObject(wrap);
+      nameS.position.set(px, bTop.max.y + 0.40, pz);
+      num.position.set(px, bTop.max.y + 0.85, pz);
       // مفيش تشغيل أنيميشن هنا: وقفة ثابتة عشان يبان المجسم نفسه
       void gltf;
     } catch (e){
