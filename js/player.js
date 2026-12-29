@@ -29,14 +29,14 @@ export class Player {
     this.stepSide = 0;
     this.lastFootVol = 0;
 
-    const fl = new THREE.SpotLight(0xfff6e6, 42, 28, Math.PI / 6.0, 0.55, 1.3);
+    const fl = new THREE.SpotLight(0xfff4e2, 22, 30, Math.PI / 5.6, 0.6, 1.55);
     fl.position.set(0, 0, 0);
     fl.target.position.set(0, 0, -1);
     this.light = fl;
     this.lightTarget = fl.target;
     camera.add(fl);
     camera.add(fl.target);
-    this.handLight = new THREE.PointLight(0xffe6c0, 1.6, 6, 1.8);
+    this.handLight = new THREE.PointLight(0xffe6c0, 0.9, 5, 2.0);
     this.handLight.position.set(0.25, -0.2, -0.2);
     camera.add(this.handLight);
   }
@@ -58,8 +58,8 @@ export class Player {
 
   toggleLight(){
     this.lightOn = !this.lightOn;
-    this.light.intensity = this.lightOn ? 42 : 0;
-    this.handLight.intensity = this.lightOn ? 1.6 : 0;
+    this.light.intensity = this.lightOn ? 22 : 0;
+    this.handLight.intensity = this.lightOn ? 0.9 : 0;
     return this.lightOn;
   }
 

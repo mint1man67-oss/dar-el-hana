@@ -468,9 +468,9 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   }
 
   /* ---------- إضاءة ---------- */
-  const amb = new THREE.AmbientLight(pal.amb, def.cleanScene ? 0.62 : pal.ambI);
+  const amb = new THREE.AmbientLight(pal.amb, def.cleanScene ? 0.42 : pal.ambI);
   scene.add(amb);
-  const hemi = new THREE.HemisphereLight(pal.amb, 0x0b0f12, (def.cleanScene ? 0.5 : pal.ambI) * 0.8);
+  const hemi = new THREE.HemisphereLight(pal.amb, 0x0b0f12, (def.cleanScene ? 0.38 : pal.ambI) * 0.8);
   scene.add(hemi);
 
   for (const L of (def.lights || []).slice(0, def.cleanScene ? 4 : 2)){
