@@ -181,9 +181,19 @@ class Game {
         li.innerHTML = `<span>${v.title}</span> — ${v.author} (Freesound, CC0)`;
         ul2.appendChild(li);
       });
-      const li = document.createElement('li');
-      li.innerHTML = '<span>Kenney Furniture Kit</span> — kenney.nl (CC0)';
-      ul2.appendChild(li);
+    }).catch(() => {});
+    fetch('assets/models/credits.json').then(r => r.json()).then(cr => {
+      const ul3 = $('cr-models');
+      if (!ul3) return;
+      Object.entries(cr).forEach(([k, v]) => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = v.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.textContent = v.title;
+        li.appendChild(a);
+        li.appendChild(document.createTextNode(' — ' + v.author + ' (' + v.license + ')'));
+        ul3.appendChild(li);
+      });
     }).catch(() => {});
   }
 
@@ -539,9 +549,16 @@ class Game {
   }
 
   updatePrompt(){
+    const el = $('prompt');
+    if (this.player && this.player.sitting){
+      this.prompt = null;
+      $('prompt-text').textContent = 'قوم';
+      $('prompt-key').textContent = this.touch ? 'استخدم' : 'E';
+      el.classList.remove('hidden');
+      return;
+    }
     const it = this.nearestInteractable();
     this.prompt = it;
-    const el = $('prompt');
     if (!it){ el.classList.add('hidden'); return; }
     let label = it.label;
     if (it.kind === 'door'){
@@ -552,6 +569,7 @@ class Game {
     else if (it.kind === 'tape') label = 'شغّل ' + (TAPES[it.id] ? TAPES[it.id].label : 'تسجيل');
     else if (it.kind === 'key') label = 'خد ' + it.label;
     else if (it.kind === 'hide') label = 'استخبى — ' + it.label;
+    else if (it.kind === 'chair') label = 'اقعد';
     $('prompt-text').textContent = label;
     $('prompt-key').textContent = this.touch ? 'استخدم' : 'E';
     el.classList.remove('hidden');
@@ -560,14 +578,55 @@ class Game {
   interact(){
     if (this.state === 'paper'){ this.closePaper(); return; }
     if (this.state !== 'playing') return;
+    if (this.player.sitting){ this.standUp(); return; }
     if (this.player.hidden){ this.unhide(); return; }
     const it = this.nearestInteractable();
     if (!it) return;
+    if (it.kind === 'chair'){ this.sitDown(it); return; }
     if (it.kind === 'door') this.useDoor(it.door);
     else if (it.kind === 'note') this.readNote(it);
     else if (it.kind === 'tape') this.playTape(it);
     else if (it.kind === 'key') this.takeKey(it);
     else if (it.kind === 'hide') this.hide(it);
+  }
+
+  sitDown(it){
+    const C = this.world.chair;
+    if (!C) return;
+    this.player.sitting = true;
+    this.player.vel.set(0, 0, 0);
+    this.player.standingPos = { x: this.player.pos.x, z: this.player.pos.z };
+    this.player.pos.set(C.x, 0, C.z);
+    this.player.yaw = C.rot + Math.PI;
+    this.player.pitch = -0.16;
+    this.player.eye = C.eye;
+    this.player.jumpY = 0; this.player.vy = 0; this.player.grounded = true; this.player.landDip = 0;
+    this.player.camY = null;
+    this.player.updateCamera(1 / 60);
+    this.updatePrompt();
+    if (this.touch) $('t-use').textContent = 'قوم';
+  }
+
+  standUp(){
+    const C = this.world.chair;
+    this.player.sitting = false;
+    this.player.eye = 1.63;
+    // مكان واقف جنب الكرسي، مش جوه
+    const tries = C ? [
+      { x: C.x, z: C.z + 0.75 },
+      { x: C.x + 0.8, z: C.z + 0.4 },
+      { x: C.x - 0.8, z: C.z + 0.4 },
+      { x: C.x, z: C.z - 0.85 },
+    ] : [];
+    let placed = false;
+    for (const t of tries){
+      if (!this.player.collides(t.x, t.z, this.world.colliders)){ this.player.pos.set(t.x, 0, t.z); placed = true; break; }
+    }
+    if (!placed && C) this.player.pos.set(C.x, 0, C.z + 0.9);
+    this.player.camY = null;
+    this.player.updateCamera(1 / 60);
+    this.updatePrompt();
+    if (this.touch) $('t-use').textContent = 'استخدم';
   }
 
   useDoor(d){

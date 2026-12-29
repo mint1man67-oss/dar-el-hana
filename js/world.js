@@ -2,6 +2,7 @@
 import * as THREE from './vendor/three.module.js';
 import { PROP_INFO } from './props.js';
 import { dressWorld } from './dress.js';
+import { GLTFLoader } from './vendor/jsm/GLTFLoader.js';
 
 const CELL = 1;
 export const WALL_H = 3.0;
@@ -38,6 +39,20 @@ function woodTexture(){
       for (let r = 3; r < 16; r += 3){ g.beginPath(); g.ellipse(cx, cy, r, r * 0.55, 0, 0, Math.PI * 2); g.stroke(); }
     }
   });
+}
+function planarUV(geo, perMeter = 0.85){
+  const pos = geo.attributes.position, nor = geo.attributes.normal;
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++){
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const nx = Math.abs(nor.getX(i)), ny = Math.abs(nor.getY(i)), nz = Math.abs(nor.getZ(i));
+    let u, v;
+    if (ny >= nx && ny >= nz){ u = x; v = z; }
+    else if (nx >= nz){ u = z; v = y; }
+    else { u = x; v = y; }
+    uv[i * 2] = u * perMeter; uv[i * 2 + 1] = v * perMeter;
+  }
+  return new THREE.BufferAttribute(uv, 2);
 }
 function stainTexture(){
   return canvasTex(256, 256, (g) => {
@@ -349,33 +364,85 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   };
   (def.props || []).forEach(addProp);
 
-  /* ---------- مكتب بمقاسات حقيقية ---------- */
+  /* ---------- مكتب: مجسم Quaternius (CC0) بمقاس حقيقي ---------- */
+  const gltfLoader = new GLTFLoader();
   if (def.desk){
     const D = def.desk;
-    const w = D.w || 1.30, d = D.d || 0.65, h = D.h || 0.75;
     const woodTex = woodTexture();
+    woodTex.wrapS = woodTex.wrapT = THREE.RepeatWrapping;
     const wood = new THREE.MeshStandardMaterial({ map: woodTex, color: 0xb0a088, roughness: 0.62, metalness: 0.0,
       bumpMap: woodTex, bumpScale: 0.012 });
-    const metal = new THREE.MeshStandardMaterial({ color: 0x8d959a, roughness: 0.4, metalness: 0.55 });
-    const g = new THREE.Group();
-    const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.028, d), wood);
-    top.position.y = h - 0.014;
-    g.add(top);
-    const legH = h - 0.028;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]){
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.045, legH, 0.045), metal);
-      leg.position.set(sx * (w / 2 - 0.06), legH / 2, sz * (d / 2 - 0.06));
-      g.add(leg);
+    let box = null;
+    try {
+      const gltf = await gltfLoader.loadAsync('assets/models/desk.glb');
+      const model = gltf.scene;
+      const box0 = new THREE.Box3().setFromObject(model);
+      const size0 = new THREE.Vector3(); box0.getSize(size0);
+      const scl = (D.h || 0.75) / size0.y;
+      model.traverse(o => {
+        if (!o.isMesh) return;
+        if (!o.geometry.attributes.uv) o.geometry.setAttribute('uv', planarUV(o.geometry));
+        o.material = wood;
+        o.castShadow = true; o.receiveShadow = true;
+      });
+      model.position.set(-(box0.min.x + box0.max.x) / 2, -box0.min.y, -(box0.min.z + box0.max.z) / 2);
+      const wrap = new THREE.Group();
+      wrap.add(model);
+      wrap.scale.setScalar(scl);
+      wrap.position.set(D.x, 0, D.z);
+      wrap.rotation.y = D.rot || 0;
+      group.add(wrap);
+      box = new THREE.Box3().setFromObject(wrap);
+      world.desk = { model: wrap, scale: scl, raw: size0.toArray() };
+    } catch (e) { console.warn('desk model failed', e && e.message); }
+    if (box){
+      const sz = new THREE.Vector3(); box.getSize(sz);
+      world.desk.top = +box.max.y.toFixed(4);
+      world.desk.w = +sz.x.toFixed(4);
+      world.desk.h = +sz.y.toFixed(4);
+      world.desk.d = +sz.z.toFixed(4);
+      const hw = (Math.abs(Math.cos(D.rot || 0)) * sz.x + Math.abs(Math.sin(D.rot || 0)) * sz.z) / 2;
+      const hd = (Math.abs(Math.sin(D.rot || 0)) * sz.x + Math.abs(Math.cos(D.rot || 0)) * sz.z) / 2;
+      colliders.push({ x1: D.x - hw, z1: D.z - hd, x2: D.x + hw, z2: D.z + hd });
     }
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(w - 0.16, 0.34, 0.018), wood);
-    panel.position.set(0, 0.42, -d / 2 + 0.06);
-    g.add(panel);
-    g.position.set(D.x, 0, D.z);
-    g.rotation.y = D.rot || 0;
-    group.add(g);
-    const hw = (Math.abs(Math.cos(D.rot || 0)) * w + Math.abs(Math.sin(D.rot || 0)) * d) / 2;
-    const hd = (Math.abs(Math.sin(D.rot || 0)) * w + Math.abs(Math.cos(D.rot || 0)) * d) / 2;
-    colliders.push({ x1: D.x - hw, z1: D.z - hd, x2: D.x + hw, z2: D.z + hd });
+  }
+
+  /* ---------- كرسي مكتب: مجسم Quaternius (CC0) + مكان الجلوس ---------- */
+  if (def.chair){
+    const C = def.chair;
+    try {
+      const gltf = await gltfLoader.loadAsync('assets/models/office-chair.glb');
+      const model = gltf.scene;
+      const box0 = new THREE.Box3().setFromObject(model);
+      const size0 = new THREE.Vector3(); box0.getSize(size0);
+      const scl = (C.h || 1.10) / size0.y;
+      model.traverse(o => {
+        if (!o.isMesh) return;
+        o.castShadow = true; o.receiveShadow = true;
+        if (o.material){
+          o.material = o.material.clone();
+          o.material.roughness = 0.65; o.material.metalness = 0.05;
+        }
+      });
+      model.position.set(-(box0.min.x + box0.max.x) / 2, -box0.min.y, -(box0.min.z + box0.max.z) / 2);
+      const wrap = new THREE.Group();
+      wrap.add(model);
+      wrap.scale.setScalar(scl);
+      wrap.position.set(C.x, 0, C.z);
+      wrap.rotation.y = C.rot || 0;
+      group.add(wrap);
+      const box = new THREE.Box3().setFromObject(wrap);
+      const sz = new THREE.Vector3(); box.getSize(sz);
+      // ارتفاع المقعد: أعلى نقطة في نص الكرسي
+      const seatY = +((C.seatRaw || 0.494) * scl).toFixed(3);
+      world.chair = { model: wrap, scale: scl, w: +sz.x.toFixed(3), h: +sz.y.toFixed(3), d: +sz.z.toFixed(3),
+        x: C.x, z: C.z, rot: C.rot || 0, seatY, eye: C.eye || 1.20 };
+      colliders.push({ x1: C.x - 0.30, z1: C.z - 0.30, x2: C.x + 0.30, z2: C.z + 0.30 });
+      world.interactables.push({
+        kind: 'chair', id: 'chair1', label: 'اقعد', enabled: true, radius: 2.2,
+        pos: new THREE.Vector3(C.x, seatY, C.z),
+      });
+    } catch (e) { console.warn('chair model failed', e && e.message); }
   }
 
   /* ---------- بروبس طبية بالكود (ترولي، حامل محلول، ستارة، كرسي متحرك) ---------- */
@@ -470,34 +537,61 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
 
   /* ---------- العناصر (أوراق / أشرطة / مفاتيح) ---------- */
   const paperTex = paperTexture();
+  // مفتاح: مجسم jeremy (CC-BY 3.0) — بيتحمّل مرة و يتنسخ
+  let keyModel = null, keyBox = null;
+  if ((def.items || []).some(i => i.t === 'key')){
+    try {
+      const gk = await gltfLoader.loadAsync('assets/models/key.glb');
+      keyModel = gk.scene;
+      keyBox = new THREE.Box3().setFromObject(keyModel);
+    } catch (e) { console.warn('key model failed', e && e.message); }
+  }
   for (const it of (def.items || [])){
     let mesh;
+    // لو العنصر على المكتب، اقعد بالظبط على سطحه المقيس
+    const sy = (world.desk && (it.y || 0) >= 0.5) ? world.desk.top : (it.y || 0);
     if (it.t === 'note'){
       mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.297),
         new THREE.MeshLambertMaterial({ map: paperTex, side: THREE.DoubleSide }));
-      if (!it.flat && (it.y || 0) >= 0.5){
+      if (!it.flat && sy >= 0.5){
         mesh.rotation.y = it.rot || 0;
-        mesh.position.set(it.x, it.y, it.z);
+        mesh.position.set(it.x, sy, it.z);
       } else {
         mesh.rotation.x = -Math.PI / 2;
         mesh.rotation.z = it.rot || 0;
-        mesh.position.set(it.x, (it.y || 0) + 0.006, it.z);
+        mesh.position.set(it.x, sy + 0.004, it.z);
       }
     } else if (it.t === 'tape'){
-      mesh = kit.make('radio', { x: it.x, z: it.z, y: it.y || 0, rot: it.rot || 0, scale: 0.9 });
+      mesh = kit.make('radio', { x: it.x, z: it.z, y: sy, rot: it.rot || 0, scale: 0.9 });
       if (!mesh) continue;
       group.add(mesh);
+    } else if (keyModel){
+      const ks = new THREE.Vector3(); keyBox.getSize(ks);
+      const s2 = (it.len || 0.065) / Math.max(ks.x, ks.y, ks.z);
+      mesh = keyModel.clone(true);
+      mesh.scale.setScalar(s2);
+      mesh.position.set(it.x, sy - keyBox.min.y * s2 + 0.0015, it.z);
+      mesh.rotation.y = it.rot2 || 0.7;
+      mesh.traverse(o => {
+        if (!o.isMesh) return;
+        o.castShadow = true; o.receiveShadow = true;
+        if (o.material){
+          o.material = o.material.clone();
+          if (o.material.color) o.material.color.setHex(0xcaa961);
+          o.material.metalness = 0.7; o.material.roughness = 0.32;
+        }
+      });
     } else {
       mesh = new THREE.Group();
       const k = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.008, 0.016), matKey);
       const r = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.004, 6, 10), matKey);
       r.position.x = -0.029; r.rotation.y = Math.PI / 2;
       mesh.add(k); mesh.add(r);
-      mesh.position.set(it.x, (it.y || 0) + 0.012, it.z);
+      mesh.position.set(it.x, sy + 0.012, it.z);
     }
     if (it.t !== 'tape') group.add(mesh);
-    const pos = new THREE.Vector3(it.x, (it.y || 0) + 0.1, it.z);
-    const item = { ...it, mesh, pos, taken: false, spin: it.t === 'key' };
+    const pos = new THREE.Vector3(it.x, sy + 0.1, it.z);
+    const item = { ...it, mesh, pos, taken: false, spin: it.t === 'key' && (it.y || 0) < 0.5 };
     world.items.push(item);
     world.interactables.push({
       kind: it.t, id: it.id, label: it.label || (it.t === 'key' ? 'مفتاح' : it.t === 'tape' ? 'تسجيل' : 'ورقة'),
@@ -553,6 +647,58 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   if (!def.cleanScene){
     const dressing = dressWorld({ group, scene, mask, def, variant: def.variant, quality });
     for (const L of dressing.lights) world.lights.push(L);
+  }
+
+  /* ---------- كمبيوتر: مجسم Poly by Google (CC-BY 3.0) ---------- */
+  if (def.computer && world.desk){
+    const K = def.computer;
+    const D = def.desk;
+    try {
+      const gltf = await gltfLoader.loadAsync('assets/models/computer.glb');
+      const model = gltf.scene;
+      model.updateWorldMatrix(true, true);
+      const mon = model.getObjectByName('Monitor');
+      const mb = new THREE.Box3().setFromObject(mon);
+      const scl = (K.monitorH || 0.30) / (mb.max.y - mb.min.y);
+      const caseNames = new Set(['System_unit_1', 'System_unit_1_1', 'Drive']);
+      const deskItems = new THREE.Group();
+      const caseGrp = new THREE.Group();
+      scene.add(deskItems); scene.add(caseGrp);
+      const meshes = [];
+      model.traverse(o => { if (o.isMesh) meshes.push(o); });
+      for (const o of meshes){
+        o.castShadow = true; o.receiveShadow = true;
+        if (o.material){
+          o.material = o.material.clone();
+          if (o.material.color) o.material.color.setHex(0x23272b);
+          // الشاشة و الكيسة و الماوس: لون غامق سادة زي الوصف، الكيبورد بيسيب تفاصيل الكيبورد
+          if (o.name !== 'Keyboard1') o.material.map = null;
+          o.material.roughness = 0.88; o.material.metalness = 0.0;
+        }
+        (caseNames.has(o.name) ? caseGrp : deskItems).attach(o);
+      }
+      deskItems.scale.setScalar(scl);
+      deskItems.position.set(D.x + (K.dx || 0), world.desk.top, D.z + (K.dz || 0));
+      deskItems.rotation.y = D.rot || 0;
+      group.add(deskItems);
+      const cb = new THREE.Box3().setFromObject(caseGrp);
+      const csize = new THREE.Vector3(); cb.getSize(csize);
+      const targetX = K.caseX != null ? K.caseX : (D.x - 0.55);
+      const targetZ = K.caseZ != null ? K.caseZ : (D.z - 0.05);
+      caseGrp.scale.setScalar(scl);
+      caseGrp.position.set(targetX - cb.min.x * scl, -cb.min.y * scl, targetZ - cb.min.z * scl);
+      group.add(caseGrp);
+      const cs = { w: +(csize.x * scl).toFixed(3), h: +(csize.y * scl).toFixed(3), d: +(csize.z * scl).toFixed(3) };
+      colliders.push({ x1: targetX - 0.02, z1: targetZ - 0.02, x2: targetX + cs.w + 0.02, z2: targetZ + cs.d + 0.02 });
+      const kb = deskItems.getObjectByName('Keyboard1') || model.getObjectByName('Keyboard1');
+      const kbb = kb ? new THREE.Box3().setFromObject(kb) : null;
+      world.computer = {
+        scale: +scl.toFixed(6),
+        monitor: { w: +((mb.max.x - mb.min.x) * scl).toFixed(3), h: +((mb.max.y - mb.min.y) * scl).toFixed(3), d: +((mb.max.z - mb.min.z) * scl).toFixed(3) },
+        keyboard: kbb ? { w: +((kbb.max.x - kbb.min.x) * scl).toFixed(3), d: +((kbb.max.z - kbb.min.z) * scl).toFixed(3) } : null,
+        case: cs, caseAt: { x: targetX, z: targetZ },
+      };
+    } catch (e) { console.warn('computer model failed', e && e.message); }
   }
 
   /* ---------- ظلال ---------- */

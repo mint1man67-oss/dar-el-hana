@@ -29,8 +29,9 @@ export class Player {
     this.vy = 0; this.jumpY = 0; this.grounded = true; this.jumpHold = 0; this.landDip = 0;
     this.stepSide = 0;
     this.lastFootVol = 0;
+    this.sitting = false;
 
-    const fl = new THREE.SpotLight(0xfff4e2, 22, 30, Math.PI / 5.6, 0.6, 1.55);
+    const fl = new THREE.SpotLight(0xfff4e2, 7.5, 30, Math.PI / 5.6, 0.62, 1.6);
     fl.position.set(0, 0, 0);
     fl.target.position.set(0, 0, -1);
     this.light = fl;
@@ -49,6 +50,7 @@ export class Player {
     this.vel.set(0, 0, 0);
     this.stamina = 1;
     this.hidden = false;
+    this.sitting = false;
     this.lightOn = true;
     this.noise = 0.1;
     this.pant = 0;
@@ -60,7 +62,7 @@ export class Player {
 
   toggleLight(){
     this.lightOn = !this.lightOn;
-    this.light.intensity = this.lightOn ? 22 : 0;
+    this.light.intensity = this.lightOn ? 7.5 : 0;
     this.handLight.intensity = this.lightOn ? 0.9 : 0;
     return this.lightOn;
   }
@@ -88,6 +90,16 @@ export class Player {
   }
 
   update(dt, input, colliders){
+    if (this.sitting){
+      // قاعد: مفيش حركة و لا نطة، بس بص حوالين
+      this.vel.set(0, 0, 0);
+      this.speed = 0;
+      this.bobAmt = 0;
+      this.stamina = Math.min(1, this.stamina + dt * 0.16);
+      this.noise = 0.08;
+      this.updateCamera(dt);
+      return;
+    }
     const run = input.run && this.stamina > 0.02 && (Math.abs(input.fwd) > 0.1 || Math.abs(input.strafe) > 0.1);
     const targetSpeed = this.hidden ? 0 : (run ? 4.6 : 2.9);
     if (run) this.stamina = Math.max(0, this.stamina - dt * 0.22);

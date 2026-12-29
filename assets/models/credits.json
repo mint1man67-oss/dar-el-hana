@@ -1,0 +1,42 @@
+{
+ "desk": {
+  "title": "Desk",
+  "author": "Quaternius",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/V86Go2rlnq",
+  "file": "desk.glb"
+ },
+ "office-chair": {
+  "title": "Office Chair",
+  "author": "Quaternius",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/UfKvrZBK6C",
+  "file": "office-chair.glb"
+ },
+ "computer": {
+  "title": "Computer",
+  "author": "Poly by Google",
+  "license": "CC-BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0/",
+  "url": "https://poly.pizza/m/2EHvZLax4Y3",
+  "file": "computer.glb"
+ },
+ "kenney-furniture": {
+  "title": "Furniture Kit",
+  "author": "Kenney",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://kenney.nl/assets/furniture-kit",
+  "file": "assets/models/*.glb"
+ },
+ "key": {
+  "title": "Key",
+  "author": "jeremy",
+  "license": "CC-BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0/",
+  "url": "https://poly.pizza/m/8mh5j7QH848",
+  "file": "key.glb"
+ }
+}
