@@ -1061,20 +1061,26 @@ async function buildConsult({ scene, quality, roomDef, renderer }){
   const clockMat = new THREE.MeshStandardMaterial({ color: 0xf6f6f4, roughness: 0.7 });
   const rimMat   = new THREE.MeshStandardMaterial({ color: 0x3b4145, roughness: 0.5 });
   const clock = new THREE.Group();
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.035, 24), rimMat);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 28), rimMat);
   rim.rotation.x = Math.PI / 2; clock.add(rim);
-  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.148, 0.038, 24), clockMat);
-  face.rotation.x = Math.PI / 2; face.position.z = 0.002; clock.add(face);
-  for (const [len, ang] of [[0.10, 0.9], [0.13, -0.7]]){
-    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.008, len, 0.006), rimMat);
-    const pivot = new THREE.Group(); pivot.position.set(0, 0, 0.024);
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.148, 0.04, 28), clockMat);
+  face.rotation.x = Math.PI / 2; face.position.z = 0.020; clock.add(face);
+  for (let i = 0; i < 12; i++){
+    const a = (i / 12) * Math.PI * 2;
+    const long = i % 3 === 0;
+    const tick = new THREE.Mesh(new THREE.BoxGeometry(long ? 0.012 : 0.006, long ? 0.024 : 0.014, 0.004), rimMat);
+    tick.position.set(Math.sin(a) * 0.125, Math.cos(a) * 0.125, 0.044);
+    tick.rotation.z = -a; clock.add(tick);
+  }
+  for (const [len, ang, wid] of [[0.088, 0.9, 0.012], [0.118, -0.7, 0.010]]){
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(wid, len, 0.006), rimMat);
+    const pivot = new THREE.Group(); pivot.position.set(0, 0, 0.046);
     hand.position.y = len / 2 - 0.01; pivot.add(hand); pivot.rotation.z = ang;
     clock.add(pivot);
   }
-  const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 8), rimMat);
-  dot.rotation.x = Math.PI / 2; dot.position.z = 0.03; clock.add(dot);
-  clock.position.set(-X + 0.03, 2.12, 0);
-  clock.rotation.y = Math.PI / 2;
+  const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.012, 8), rimMat);
+  dot.rotation.x = Math.PI / 2; dot.position.z = 0.050; clock.add(dot);
+  clock.position.set(0.78, 2.06, -Z + T / 2 + 0.03);
   group.add(clock);
 
   /* كرسيين و ترابيزة صغيرة بينهم */
