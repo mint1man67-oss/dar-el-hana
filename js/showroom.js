@@ -237,6 +237,37 @@ async function buildExterior({ scene, quality, roomDef, renderer }){
   };
 }
 
+/* لوحة اسم «د. شريف» بالكود: قاعدة + وش بميل، النص على canvas (عربي متصل، مش معكوس) */
+function makeNamePlate(w = 0.66){
+  const h = w * 0.215 / 0.66;
+  const tex = (() => {
+    const W = 1024, H = 256;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#efe7d4'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#8c7a5c'; g.lineWidth = 10; g.strokeRect(5, 5, W - 10, H - 10);
+    g.direction = 'rtl';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#1d1a16';
+    g.font = 'bold 150px "Noto Naskh Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif';
+    g.fillText('د. شريف', W / 2, H / 2 + 8);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  })();
+  const plate = new THREE.Group();
+  const baseBar = new THREE.Mesh(new THREE.BoxGeometry(w * 1.06, 0.03, w * 0.333), new THREE.MeshLambertMaterial({ color: 0x3a2b1d }));
+  plate.add(baseBar);
+  const faceMat = new THREE.MeshLambertMaterial({ map: tex });
+  const backMat = new THREE.MeshLambertMaterial({ color: 0x2a2018 });
+  const face = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.014), [backMat, backMat, backMat, backMat, faceMat, backMat]);
+  face.position.set(0, h / 2 + 0.03, 0);
+  face.rotation.x = -0.34;   // ميل بسيط ناحية اللاعب
+  plate.add(face);
+  return plate;
+}
+
 /* ---------- أوضة المستشفى المتدمرة: هيكل بس (حيطان + سقف + أرضية + فتحة باب) ---------- */
 async function buildRuined({ scene, quality, roomDef }){
   const group = new THREE.Group(); scene.add(group);
@@ -296,6 +327,30 @@ async function buildRuined({ scene, quality, roomDef }){
   wall(-W/2, 0, T, D, H, 0);                                         // غرب
   wall( W/2, 0, T, D, H, 0);                                         // شرق
 
+  /* ---------- مكتب خشب بسيط ١٫٦×٠٫٨×٠٫٧٥ + لوحة اسم «د. شريف» ---------- */
+  const wood = new THREE.MeshLambertMaterial({ color: 0x6b4a30 });
+  const woodDark = new THREE.MeshLambertMaterial({ color: 0x543a26 });
+  const DESK_W = 1.6, DESK_D = 0.8, DESK_H = 0.75, TOP_T = 0.06, LEG = 0.07;
+  const desk = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(DESK_W, TOP_T, DESK_D), wood);
+  top.position.y = DESK_H - TOP_T / 2; desk.add(top);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]){
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(LEG, DESK_H - TOP_T, LEG), woodDark);
+    leg.position.set(sx * (DESK_W / 2 - LEG / 2 - 0.03), (DESK_H - TOP_T) / 2, sz * (DESK_D / 2 - LEG / 2 - 0.03));
+    desk.add(leg);
+  }
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(DESK_W - 0.2, 0.36, 0.03), woodDark);
+  panel.position.set(0, DESK_H - TOP_T - 0.24, -DESK_D / 2 + 0.06); desk.add(panel);
+  const deskX = 0, deskZ = -0.8;
+  desk.position.set(deskX, 0, deskZ);
+  desk.rotation.y = Math.PI;   // الوش ناحية اللاعب
+  group.add(desk);
+  colliders.push({ x1: deskX - DESK_W/2, z1: deskZ - DESK_D/2, x2: deskX + DESK_W/2, z2: deskZ + DESK_D/2 });
+
+  const plate = makeNamePlate(0.66);
+  plate.position.set(deskX, DESK_H + 0.012, deskZ + 0.30);
+  group.add(plate);
+
   // إضاءة ضعيفة باردة
   const amb = new THREE.AmbientLight(0x9aa8b4, 0.55); scene.add(amb);
   const hemi = new THREE.HemisphereLight(0xaebbc7, 0x2a2d31, 0.35); scene.add(hemi);
@@ -304,6 +359,8 @@ async function buildRuined({ scene, quality, roomDef }){
     scene.add(pl); lights.push(pl);
   }
   const sun = new THREE.DirectionalLight(0xdfe6ec, 0.25); sun.position.set(4, 8, 3); scene.add(sun);
+  // لمبة دافئة فوق المكتب عشان لوحة الاسم تبان
+  const deskLamp = new THREE.PointLight(0xffe3b8, 0.85, 6, 2); deskLamp.position.set(0, 2.3, -0.5); scene.add(deskLamp);
 
   return {
     def: { id: roomDef.id, room: 'ruined', cleanScene: true, fog: { color: 0x14171a, density: 0 }, spawn: { x: 0, z: D/2 - 1.8, yaw: 0 } },
@@ -519,6 +576,12 @@ export async function buildShowroom({ scene, quality, room = 'furniture', render
       const bTop = new THREE.Box3().setFromObject(wrap);
       nameS.position.set(px, bTop.max.y + 0.40, pz);
       num.position.set(px, bTop.max.y + 0.85, pz);
+      // لوحة «د. شريف» على الحيطة القدامية لمكتب المدير
+      if (it.file === 'mgr-desk.glb'){
+        const p = makeNamePlate(0.34);
+        p.position.set(px, bTop.max.y + 0.004, pz + 0.30);
+        group.add(p);
+      }
       // مفيش تشغيل أنيميشن هنا: وقفة ثابتة عشان يبان المجسم نفسه
       void gltf;
     } catch (e){
