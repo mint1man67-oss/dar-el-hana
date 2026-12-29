@@ -367,6 +367,7 @@ class Game {
   }
 
   objectiveText(){
+    if (this.world && this.world.def && this.world.def.cleanScene) return 'تجربة حركة: مشي (W) · جري (Shift) · نطة (Space) · نفس';
     const id = this.levelId;
     if (id === 1){
       if (!this.readNotes.includes('n1')) return LEVELS_STORY[1].objectives.start;
