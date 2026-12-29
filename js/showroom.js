@@ -1398,6 +1398,7 @@ async function buildWard7({ scene, quality, roomDef }){
     return g;
   };
   const ROWS = [0.46, 1.11, 1.76, 2.41];
+  const panelInfo = [];
   const addPanel = (w, h, cx, cy, cz, rotY, damaged) => {
     const geo = padGeo(w, h, 0.10);
     const m = new THREE.Mesh(geo, padMats[(Math.random() * padMats.length) | 0]);
@@ -1405,6 +1406,7 @@ async function buildWard7({ scene, quality, roomDef }){
     m.rotation.set(rnd(-0.012, 0.012), rotY, rnd(-0.02, 0.02));
     m.receiveShadow = true; group.add(m);
     padGeos.push(geo);
+    panelInfo.push({ m, w, h, cx, cy, rotY });
     if (damaged){
       const tear = new THREE.Mesh(new THREE.BoxGeometry(rnd(0.12, 0.22), rnd(0.08, 0.16), 0.012), tornMat);
       tear.position.set(cx + Math.sin(rotY) * 0.055, cy - 0.06, cz + Math.cos(rotY) * 0.055);
@@ -1421,6 +1423,158 @@ async function buildWard7({ scene, quality, roomDef }){
     }
     for (const cx of [-1.52, 1.52]) addPanel(1.14, 0.60, cx, cy, Z - 0.055, Math.PI, Math.random() < 0.14);
     if (cy > 2.2) addPanel(0.90, 0.50, 0, cy + 0.06, Z - 0.055, Math.PI, false);
+  }
+
+
+  /* ---- طلاسم مرسومة بدم متجلط على حشوة الحيطة الشمالية (على سطح الحشوة نفسها) ---- */
+  const bloodTex = (() => {
+    const CW = 1024, CH = 556;
+    const c = document.createElement('canvas'); c.width = CW; c.height = CH;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, CW, CH);
+    const r2 = (() => { let s2 = 99173; return () => (s2 = (s2 * 16807) % 2147483647) / 2147483647; })();
+    const inkCol = (a) => 'rgba(' + (80 + (r2()*24|0)) + ',' + (20 + (r2()*10|0)) + ',' + (13 + (r2()*8|0)) + ',' + Math.min(1, a * 1.12).toFixed(2) + ')';
+    /* خط مرسوم بالإيد: ٣ مرات بترجمة و سمك متغيّر — يبان مرسوم مش مطبوع */
+    const pass = (trace, w, aMin, aMax) => {
+      for (let k = 0; k < 3; k++){
+        g.save();
+        g.translate((r2() - 0.5) * 4.0, (r2() - 0.5) * 4.0);
+        g.lineWidth = w * 1.28 * (0.72 + r2() * 0.6);
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        g.strokeStyle = inkCol(aMin + r2() * (aMax - aMin));
+        trace(); g.stroke();
+        g.restore();
+      }
+    };
+    /* دايرة مبعوجة شوية زي ما اليد بترسم */
+    const ring = (cx2, cy2, rr, wob) => {
+      g.beginPath();
+      for (let a = 0; a <= Math.PI * 2 + 0.12; a += 0.10){
+        const rw = rr + Math.sin(a * 3.1 + rr) * wob + (r2() - 0.5) * wob * 0.7;
+        const px = cx2 + Math.cos(a) * rw, py = cy2 + Math.sin(a) * rw * 0.98;
+        if (a === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+    };
+    const poly = (pts) => {
+      g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    };
+    const CX2 = 470, CY2 = 244, R1 = 262, R2 = 212;
+
+    /* ١) أثر الدم اللي اتشرّب في القماش حوالين الرسم */
+    for (let i = 0; i < 30; i++){
+      const a = r2() * Math.PI * 2, d = 40 + r2() * 200;
+      g.fillStyle = 'rgba(96,50,36,.09)';
+      g.beginPath(); g.ellipse(CX2 + Math.cos(a)*d, CY2 + Math.sin(a)*d*0.8, 34 + r2()*70, 26 + r2()*50, r2()*3, 0, Math.PI*2); g.fill();
+    }
+    /* ٢) بركة دم متجلط صغيرة تحت الرسم (مصدر «الحبر») */
+    for (let i = 0; i < 14; i++){
+      const a = r2() * Math.PI * 2, d = r2() * 30;
+      g.fillStyle = inkCol(0.90);
+      g.beginPath(); g.ellipse(CX2 + Math.cos(a)*d, CY2 + 176 + Math.sin(a)*d*0.7, 24 + r2()*30, 16 + r2()*20, r2()*3, 0, Math.PI*2); g.fill();
+    }
+
+    /* ٣) الدواير */
+    pass(() => ring(CX2, CY2, R1, 5), 13, 0.55, 0.85);
+    pass(() => ring(CX2, CY2, R2, 4), 9, 0.45, 0.75);
+    /* دايرة تالتة مفتوحة (قوس) */
+    pass(() => { g.beginPath(); g.arc(CX2, CY2, R1 + 34, 0.5, 2.6); }, 8, 0.35, 0.6);
+
+    /* ٤) نجمة خماسية جوه الدايرة */
+    const star = [];
+    for (let i = 0; i < 5; i++){
+      const a = -Math.PI/2 + i * (Math.PI * 4 / 5);
+      star.push([CX2 + Math.cos(a) * (R2 - 8), CY2 + Math.sin(a) * (R2 - 8)]);
+    }
+    for (let i = 0; i < 5; i++){
+      const p1 = star[i], p2 = star[(i + 2) % 5];
+      pass(() => poly([p1, p2]), 11, 0.5, 0.8);
+    }
+    /* نقط دم على رؤوس النجمة */
+    for (const pt of star){
+      g.fillStyle = inkCol(0.92);
+      g.beginPath(); g.ellipse(pt[0], pt[1], 11 + r2()*5, 10 + r2()*5, 0, 0, Math.PI*2); g.fill();
+    }
+
+    /* ٥) علامات/حروف مرسومة حوالين الدايرة */
+    /* شيفرونات فوق و تحت */
+    pass(() => poly([[CX2 - 26, CY2 - R1 - 46], [CX2, CY2 - R1 - 18], [CX2 + 26, CY2 - R1 - 46]]), 10, 0.45, 0.75);
+    pass(() => poly([[CX2 - 26, CY2 + R1 + 50], [CX2, CY2 + R1 + 22], [CX2 + 26, CY2 + R1 + 50]]), 10, 0.45, 0.75);
+    /* رونّة على الشمال: خط و عليه ٣ شُرط */
+    pass(() => poly([[CX2 - R1 - 46, CY2 - 52], [CX2 - R1 - 46, CY2 + 52]]), 9, 0.45, 0.75);
+    for (const yy of [-32, 0, 32]) pass(() => poly([[CX2 - R1 - 66, CY2 + yy], [CX2 - R1 - 26, CY2 + yy]]), 8, 0.4, 0.7);
+    /* مثلث على اليمين */
+    pass(() => poly([[CX2 + R1 + 74, CY2 - 40], [CX2 + R1 + 34, CY2 + 34], [CX2 + R1 + 114, CY2 + 34], [CX2 + R1 + 74, CY2 - 40]]), 9, 0.45, 0.75);
+    /* علامة X صغيرة جوه المثلث */
+    pass(() => poly([[CX2 + R1 + 58, CY2 - 6], [CX2 + R1 + 90, CY2 + 24]]), 7, 0.4, 0.65);
+    pass(() => poly([[CX2 + R1 + 90, CY2 - 6], [CX2 + R1 + 58, CY2 + 24]]), 7, 0.4, 0.65);
+    /* شُرط مايلة جوه الدايرة (زي علامات عدّ) */
+    for (let i = 0; i < 7; i++){
+      const a0 = -1.15 + i * 0.17;
+      pass(() => poly([
+        [CX2 + Math.cos(a0) * 120, CY2 + Math.sin(a0) * 120],
+        [CX2 + Math.cos(a0) * 142, CY2 + Math.sin(a0) * 142]
+      ]), 7, 0.35, 0.6);
+    }
+    /* ٦) رشّات متجلطة حوالين الرسم */
+    for (let i = 0; i < 120; i++){
+      const a = r2() * Math.PI * 2, d = 150 + r2() * 300;
+      const px = CX2 + Math.cos(a) * d, py = CY2 + Math.sin(a) * d * 0.8;
+      if (px < 8 || px > CW - 8 || py < 6 || py > CH - 6) continue;
+      const rr = 1.3 + r2() * r2() * 6.5;
+      g.fillStyle = inkCol(0.40 + r2() * 0.5);
+      g.beginPath(); g.ellipse(px, py, rr, rr * (0.55 + r2()*0.7), r2()*3, 0, Math.PI*2); g.fill();
+    }
+    /* ٧) خط سايل نازل ناشف من تحت الدايرة */
+    const drips = [[CX2 - 22, 168, 12], [CX2 + 30, 262, 10], [CX2 + 78, 128, 7], [CX2 - 96, 96, 6]];
+    for (const dd of drips){
+      const dx = dd[0], len = dd[1], w0 = dd[2];
+      const y0 = CY2 + R1 - 6;
+      const grd = g.createLinearGradient(0, y0, 0, y0 + len);
+      grd.addColorStop(0, 'rgba(60,17,12,.85)');
+      grd.addColorStop(0.72, 'rgba(50,14,10,.78)');
+      grd.addColorStop(1, 'rgba(38,11,8,.5)');
+      g.fillStyle = grd;
+      g.beginPath();
+      g.moveTo(dx - w0/2, y0);
+      g.quadraticCurveTo(dx - w0*0.34, y0 + len*0.6, dx - w0*0.18, y0 + len);
+      g.lineTo(dx + w0*0.18, y0 + len);
+      g.quadraticCurveTo(dx + w0*0.34, y0 + len*0.6, dx + w0/2, y0);
+      g.closePath(); g.fill();
+      g.fillStyle = 'rgba(46,13,9,.72)';
+      g.beginPath(); g.ellipse(dx, y0 + len + 2, w0*0.34, w0*0.42, 0, 0, Math.PI*2); g.fill();
+    }
+    /* ٨) حبيبات جافة */
+    for (let i = 0; i < 700; i++){
+      const px = r2()*CW, py = r2()*CH;
+      g.fillStyle = 'rgba(' + (40 + (r2()*40|0)) + ',' + (12 + (r2()*16|0)) + ',' + (10 + (r2()*12|0)) + ',' + (0.05 + r2()*0.15).toFixed(2) + ')';
+      g.fillRect(px, py, 1 + (r2()*1.6), 1 + (r2()*1.6));
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  })();
+
+  {
+    let target = null, best = 1e9;
+    for (const pnl of panelInfo){
+      if (Math.abs(pnl.rotY) > 0.01) continue;                 // الحيطة الشمالية بس
+      const d = Math.hypot(pnl.cx + 0.55, pnl.cy - 1.76);
+      if (d < best){ best = d; target = pnl; }
+    }
+    if (!target || best > 0.12){
+      const mm = addPanel(1.02, 0.60, -0.55, 1.76, -Z + 0.055, 0, false);
+      target = { m: mm, w: 1.02, h: 0.60 };
+    }
+    const bg = new THREE.PlaneGeometry(target.w * 0.98, target.h * 0.96, 2, 2);
+    const bp = bg.attributes.position;
+    for (let i = 0; i < bp.count; i++){
+      const fx = 1 - Math.abs(bp.getX(i)) / (target.w/2), fy = 1 - Math.abs(bp.getY(i)) / (target.h/2);
+      bp.setZ(i, 0.054 + 0.014 * Math.max(0, fx) * Math.max(0, fy));
+    }
+    bg.computeVertexNormals();
+    const bmat = new THREE.MeshStandardMaterial({ map: bloodTex, transparent: true, opacity: 0.97, roughness: 0.94, metalness: 0, depthWrite: false, alphaTest: 0.02 });
+    const bloodMesh = new THREE.Mesh(bg, bmat);
+    target.m.add(bloodMesh);
   }
 
   /* الأرضية: مراتب و حشوات و مخدات — كل واحدة جسم مستقل */
