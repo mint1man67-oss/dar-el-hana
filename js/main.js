@@ -66,7 +66,7 @@ class Game {
 
     const setBar = (p) => { $('load-bar').style.width = Math.round(p * 100) + '%'; };
     await this.audio.load(SFX, 'assets/sfx/', p => setBar(p * 0.35));
-    await this.audio.loadOptional(['steps_tile','steps_concrete','breath_calm','breath_heavy','pant'], 'assets/audio/');
+    await this.audio.loadOptional(['steps_tile','steps_concrete','breath_calm','breath_heavy','pant','mona_1','mona_2','mona_3','shrif_1','shrif_2','shrif_3','omsayed_1','omsayed_2'], 'assets/audio/');
     this.kit = new Kit();
     await this.kit.load(p => setBar(0.45 + p * 0.5));
     this.buildCredits();
@@ -353,7 +353,7 @@ class Game {
 
     // أحداث سكربت أول المرحلة
     if (id === 1) setTimeout(() => this.say('النداء الداخلي', 'الدكتور محمود… الشيفت بدأ. العنبر ٧ مقفول الليلة.', 4200), 2600);
-    if (id === 2) setTimeout(() => this.say('منى', 'محمود… أنت جوه؟ خلاص… أنا مستنياك.', 3800), 2200);
+    if (id === 2) setTimeout(() => { this.say('منى', 'محمود… أنت جوه؟ خلاص… أنا مستنياك.', 3800); this.audio.playVoice('mona_2', { vol: 0.9, echo: 0.5, lowpass: 1600 }); }, 2200);
     if (id === 3) setTimeout(() => this.say('—', 'الممر مش هو الممر. الأبواب مقفولة من جوه.', 3400), 1800);
     if (id === 4) setTimeout(() => this.say('—', 'الجراج كله بيهز. متوقفش.', 3000), 1800);
   }
@@ -545,6 +545,9 @@ class Game {
     const t = TAPES[it.id];
     if (!t) return;
     this.audio.play('tape', { vol: 0.8 });
+    const VOICE = { t2:['omsayed_1', 0.9, 0.0], t3:['shrif_1', 0.95, 0.0], t5:['omsayed_2', 0.85, 0.12] };
+    const v = VOICE[it.id];
+    if (v) setTimeout(() => this.audio.playVoice(v[0], { vol: v[1], echo: v[2], lowpass: 5000 }), 900);
     this.audio.loop('radio', { vol: 0.18, id: 'tapehiss' });
     $('tape').classList.remove('hidden');
     $('tape-label').textContent = t.label;
@@ -647,6 +650,7 @@ class Game {
     m.setActive(true);
     m.pos.set(8, 0, 8);
     this.audio.play('stinger', { vol: 1 });
+    setTimeout(() => this.audio.playVoice('shrif_2', { vol: 1, echo: 0, lowpass: 6000 }), 1400);
     this.card('sherif');
     this.player.shake = 1;
   }
@@ -733,6 +737,8 @@ class Game {
     $('end-title').textContent = ENDING.title;
     $('end-text').textContent = ENDING.text;
     $('ending').classList.remove('hidden');
+    setTimeout(() => this.audio.playVoice('mona_3', { vol: 1, echo: 0, lowpass: 9000 }), 1200);
+    setTimeout(() => this.audio.playVoice('shrif_3', { vol: 0.9, echo: 0, lowpass: 5000 }), 4200);
     $('fade').style.opacity = 0;
     if (document.pointerLockElement) document.exitPointerLock();
     try { localStorage.removeItem('dar-el-hana-progress'); } catch(e){}
@@ -880,6 +886,7 @@ class Game {
       if (!this.triggersDone.scream && near(17.5, 6, 6)){
         this.triggersDone.scream = true;
         this.audio.playAt('scream', { x: 17.5, z: 1.5 }, p, { vol: 0.8 });
+        setTimeout(() => this.audio.playVoice('mona_1', { vol: 0.95, echo: 0.45, lowpass: 1500 }), 1200);
         this.say('منى', 'محمود… أنا هنا. الباب مقفول من جوه.', 4200);
       }
       if (!this.triggersDone.w7 && near(17.5, 3.2, 3.5)){

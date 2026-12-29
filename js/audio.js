@@ -51,6 +51,23 @@ export class AudioSys {
     for (const n of names) if (this.buf[n]) return this.loop(n, { vol, id, rate });
     return null;
   }
+  playVoice(name, { vol = 1, echo = 0, lowpass = 2400, delay = 0.3 } = {}){
+    const b = this.buf[name];
+    if (!b || !this.ctx) return null;
+    const src = this.ctx.createBufferSource(); src.buffer = b;
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = lowpass;
+    const g = this.ctx.createGain(); g.gain.value = vol;
+    src.connect(lp); lp.connect(g); g.connect(this.master);
+    if (echo > 0){
+      const d = this.ctx.createDelay(1.0); d.delayTime.value = delay;
+      const fb = this.ctx.createGain(); fb.gain.value = Math.min(0.55, echo);
+      const wet = this.ctx.createGain(); wet.gain.value = echo * 0.85;
+      g.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(this.master);
+    }
+    src.start(0);
+    return { src, gain: g };
+  }
+
   resume(){ if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
   setVolume(v){
     this.volume = v;
