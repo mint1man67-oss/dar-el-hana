@@ -1,0 +1,146 @@
+// player.js — تحكم أول شخص + تصادم + فلاش لايت
+import * as THREE from './vendor/three.module.js';
+
+export const PLAYER_R = 0.34;
+export const EYE = 1.62;
+
+export class Player {
+  constructor(camera, audio){
+    this.camera = camera;
+    this.audio = audio;
+    this.pos = new THREE.Vector3(0, 0, 0);
+    this.yaw = 0; this.pitch = 0;
+    this.vel = new THREE.Vector3();
+    this.speed = 0;
+    this.stamina = 1;
+    this.hidden = false;
+    this.lightOn = true;
+    this.bob = 0;
+    this.stepAcc = 0;
+    this.eye = EYE;
+    this.shake = 0;
+    this.mirrorLock = 0;
+    this.noise = 0.1;
+    this.pant = 0;
+    this.breath = 'calm';
+    this.surface = 'tile';
+    this.bobAmt = 0;
+    this.stepSide = 0;
+    this.lastFootVol = 0;
+
+    const fl = new THREE.SpotLight(0xfff6e6, 62, 30, Math.PI / 6.0, 0.5, 1.25);
+    fl.position.set(0, 0, 0);
+    fl.target.position.set(0, 0, -1);
+    this.light = fl;
+    this.lightTarget = fl.target;
+    camera.add(fl);
+    camera.add(fl.target);
+    this.handLight = new THREE.PointLight(0xffe6c0, 1.6, 6, 1.8);
+    this.handLight.position.set(0.25, -0.2, -0.2);
+    camera.add(this.handLight);
+  }
+
+  reset(spawn){
+    this.pos.set(spawn.x, 0, spawn.z);
+    this.yaw = spawn.yaw || 0;
+    this.pitch = 0;
+    this.vel.set(0, 0, 0);
+    this.stamina = 1;
+    this.hidden = false;
+    this.lightOn = true;
+    this.noise = 0.1;
+    this.pant = 0;
+    this.bobAmt = 0;
+    this.updateCamera(0);
+  }
+
+  toggleLight(){
+    this.lightOn = !this.lightOn;
+    this.light.intensity = this.lightOn ? 62 : 0;
+    this.handLight.intensity = this.lightOn ? 1.6 : 0;
+    return this.lightOn;
+  }
+
+  look(dx, dy, sens){
+    this.yaw -= dx * sens;
+    this.pitch -= dy * sens;
+    this.pitch = Math.max(-1.2, Math.min(1.2, this.pitch));
+  }
+
+  forward(){
+    return new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+  }
+  right(){
+    return new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+  }
+
+  collides(x, z, colliders){
+    const r = PLAYER_R;
+    for (const c of colliders){
+      if (c.doorRef && !c.doorRef.blocked) continue;
+      if (x + r > c.x1 && x - r < c.x2 && z + r > c.z1 && z - r < c.z2) return true;
+    }
+    return false;
+  }
+
+  update(dt, input, colliders){
+    const run = input.run && this.stamina > 0.02 && (Math.abs(input.fwd) > 0.1 || Math.abs(input.strafe) > 0.1);
+    const targetSpeed = this.hidden ? 0 : (run ? 4.6 : 2.9);
+    if (run) this.stamina = Math.max(0, this.stamina - dt * 0.22);
+    else this.stamina = Math.min(1, this.stamina + dt * 0.16);
+
+    const f = this.forward(), r = this.right();
+    const wish = new THREE.Vector3()
+      .addScaledVector(f, input.fwd)
+      .addScaledVector(r, input.strafe);
+    if (wish.lengthSq() > 0) wish.normalize();
+    const desired = wish.multiplyScalar(targetSpeed);
+    this.vel.lerp(desired, Math.min(1, dt * 12));
+    this.speed = this.vel.length();
+
+    // تصادم محور بمحور
+    const nx = this.pos.x + this.vel.x * dt;
+    if (!this.collides(nx, this.pos.z, colliders)) this.pos.x = nx; else this.vel.x *= 0.2;
+    const nz = this.pos.z + this.vel.z * dt;
+    if (!this.collides(this.pos.x, nz, colliders)) this.pos.z = nz; else this.vel.z *= 0.2;
+
+    // خطوات متزامنة مع الهزة
+    this.stepAcc += this.speed * dt;
+    const stepLen = run ? 1.45 : 1.85;
+    if (this.stepAcc > stepLen){
+      this.stepAcc = 0;
+      this.stepSide ^= 1;
+      if (!this.hidden){
+        const tile = this.surface === 'tile';
+        const names = tile ? ['steps_tile', 'step_tile'] : ['steps_concrete', 'step_run', 'step_tile'];
+        this.audio.playFirst(names, {
+          vol: run ? 0.62 : 0.4, rate: (this.stepSide ? 1.0 : 0.94) + Math.random() * 0.06,
+        });
+      }
+    }
+    this.bob += this.speed * dt * (run ? 6.4 : 4.6);
+    this.bobAmt += ((this.speed > 0.4 ? (run ? 1 : 0.62) : 0) - this.bobAmt) * Math.min(1, dt * 8);
+    // النفس و الضجة
+    if (run) this.pant = Math.max(this.pant, 0.9);
+    this.pant = Math.max(0, this.pant - dt * 0.24);
+    if (this.hidden) this.noise = 0.05;
+    else if (run) this.noise = 1.0;
+    else if (this.speed > 0.4) this.noise = 0.45;
+    else this.noise = this.pant > 0.3 ? 0.55 : 0.12;
+    this.updateCamera(dt);
+  }
+
+  updateCamera(){
+    const amp = this.bobAmt * (this.hidden ? 0 : 1);
+    const bobY = Math.sin(this.bob) * 0.055 * amp;
+    const bobX = Math.cos(this.bob * 0.5) * 0.032 * amp;
+    const roll = Math.cos(this.bob * 0.5) * 0.012 * amp;
+    let shx = 0, shy = 0;
+    if (this.shake > 0){
+      shx = (Math.random() - 0.5) * this.shake * 0.06;
+      shy = (Math.random() - 0.5) * this.shake * 0.06;
+    }
+    this.camera.position.set(this.pos.x + bobX + shx, this.eye + bobY + shy, this.pos.z);
+    this.camera.rotation.set(this.pitch, this.yaw, roll, 'YXZ');
+  }
+}

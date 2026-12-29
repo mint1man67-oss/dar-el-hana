@@ -1,0 +1,922 @@
+// main.js — اللعبة: الحالة، الحلقة، التفاعل، الواجهة
+import * as THREE from './vendor/three.module.js';
+import { AudioSys, SFX } from './audio.js';
+import { Kit } from './props.js';
+import { buildWorld, WALL_H } from './world.js';
+import { Player } from './player.js';
+import { Monster } from './monsters.js';
+import { LEVELS, LEVEL_BY_ID } from './levels.js';
+import { PAPER, TAPES, LEVELS_STORY, MONSTER_CARDS, ENDING, VERSION, HINTS } from './story.js';
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+class Game {
+  constructor(){
+    this.canvas = $('gl');
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
+    this.renderer.setClearColor(0x04060a, 1);
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(72, 1, 0.08, 90);
+    this.camera.layers.enable(0);
+    this.scene.add(this.camera);
+
+    this.audio = new AudioSys();
+    this.kit = null;
+    this.world = null;
+    this.player = null;
+    this.monsters = [];
+    this.mirrors = [];
+    this.clock = new THREE.Clock();
+    this.state = 'loading';
+    this.levelId = 1;
+    this.keys = [];
+    this.readNotes = [];
+    this.readTapes = [];
+    this.flags = {};
+    this.seenCards = {};
+    this.input = { fwd: 0, strafe: 0, run: false, lookDX: 0, lookDY: 0 };
+    this.keyDown = {};
+    this.quality = 'mid';
+    this.sens = 1;
+    this.shakeOn = true;
+    this.prompt = null;
+    this.subTimer = 0;
+    this.tapeTimer = null;
+    this.fadeBusy = false;
+    this.touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    this.pointerLocked = false;
+    this.mouseDX = 0; this.mouseDY = 0;
+    this.touchLook = { active: false, id: null, x: 0, y: 0 };
+    this.stick = { active: false, id: null, x: 0, y: 0, dx: 0, dy: 0 };
+    this.lastTime = performance.now();
+    this.triggersDone = {};
+    this.ambId = null;
+  }
+
+  /* ---------------- الإعداد ---------------- */
+  async boot(){
+    const saved = this.loadPrefs();
+    this.applyQuality(saved.quality || 'mid', false);
+    this.sens = (saved.sens || 100) / 100;
+    this.shakeOn = saved.shake !== false;
+    this.audio.setVolume((saved.vol == null ? 80 : saved.vol) / 100);
+    this.seenCards = saved.seen || {};
+    this.syncSettingsUI(saved);
+
+    const setBar = (p) => { $('load-bar').style.width = Math.round(p * 100) + '%'; };
+    await this.audio.load(SFX, 'assets/sfx/', p => setBar(p * 0.35));
+    await this.audio.loadOptional(['steps_tile','steps_concrete','breath_calm','breath_heavy','pant'], 'assets/audio/');
+    this.kit = new Kit();
+    await this.kit.load(p => setBar(0.45 + p * 0.5));
+    this.buildCredits();
+    setBar(1);
+    this.bindUI();
+    this.bindInput();
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+
+    setTimeout(() => {
+      $('loading').classList.add('hidden');
+      $('menu').classList.remove('hidden');
+      this.state = 'menu';
+      this.loop();
+    }, 250);
+  }
+
+  resize(){
+    const w = window.innerWidth, h = window.innerHeight;
+    const scale = this.quality === 'low' ? 0.72 : this.quality === 'mid' ? 0.9 : 1;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1) * scale);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  applyQuality(q, doResize = true){
+    this.quality = q;
+    if (doResize) this.resize();
+  }
+
+  loadPrefs(){
+    try { return JSON.parse(localStorage.getItem('dar-el-hana-prefs') || '{}'); } catch(e){ return {}; }
+  }
+  savePrefs(){
+    try {
+      localStorage.setItem('dar-el-hana-prefs', JSON.stringify({
+        quality: this.quality, sens: Math.round(this.sens * 100),
+        vol: Math.round(this.audio.volume * 100), shake: this.shakeOn, seen: this.seenCards,
+      }));
+    } catch(e){}
+  }
+  saveProgress(){
+    try { localStorage.setItem('dar-el-hana-progress', JSON.stringify({ level: this.levelId })); } catch(e){}
+  }
+  getProgress(){
+    try { return JSON.parse(localStorage.getItem('dar-el-hana-progress') || 'null'); } catch(e){ return null; }
+  }
+
+  syncSettingsUI(p){
+    $('s-quality').value = this.quality;
+    $('s-sens').value = Math.round(this.sens * 100);
+    $('s-vol').value = Math.round(this.audio.volume * 100);
+    $('s-shake').checked = this.shakeOn;
+  }
+
+  buildCredits(){
+    const texList = [
+      ['paintedplaster017', 'Painted Plaster 017 — ambientCG (CC0)'],
+      ['tiles074', 'Tiles 074 — ambientCG (CC0)'],
+      ['concrete034', 'Concrete 034 — ambientCG (CC0)'],
+      ['metal032', 'Metal 032 — ambientCG (CC0)'],
+    ];
+    const ul = $('cr-tex');
+    texList.forEach(([k, label]) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span>${label}</span>`;
+      ul.appendChild(li);
+    });
+    fetch('assets/sfx/credits.json').then(r => r.json()).then(cr => {
+      const ul2 = $('cr-sfx');
+      Object.entries(cr).forEach(([k, v]) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span>${v.title}</span> — ${v.author} (Freesound, CC0)`;
+        ul2.appendChild(li);
+      });
+      const li = document.createElement('li');
+      li.innerHTML = '<span>Kenney Furniture Kit</span> — kenney.nl (CC0)';
+      ul2.appendChild(li);
+    }).catch(() => {});
+  }
+
+  /* ---------------- الواجهة ---------------- */
+  bindUI(){
+    const show = (id) => $(id).classList.remove('hidden');
+    const hide = (id) => $(id).classList.add('hidden');
+
+    $('m-start').onclick = () => { this.audio.resume(); this.startLevel(1, true); };
+    $('m-continue').onclick = () => {
+      const p = this.getProgress();
+      this.audio.resume();
+      this.startLevel(p && p.level ? p.level : 1, true);
+    };
+    $('m-settings').onclick = () => { hide('menu'); show('settings'); this.state = 'menu'; };
+    $('m-help').onclick = () => { hide('menu'); show('help'); };
+    $('m-credits').onclick = () => { hide('menu'); show('credits'); };
+    $('h-close').onclick = () => { hide('help'); show('menu'); };
+    $('c-close').onclick = () => { hide('credits'); show('menu'); };
+    $('s-close').onclick = () => {
+      hide('settings');
+      if (this.state === 'paused') show('pause'); else show('menu');
+    };
+    $('s-quality').onchange = (e) => { this.applyQuality(e.target.value); this.savePrefs(); };
+    $('s-sens').oninput = (e) => { this.sens = (+e.target.value) / 100; this.savePrefs(); };
+    $('s-vol').oninput = (e) => { this.audio.setVolume((+e.target.value) / 100); this.savePrefs(); };
+    $('s-shake').onchange = (e) => { this.shakeOn = e.target.checked; this.savePrefs(); };
+
+    $('p-resume').onclick = () => this.resume();
+    $('p-settings').onclick = () => { hide('pause'); show('settings'); };
+    $('p-restart').onclick = () => { hide('pause'); this.startLevel(this.levelId, true); };
+    $('p-menu').onclick = () => { hide('pause'); this.toMenu(); };
+    $('d-retry').onclick = () => { hide('dead'); this.startLevel(this.levelId, true); };
+    $('d-menu').onclick = () => { hide('dead'); this.toMenu(); };
+    $('e-again').onclick = () => { hide('ending'); this.startLevel(1, true); };
+    $('e-menu').onclick = () => { hide('ending'); this.toMenu(); };
+    $('btn-pause').onclick = () => this.pause();
+    $('btn-journal').onclick = () => this.openJournal();
+    $('j-close').onclick = () => { $('journal').classList.add('hidden'); if (this.state === 'journal') this.resume(); };
+
+    // لمس
+    if (this.touch){
+      $('touch').classList.remove('hidden');
+      const zone = $('stick-zone'), stick = $('stick');
+      const knob = stick.querySelector('i');
+      const rect = () => zone.getBoundingClientRect();
+      const start = (e) => {
+        const t = e.changedTouches[0];
+        this.stick.active = true; this.stick.id = t.identifier;
+        const r = rect();
+        this.stick.cx = r.left + 26 + 56; this.stick.cy = r.bottom - 34 - 56;
+        this.moveStick(t.clientX, t.clientY, knob);
+      };
+      const move = (e) => {
+        for (const t of e.changedTouches){
+          if (t.identifier === this.stick.id) this.moveStick(t.clientX, t.clientY, knob);
+        }
+      };
+      const end = (e) => {
+        for (const t of e.changedTouches){
+          if (t.identifier === this.stick.id){
+            this.stick.active = false; this.stick.id = null; this.stick.dx = 0; this.stick.dy = 0;
+            knob.style.transform = 'translate(0,0)';
+          }
+        }
+      };
+      this.moveStick = (x, y, k) => {
+        const dx = clamp((x - this.stick.cx) / 56, -1, 1);
+        const dy = clamp((y - this.stick.cy) / 56, -1, 1);
+        this.stick.dx = dx; this.stick.dy = dy;
+        k.style.transform = `translate(${dx * 34}px,${dy * 34}px)`;
+      };
+      zone.addEventListener('touchstart', start, { passive: true });
+      zone.addEventListener('touchmove', move, { passive: true });
+      zone.addEventListener('touchend', end, { passive: true });
+      zone.addEventListener('touchcancel', end, { passive: true });
+
+      const lookZone = $('hud');
+      const lstart = (e) => {
+        for (const t of e.changedTouches){
+          if (t.clientX > window.innerWidth * 0.42){
+            this.touchLook.active = true; this.touchLook.id = t.identifier;
+            this.touchLook.x = t.clientX; this.touchLook.y = t.clientY;
+          }
+        }
+      };
+      const lmove = (e) => {
+        for (const t of e.changedTouches){
+          if (t.identifier === this.touchLook.id){
+            this.mouseDX += (t.clientX - this.touchLook.x) * 1.6;
+            this.mouseDY += (t.clientY - this.touchLook.y) * 1.6;
+            this.touchLook.x = t.clientX; this.touchLook.y = t.clientY;
+          }
+        }
+      };
+      const lend = (e) => {
+        for (const t of e.changedTouches) if (t.identifier === this.touchLook.id) this.touchLook.active = false;
+      };
+      document.addEventListener('touchstart', lstart, { passive: true });
+      document.addEventListener('touchmove', lmove, { passive: true });
+      document.addEventListener('touchend', lend, { passive: true });
+
+      $('t-use').ontouchstart = (e) => { e.preventDefault(); this.interact(); };
+      $('t-light').ontouchstart = (e) => { e.preventDefault(); this.toggleLight(); };
+      const runBtn = $('t-run');
+      runBtn.ontouchstart = (e) => { e.preventDefault(); this.input.run = true; };
+      runBtn.ontouchend = (e) => { e.preventDefault(); this.input.run = false; };
+    } else {
+      $('touch').classList.add('hidden');
+    }
+  }
+
+  bindInput(){
+    document.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      this.keyDown[e.code] = true;
+      if (this.state === 'playing' || this.state === 'paused'){
+        if (e.code === 'KeyE') { this.interact(); }
+        if (e.code === 'KeyF') { this.toggleLight(); }
+        if (e.code === 'KeyJ') { this.state === 'playing' ? this.openJournal() : null; }
+        if (e.code === 'Escape') { this.state === 'playing' ? this.pause() : this.resume(); }
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.input.run = true;
+      } else if (this.state === 'paper' && e.code === 'KeyE'){
+        this.closePaper();
+      }
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+    });
+    document.addEventListener('keyup', (e) => {
+      this.keyDown[e.code] = false;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.input.run = false;
+    });
+    this.canvas.addEventListener('click', () => {
+      if (this.state === 'playing' && !this.touch && !this.pointerLocked) this.canvas.requestPointerLock();
+    });
+    document.addEventListener('pointerlockchange', () => {
+      this.pointerLocked = document.pointerLockElement === this.canvas;
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (this.state === 'playing' && (this.pointerLocked || this.touch === false && e.buttons === 1)){
+        this.mouseDX += e.movementX || 0;
+        this.mouseDY += e.movementY || 0;
+      }
+    });
+  }
+
+  /* ---------------- مراحل ---------------- */
+  async startLevel(id, reset = true){
+    this.levelId = id;
+    this.state = 'loading';
+    ['menu','dead','ending','pause','paper','journal','settings','help','credits'].forEach(k => $(k).classList.add('hidden'));
+    this.keys = []; this.flags = {}; this.triggersDone = {};
+    if (reset){ this.readNotes = []; this.readTapes = []; }
+    const def = LEVEL_BY_ID(id);
+    // نظّف العالم القديم
+    if (this.world){ this.world.dispose(); this.world = null; }
+    this.monsters.forEach(m => m.dispose()); this.monsters = [];
+    this.mirrors.forEach(m => this.scene.remove(m.plane)); this.mirrors = [];
+    this.scene.fog = new THREE.FogExp2(def.fog.color, def.fog.density);
+    this.audio.stopAllLoops();
+
+    // كارت المرحلة
+    const st = LEVELS_STORY[id];
+    $('lc-num').textContent = st.num;
+    $('lc-name').textContent = st.title;
+    $('lc-sub').textContent = st.sub;
+    $('levelcard').classList.remove('hidden');
+    $('fade').style.opacity = 1;
+
+    await new Promise(r => setTimeout(r, 60));
+    this.world = await buildWorld({ scene: this.scene, kit: this.kit, def, quality: this.quality, audio: this.audio });
+
+    if (!this.player){
+      this.player = new Player(this.camera, this.audio);
+    }
+    this.player.reset(def.spawn);
+    this.player.surface = (def.variant === 'clean' || def.variant === 'ward7') ? 'tile' : 'concrete';
+    this.camera.layers.enable(0);
+
+    // مرايات
+    for (const mdef of (def.mirrors || [])) this.addMirror(mdef);
+
+    // وحوش
+    for (const m of (def.monsters || [])){
+      const mon = new Monster(m.type, m.x, m.z, this.world, this.audio);
+      mon.setActive(!!m.active);
+      this.monsters.push(mon);
+    }
+
+    // أمبيانس
+    const amb = (def.variant === 'garage') ? 'amb_garage' : 'amb_ward';
+    this.audio.loop(amb, { vol: 0.55, id: 'amb' });
+
+    this.setObjective(this.objectiveText());
+    this.updateKeysUI();
+    $('hud').classList.remove('hidden');
+    $('fade').style.opacity = 1;
+    setTimeout(() => { $('levelcard').classList.add('hidden'); $('fade').style.opacity = 0; }, 1400);
+    this.state = 'playing';
+    this.clock.getDelta();
+    this.saveProgress();
+    if (!this.touch) this.canvas.requestPointerLock && this.canvas.requestPointerLock();
+
+    // أحداث سكربت أول المرحلة
+    if (id === 1) setTimeout(() => this.say('النداء الداخلي', 'الدكتور محمود… الشيفت بدأ. العنبر ٧ مقفول الليلة.', 4200), 2600);
+    if (id === 2) setTimeout(() => this.say('منى', 'محمود… أنت جوه؟ خلاص… أنا مستنياك.', 3800), 2200);
+    if (id === 3) setTimeout(() => this.say('—', 'الممر مش هو الممر. الأبواب مقفولة من جوه.', 3400), 1800);
+    if (id === 4) setTimeout(() => this.say('—', 'الجراج كله بيهز. متوقفش.', 3000), 1800);
+  }
+
+  toMenu(){
+    this.state = 'menu';
+    $('hud').classList.add('hidden');
+    $('menu').classList.remove('hidden');
+    this.audio.stopAllLoops();
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  objectiveText(){
+    const id = this.levelId;
+    if (id === 1){
+      if (!this.readNotes.includes('n1')) return LEVELS_STORY[1].objectives.start;
+      if (!this.keys.includes('k1')) return LEVELS_STORY[1].objectives.gotNote;
+      return LEVELS_STORY[1].objectives.gotKey;
+    }
+    if (id === 2){
+      const files = this.readNotes.filter(n => ['n2','n5','n6','n9','n11'].includes(n)).length;
+      if (files < 3) return `اقرا ٣ ملفات (${files} / ٣)`;
+      return 'روح لأوضة المراية في آخر العنبر، بعدين اطلع من باب السلم';
+    }
+    if (id === 3){
+      if (!this.keys.includes('k7')) {
+        const got = this.keys.length;
+        return `لاقي مفتاح السلم. المفاتيح اللي معاك: ${got}`;
+      }
+      return 'روح لباب السلم في المخزن الغربي و انزل';
+    }
+    if (id === 4) return LEVELS_STORY[4].objectives.start;
+    return '';
+  }
+
+  setObjective(t){
+    $('obj-text').textContent = t;
+  }
+  updateKeysUI(){
+    const el = $('keys');
+    el.innerHTML = '';
+    const labels = { k1:'العنبر ٧', k2:'أوضة ٢', k3:'العلاج', k4:'المخزن', k5:'الأرشيف', k6:'الاستقبال', k7:'السلم', k8:'أوضة ٢', k9:'المخزن' };
+    for (const k of this.keys){
+      const d = document.createElement('div');
+      d.className = 'k';
+      d.innerHTML = `<b>⚿</b> ${labels[k] || ''}`;
+      el.appendChild(d);
+    }
+  }
+
+  /* ---------------- المرايا ---------------- */
+  addMirror(mdef){
+    const rt = new THREE.WebGLRenderTarget(256, 192, { depthBuffer: true });
+    const mat = new THREE.MeshBasicMaterial({ map: rt.texture });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(mdef.w, mdef.h), mat);
+    plane.position.set(mdef.x, mdef.y || 1.5, mdef.z);
+    plane.rotation.y = mdef.rot || 0;
+    this.scene.add(plane);
+    const cam = new THREE.PerspectiveCamera(70, mdef.w / mdef.h, 0.1, 40);
+    cam.layers.enable(1);
+    this.mirrors.push({ plane, rt, cam, def: mdef, tick: 0 });
+  }
+
+  updateMirrors(dt){
+    for (const m of this.mirrors){
+      const d = Math.hypot(this.player.pos.x - m.def.x, this.player.pos.z - m.def.z);
+      m.tick += dt;
+      if (d > 12 || m.tick < 0.1) continue;
+      m.tick = 0;
+      const n = new THREE.Vector3(Math.sin(m.def.rot || 0), 0, Math.cos(m.def.rot || 0));
+      const p = new THREE.Vector3(m.def.x, m.def.y || 1.5, m.def.z);
+      const cp = this.camera.position.clone();
+      const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
+      const rp = cp.clone().sub(n.clone().multiplyScalar(2 * cp.clone().sub(p).dot(n)));
+      const rd = dir.clone().sub(n.clone().multiplyScalar(2 * dir.dot(n)));
+      m.cam.position.copy(rp);
+      m.cam.up.set(0, 1, 0);
+      m.cam.lookAt(rp.clone().add(rd));
+      const old = this.renderer.getRenderTarget();
+      this.renderer.setRenderTarget(m.rt);
+      this.renderer.clear();
+      this.renderer.render(this.scene, m.cam);
+      this.renderer.setRenderTarget(old);
+    }
+  }
+
+  /* ---------------- التفاعل ---------------- */
+  nearestInteractable(){
+    if (!this.world || this.player.hidden) return null;
+    const camDir = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
+    let best = null, bestScore = -1;
+    for (const it of this.world.interactables){
+      if (!it.enabled) continue;
+      const d = Math.hypot(it.pos.x - this.player.pos.x, it.pos.z - this.player.pos.z);
+      if (d > (it.radius || 2.2)) continue;
+      const to = new THREE.Vector3(it.pos.x - this.player.pos.x, 0, it.pos.z - this.player.pos.z).normalize();
+      const dot = to.dot(new THREE.Vector3(camDir.x, 0, camDir.z).normalize());
+      if (dot < 0.25) continue;
+      const score = dot - d * 0.08;
+      if (score > bestScore){ bestScore = score; best = it; }
+    }
+    return best;
+  }
+
+  updatePrompt(){
+    const it = this.nearestInteractable();
+    this.prompt = it;
+    const el = $('prompt');
+    if (!it){ el.classList.add('hidden'); return; }
+    let label = it.label;
+    if (it.kind === 'door'){
+      const d = it.door;
+      if (d.locked) label = d.label + ' — مقفول';
+      else label = (d.opened ? 'اقفل ' : 'افتح ') + d.label;
+    } else if (it.kind === 'note') label = 'اقرا ' + (PAPER[it.id] ? PAPER[it.id].title : 'ورقة');
+    else if (it.kind === 'tape') label = 'شغّل ' + (TAPES[it.id] ? TAPES[it.id].label : 'تسجيل');
+    else if (it.kind === 'key') label = 'خد ' + it.label;
+    else if (it.kind === 'hide') label = 'استخبى — ' + it.label;
+    $('prompt-text').textContent = label;
+    $('prompt-key').textContent = this.touch ? 'استخدم' : 'E';
+    el.classList.remove('hidden');
+  }
+
+  interact(){
+    if (this.state === 'paper'){ this.closePaper(); return; }
+    if (this.state !== 'playing') return;
+    if (this.player.hidden){ this.unhide(); return; }
+    const it = this.nearestInteractable();
+    if (!it) return;
+    if (it.kind === 'door') this.useDoor(it.door);
+    else if (it.kind === 'note') this.readNote(it);
+    else if (it.kind === 'tape') this.playTape(it);
+    else if (it.kind === 'key') this.takeKey(it);
+    else if (it.kind === 'hide') this.hide(it);
+  }
+
+  useDoor(d){
+    if (d.locked){
+      if (d.key && this.keys.includes(d.key)){
+        d.locked = false;
+        this.say('—', 'المفتاح دخل. الباب اتفتح.', 2200);
+      } else {
+        this.audio.playAt('door_locked', d.pos, this.player.pos, { vol: 0.8 });
+        this.hint(HINTS.doorLocked);
+        return;
+      }
+    }
+    d.opened = !d.opened;
+    this.audio.playAt(d.opened ? 'door_open' : 'door_close', d.pos, this.player.pos, { vol: 0.85, rate: 0.9 + Math.random() * 0.15 });
+    if (d.opened && d.lockBehind && !d.lockPending){
+      d.lockPending = true;
+      setTimeout(() => {
+        if (!this.world || !this.world.doors.includes(d)) return;
+        if (Math.hypot(this.player.pos.x - d.x, this.player.pos.z - d.z) > 2.2){
+          d.opened = false; d.locked = true; d.lockPending = false;
+          this.audio.playAt('door_slam', d.pos, this.player.pos, { vol: 0.9 });
+          this.hint(HINTS.doorLockBehind);
+        } else d.lockPending = false;
+      }, 900);
+    }
+  }
+
+  readNote(it){
+    const p = PAPER[it.id];
+    if (!p) return;
+    this.audio.play('paper', { vol: 0.6 });
+    $('paper-kind').textContent = p.kind;
+    $('paper-date').textContent = p.date;
+    $('paper-title').textContent = p.title;
+    $('paper-body').textContent = p.body;
+    $('paper').classList.remove('hidden');
+    if (document.pointerLockElement) document.exitPointerLock();
+    this.state = 'paper';
+    if (!this.readNotes.includes(it.id)) this.readNotes.push(it.id);
+    it.enabled = false;
+    if (it.item) it.item.taken = true;
+    if (it.item && it.item.mesh) it.item.mesh.visible = false;
+    this.afterStoryPickup(it.id);
+    this.setObjective(this.objectiveText());
+  }
+
+  closePaper(){
+    $('paper').classList.add('hidden');
+    this.state = 'playing';
+    if (!this.touch) this.canvas.requestPointerLock && this.canvas.requestPointerLock();
+  }
+
+  playTape(it){
+    const t = TAPES[it.id];
+    if (!t) return;
+    this.audio.play('tape', { vol: 0.8 });
+    this.audio.loop('radio', { vol: 0.18, id: 'tapehiss' });
+    $('tape').classList.remove('hidden');
+    $('tape-label').textContent = t.label;
+    $('tape-text').textContent = '';
+    let i = 0;
+    const step = () => {
+      if (i >= t.lines.length){
+        this.audio.stopLoop('tapehiss', 0.3);
+        $('tape').classList.add('hidden');
+        this.tapeTimer = null;
+        return;
+      }
+      const [who, line] = t.lines[i++];
+      $('tape-text').innerHTML = `<b style="color:#d9695e">${who}:</b> ${line}`;
+      this.tapeTimer = setTimeout(step, 2600);
+    };
+    step();
+    if (!this.readTapes.includes(it.id)) this.readTapes.push(it.id);
+    it.enabled = false;
+    if (it.item) it.item.taken = true;
+    this.afterStoryPickup(it.id);
+  }
+
+  takeKey(it){
+    if (this.keys.includes(it.id)) return;
+    this.keys.push(it.id);
+    this.audio.play('key_pickup', { vol: 0.9 });
+    this.updateKeysUI();
+    it.enabled = false;
+    if (it.item){ it.item.taken = true; if (it.item.mesh) it.item.mesh.visible = false; if (it.item.mesh && it.item.mesh.userData.halo) it.item.mesh.userData.halo.intensity = 0; }
+    this.hint('خدت ' + it.label);
+    this.setObjective(this.objectiveText());
+    this.checkExitReady();
+  }
+
+  hide(it){
+    // لو فيه وحش قريب، الاستخباء مش هينفع
+    const near = this.monsters.find(m => m.active && m.pos.distanceTo(this.player.pos) < 2.2 && m.type !== 'fasam');
+    if (near){ this.hint('مش دلوقتي. هو قريب.'); return; }
+    this.player.hidden = true;
+    this.player.eye = it.hide.type === 'desk' ? 0.75 : 1.45;
+    this.player.pos.set(it.hide.x, 0, it.hide.z);
+    this.player.yaw = it.hide.rot + Math.PI;
+    this.player.updateCamera(0);
+    this.audio.play('locker', { vol: 0.8 });
+    this.say('—', 'أنت جوه. اطلع بـ E لما تكون آمن.', 2600);
+    if (!this.flags['hintHide']){ this.flags['hintHide'] = true; this.hint(HINTS.locker); }
+  }
+
+  unhide(){
+    this.player.hidden = false;
+    this.player.eye = 1.62;
+    this.player.updateCamera(0);
+    this.audio.play('locker', { vol: 0.7, rate: 1.1 });
+  }
+
+  toggleLight(){
+    const on = this.player.toggleLight();
+    this.audio.play('buzz', { vol: 0.2 });
+    this.hint(on ? 'الفلاش لايت شغال' : 'الفلاش لايت مقفول');
+  }
+
+  /* ---------------- حكاية / أحداث ---------------- */
+  afterStoryPickup(id){
+    if (this.levelId === 1 && id === 'n1'){
+      this.say('النداء الداخلي', 'الدكتور محمود… في صوت جاي من العنبر ٧. متجاوبش.', 3800);
+    }
+    if (this.levelId === 2 && !this.flags['wardChange'] && ['n2','n5','n6','n9','n11'].includes(id)){
+      this.flags['wardChange'] = true;
+      this.worldChange();
+    }
+    if (this.levelId === 3 && id === 'n7'){
+      this.say('—', 'نفس الاستقبال. نفس الورقة. بس الحبر بايت.', 3200);
+    }
+  }
+
+  worldChange(){
+    // العنبر بيتغيّر: إضاءة حمرا، الوحش بيصحى
+    this.audio.play('stinger', { vol: 0.9 });
+    this.scene.fog.density = 0.06;
+    for (const L of this.world.lights){ L.base *= 0.7; L.flicker = 0.9; L.light.color.setHex(0xff9a7a); }
+    const m = this.monsters.find(x => x.type === 'waswas');
+    if (m){ m.setActive(true); m.pos.set(24, 0, 4.6); }
+    this.card('waswas');
+    this.say('منى', 'محمود… أنت مش دكتور هنا. أنت عارف كده، صح؟', 4200);
+    this.player.shake = 1;
+  }
+
+  card(type){
+    if (this.seenCards[type]) return;
+    this.seenCards[type] = true; this.savePrefs();
+    const c = MONSTER_CARDS[type];
+    if (!c) return;
+    this.say(c.name, c.rule, 5200);
+  }
+
+  startChase(){
+    const m = this.monsters.find(x => x.type === 'sherif');
+    if (!m) return;
+    m.setActive(true);
+    m.pos.set(8, 0, 8);
+    this.audio.play('stinger', { vol: 1 });
+    this.card('sherif');
+    this.player.shake = 1;
+  }
+
+  say(who, text, ms = 3200){
+    $('subs-who').textContent = who ? who + ':' : '';
+    $('subs-text').textContent = text;
+    $('subs').classList.remove('hidden');
+    clearTimeout(this.subTimer);
+    this.subTimer = setTimeout(() => $('subs').classList.add('hidden'), ms);
+  }
+
+  hint(text){
+    $('hint').textContent = text;
+    $('hint').classList.remove('hidden');
+    clearTimeout(this.hintTimer);
+    this.hintTimer = setTimeout(() => $('hint').classList.add('hidden'), 3200);
+  }
+
+  caught(type){
+    if (this.state !== 'playing') return;
+    this.state = 'dead';
+    this.audio.play('stinger', { vol: 1 });
+    this.audio.play('scream', { vol: 0.8 });
+    this.audio.stopAllLoops();
+    const titles = {
+      waswas: ['الوسواس لحقك', 'الباب اللي قفلته وراك كان آخر باب.'],
+      fasam: ['الفصام كان وراك', 'مكنش محتاج يتحرك. أنت اللي رحت له.'],
+      araq: ['الأرق وصلك', 'قفت. ده كل اللي كان محتاجه.'],
+      sherif: ['شريف لحقك', 'مفيش حد بيخرج من الدورة بالطريقة دي.'],
+    };
+    const [t, s] = titles[type] || ['لقيتك', ''];
+    $('dead-title').textContent = t;
+    $('dead-sub').textContent = s;
+    $('dead').classList.remove('hidden');
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  /* ---------------- الخروج من المرحلة ---------------- */
+  checkExitReady(){
+    const ex = this.world.exits[0];
+    const need = this.world.def.exit.need;
+    let ready = true;
+    if (need && need !== 'run') ready = this.keys.includes(need);
+    if (need === 'files3') ready = this.readNotes.filter(n => ['n2','n5','n6','n9','n11'].includes(n)).length >= 3;
+    if (need === 'run') ready = true;
+    ex.ready = ready;
+    return ready;
+  }
+
+  updateExit(){
+    if (!this.world) return;
+    const ex = this.world.exits[0];
+    const p = this.player.pos;
+    const inside = p.x > ex.x1 && p.x < ex.x2 && p.z > ex.z1 && p.z < ex.z2;
+    if (!inside) { ex.warned = false; return; }
+    if (!this.checkExitReady()){
+      if (!ex.warned){
+        ex.warned = true;
+        this.hint(this.world.def.exit.need === 'files3' ? 'لسه. محتاج تفهم الحكاية الأول.' : HINTS.doorLocked);
+      }
+      return;
+    }
+    this.finishLevel();
+  }
+
+  finishLevel(){
+    if (this.fadeBusy) return;
+    this.fadeBusy = true;
+    this.state = 'cutscene';
+    this.audio.play('door_slam', { vol: 0.9 });
+    $('fade').style.opacity = 1;
+    setTimeout(() => {
+      this.fadeBusy = false;
+      if (this.levelId >= 4){ this.showEnding(); }
+      else { this.startLevel(this.levelId + 1, false); }
+    }, 1100);
+  }
+
+  showEnding(){
+    this.state = 'ending';
+    this.audio.stopAllLoops();
+    $('hud').classList.add('hidden');
+    $('end-title').textContent = ENDING.title;
+    $('end-text').textContent = ENDING.text;
+    $('ending').classList.remove('hidden');
+    $('fade').style.opacity = 0;
+    if (document.pointerLockElement) document.exitPointerLock();
+    try { localStorage.removeItem('dar-el-hana-progress'); } catch(e){}
+  }
+
+  /* ---------------- الوقفة و اليوميات ---------------- */
+  pause(){
+    if (this.state !== 'playing') return;
+    this.state = 'paused';
+    $('pause').classList.remove('hidden');
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  resume(){
+    if (this.state !== 'paused') return;
+    $('pause').classList.add('hidden');
+    $('settings').classList.add('hidden');
+    $('journal').classList.add('hidden');
+    this.state = 'playing';
+    this.clock.getDelta();
+    if (!this.touch) this.canvas.requestPointerLock && this.canvas.requestPointerLock();
+  }
+
+  openJournal(){
+    if (this.state !== 'playing') return;
+    this.state = 'journal';
+    if (document.pointerLockElement) document.exitPointerLock();
+    const list = $('jr-list');
+    list.innerHTML = '';
+    const items = [
+      ...this.readNotes.map(id => ({ id, kind:'note', t: PAPER[id] })),
+      ...this.readTapes.map(id => ({ id, kind:'tape', t: TAPES[id] })),
+    ];
+    if (!items.length){ list.innerHTML = '<div class="jr-empty">لسه مفيش حاجة. دور على أوراق و أشرطة.</div>'; }
+    for (const it of items){
+      const d = document.createElement('div');
+      d.className = 'jr-item';
+      d.innerHTML = `<b>${it.t.title || it.t.label}</b><span>${it.kind === 'note' ? 'ورقة' : 'تسجيل'} — ${it.t.date || it.t.dur || ''}</span>`;
+      d.onclick = () => {
+        if (it.kind === 'note'){
+          $('journal').classList.add('hidden');
+          $('paper-kind').textContent = it.t.kind; $('paper-date').textContent = it.t.date;
+          $('paper-title').textContent = it.t.title; $('paper-body').textContent = it.t.body;
+          $('paper').classList.remove('hidden');
+          this.state = 'paper';
+        } else {
+          const fake = { id: it.id, item: null, enabled: true };
+          this.playTape(fake);
+          $('journal').classList.add('hidden');
+          this.state = 'playing';
+        }
+      };
+      list.appendChild(d);
+    }
+    $('journal').classList.remove('hidden');
+  }
+
+  /* ---------------- الحلقة ---------------- */
+  loop(){
+    requestAnimationFrame(() => this.loop());
+    const dt = Math.min(0.05, this.clock.getDelta());
+    this.frame(dt);
+  }
+
+  frame(dt){
+    if (this.state === 'playing' && this.world && this.player){
+      // حركة
+      let fwd = 0, strafe = 0;
+      if (this.keyDown['KeyW'] || this.keyDown['ArrowUp']) fwd += 1;
+      if (this.keyDown['KeyS'] || this.keyDown['ArrowDown']) fwd -= 1;
+      if (this.keyDown['KeyD'] || this.keyDown['ArrowRight']) strafe += 1;
+      if (this.keyDown['KeyA'] || this.keyDown['ArrowLeft']) strafe -= 1;
+      if (this.touch && this.stick.active){ fwd += -this.stick.dy; strafe += this.stick.dx; }
+      fwd = clamp(fwd, -1, 1); strafe = clamp(strafe, -1, 1);
+      this.input.fwd = fwd; this.input.strafe = strafe;
+
+      if (this.mouseDX || this.mouseDY){
+        this.player.look(this.mouseDX * 0.0022 * this.sens, this.mouseDY * 0.0022 * this.sens, 1);
+        this.mouseDX = 0; this.mouseDY = 0;
+      }
+      if (!this.player.hidden){
+        this.player.update(dt, this.input, this.world.colliders);
+      } else {
+        this.player.updateCamera(0);
+      }
+      // ستامينا
+      const st = $('stamina');
+      if (this.player.stamina < 0.99 && !this.player.hidden){ st.classList.add('on'); st.querySelector('i').style.width = (this.player.stamina * 100) + '%'; }
+      else st.classList.remove('on');
+
+      this.updateBreath(dt);
+      this.world.update(dt, this.player);
+      for (const m of this.monsters) m.update(dt, this.player, this);
+      this.updatePrompt();
+      this.updateExit();
+      this.updateMirrors(dt);
+      this.dangerMeter();
+      this.checkTriggers();
+
+      if (this.player.shake > 0 && this.shakeOn) this.player.shake = Math.max(0, this.player.shake - dt * 0.8);
+      this.player.shake = 0;
+    }
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  updateBreath(dt){
+    const p = this.player;
+    if (!p) return;
+    let state = 'calm';
+    if (p.pant > 0.55) state = 'pant';
+    else if (p.speed > 3.4) state = 'heavy';
+    if (state !== p.breath){
+      p.breath = state;
+      this.audio.stopLoop('breathstate', 0.35);
+      if (state === 'pant') this.audio.loopFirst(['pant', 'breath_heavy', 'breath'], { vol: 0.5, id: 'breathstate', rate: 1.05 });
+      else if (state === 'heavy') this.audio.loopFirst(['breath_heavy', 'breath'], { vol: 0.45, id: 'breathstate', rate: 1 });
+      else this.audio.loopFirst(['breath_calm', 'breath'], { vol: 0.22, id: 'breathstate', rate: 0.85 });
+    }
+    const base = state === 'pant' ? 0.55 : state === 'heavy' ? 0.45 : 0.2;
+    this.audio.setLoopVol('breathstate', base * (1 - Math.min(0.5, p.stamina * 0.2)) * (p.hidden ? 0.5 : 1));
+  }
+
+  dangerMeter(){
+    let d = 99;
+    for (const m of this.monsters){
+      if (!m.active) continue;
+      d = Math.min(d, m.pos.distanceTo(this.player.pos));
+    }
+    const el = $('danger');
+    const v = d < 14 ? clamp(1 - d / 14, 0, 1) : 0;
+    el.style.opacity = (v * 0.85).toFixed(2);
+    if (d < 9){
+      if (!this.audio.loops.has('heart')) this.audio.loop('heart', { vol: 0.1, id: 'heart' });
+      this.audio.setLoopVol('heart', clamp(0.55 * (1 - d / 12), 0, 0.6));
+    } else if (this.audio.loops.has('heart')) {
+      this.audio.stopLoop('heart', 0.6);
+    }
+  }
+
+  checkTriggers(){
+    const id = this.levelId;
+    const p = this.player.pos;
+    const near = (x, z, r) => Math.hypot(p.x - x, p.z - z) < r;
+    if (id === 1){
+      if (!this.triggersDone.scream && near(17.5, 6, 6)){
+        this.triggersDone.scream = true;
+        this.audio.playAt('scream', { x: 17.5, z: 1.5 }, p, { vol: 0.8 });
+        this.say('منى', 'محمود… أنا هنا. الباب مقفول من جوه.', 4200);
+      }
+      if (!this.triggersDone.w7 && near(17.5, 3.2, 3.5)){
+        this.triggersDone.w7 = true;
+        this.audio.play('whisper', { vol: 0.5 });
+        this.hint('الباب بارد. الصوت جاي من الناحية التانية.');
+      }
+    }
+    if (id === 2){
+      if (!this.triggersDone.mirror && near(11.6, 18.5, 4.5)){
+        this.triggersDone.mirror = true;
+        this.card('fasam');
+        this.audio.play('whisper', { vol: 0.7 });
+        this.say('—', 'في المراية… فيه حد واقف وراك.', 3600);
+      }
+    }
+    if (id === 4){
+      if (!this.triggersDone.chase && p.z > 13){
+        this.triggersDone.chase = true;
+        this.say('—', 'اجري.', 2200);
+        this.startChase();
+      }
+    }
+    if (id === 3){
+      if (!this.triggersDone.araq && near(16.5, 28, 6)){
+        this.triggersDone.araq = true;
+        this.card('araq');
+        this.audio.play('growl', { vol: 0.7 });
+      }
+      if (!this.triggersDone.fasam && near(17, 10, 5)){
+        this.triggersDone.fasam = true;
+        this.card('fasam');
+      }
+    }
+  }
+}
+
+/* ---------------- التشغيل ---------------- */
+const game = new Game();
+window.__game = game;
+game.boot().catch(e => {
+  console.error(e);
+  document.getElementById('load-note').textContent = 'حصل خطأ في التحميل: ' + e.message;
+});

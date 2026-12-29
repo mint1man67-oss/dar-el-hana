@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070a">
+<title>دار الهنا — لعبة رعب</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="grain"></div>
+  <div id="vignette"></div>
+
+  <!-- ============ HUD ============ -->
+  <div id="hud" class="hidden">
+    <div id="crosshair"></div>
+    <div id="objective">
+      <span class="obj-cap">المهمة</span>
+      <span id="obj-text">—</span>
+    </div>
+    <div id="keys"></div>
+    <div id="prompt" class="hidden"><kbd id="prompt-key">E</kbd><span id="prompt-text"></span></div>
+    <div id="subs" class="hidden"><span id="subs-who"></span><span id="subs-text"></span></div>
+    <div id="hint" class="hidden"></div>
+    <div id="danger"></div>
+    <div id="stamina"><i></i></div>
+    <div id="corner">
+      <button id="btn-pause" class="icon" title="إيقاف مؤقت">❚❚</button>
+      <button id="btn-journal" class="icon" title="الأوراق">📄</button>
+    </div>
+  </div>
+
+  <!-- ============ touch ============ -->
+  <div id="touch" class="hidden">
+    <div id="stick-zone"><div id="stick"><i></i></div></div>
+    <div id="touch-btns">
+      <button id="t-run" class="tbtn">جري</button>
+      <button id="t-use" class="tbtn big">استخدم</button>
+      <button id="t-light" class="tbtn">ضوء</button>
+    </div>
+  </div>
+
+  <!-- ============ loading ============ -->
+  <div id="loading" class="screen">
+    <div class="load-box">
+      <div class="load-title">دار الهنا</div>
+      <div class="bar"><i id="load-bar"></i></div>
+      <div id="load-note">بنجهّز المستشفى…</div>
+    </div>
+  </div>
+
+  <!-- ============ main menu ============ -->
+  <div id="menu" class="screen hidden">
+    <div class="menu-inner">
+      <div class="logo">
+        <div class="logo-mark"></div>
+        <h1>دار الهنا</h1>
+        <p class="tag">مستشفى نفسي. عنبر مقفول. صوت بيعرفك بالاسم.</p>
+      </div>
+      <div class="menu-btns">
+        <button class="btn primary" id="m-start">ابدأ</button>
+        <button class="btn" id="m-continue">كمّل من آخر مرحلة</button>
+        <button class="btn" id="m-settings">الإعدادات</button>
+        <button class="btn" id="m-help">إزاي تلعب</button>
+        <button class="btn" id="m-credits">الكريديتس</button>
+      </div>
+      <div class="menu-foot">
+        <span id="ver">v1.0.0</span> · صوت و لمس و كيبورد · كل الأصوات و التكسشرز CC0
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ settings ============ -->
+  <div id="settings" class="screen hidden">
+    <div class="panel">
+      <h2>الإعدادات</h2>
+      <label class="row">الجودة
+        <select id="s-quality">
+          <option value="low">منخفضة (أسرع)</option>
+          <option value="mid" selected>متوسطة</option>
+          <option value="high">عالية</option>
+        </select>
+      </label>
+      <label class="row">حساسية الماوس
+        <input id="s-sens" type="range" min="20" max="300" value="100">
+      </label>
+      <label class="row">الصوت
+        <input id="s-vol" type="range" min="0" max="100" value="80">
+      </label>
+      <label class="row">اهتزاز الشاشة
+        <input id="s-shake" type="checkbox" checked>
+      </label>
+      <div class="row small">لو الجهاز بطيء: اختار «منخفضة» و صغّر نافذة المتصفح.</div>
+      <button class="btn primary" id="s-close">تم</button>
+    </div>
+  </div>
+
+  <!-- ============ help ============ -->
+  <div id="help" class="screen hidden">
+    <div class="panel">
+      <h2>إزاي تلعب</h2>
+      <div class="help-grid">
+        <div><b>WASD / الأسهم</b><span>تمشي</span></div>
+        <div><b>Shift</b><span>تجري (لمدة قصيرة)</span></div>
+        <div><b>ماوس</b><span>تبص حوالين</span></div>
+        <div><b>E</b><span>تفتح / تاخد / تستخبى</span></div>
+        <div><b>F</b><span>الفلاش لايت</span></div>
+        <div><b>J</b><span>الأوراق و التسجيلات اللي جمعتها</span></div>
+        <div><b>Esc</b><span>إيقاف مؤقت</span></div>
+      </div>
+      <h3>الأرواح التلاتة — قاعدة واحدة لكل واحدة</h3>
+      <ul class="rules">
+        <li><b>الوسواس</b> — بيقفل كل باب تفتحه وراك. متفضلش واقف في ممر.</li>
+        <li><b>الفصام</b> — مش بيبان غير في المراية، و هو في الحقيقة واقف وراك. متلفش و تمشي عليه.</li>
+        <li><b>الأرق</b> — مابيتحركش و انت بتتحرك. أول ما تقف، بيبدأ يمشي.</li>
+      </ul>
+      <div class="row small">على الموبايل: عصاية تحت شمال، و اسحب على الشاشة عشان تبص.</div>
+      <button class="btn primary" id="h-close">تم</button>
+    </div>
+  </div>
+
+  <!-- ============ credits ============ -->
+  <div id="credits" class="screen hidden">
+    <div class="panel">
+      <h2>الكريديتس</h2>
+      <p class="small">الحكاية: نعنع. اللعبة: مبنية بـ Three.js.</p>
+      <h3>تكسشرز — CC0 (ambientCG)</h3>
+      <ul id="cr-tex" class="cred-list"></ul>
+      <h3>أصوات — CC0 (Freesound)</h3>
+      <ul id="cr-sfx" class="cred-list"></ul>
+      <p class="small">كل الأصوات و التكسشرز مرخّصة CC0 / Creative Commons Zero. الأثاث و الشخصيات مبنية بالكود (أشكال هندسية) مش موديلات من النت.</p>
+      <button class="btn primary" id="c-close">رجوع</button>
+    </div>
+  </div>
+
+  <!-- ============ pause ============ -->
+  <div id="pause" class="screen hidden">
+    <div class="panel narrow">
+      <h2>وقفة</h2>
+      <button class="btn primary" id="p-resume">كمّل</button>
+      <button class="btn" id="p-settings">الإعدادات</button>
+      <button class="btn" id="p-restart">من أول المرحلة</button>
+      <button class="btn" id="p-menu">القائمة الرئيسية</button>
+    </div>
+  </div>
+
+  <!-- ============ paper / note reader ============ -->
+  <div id="paper" class="screen hidden">
+    <div class="paper-sheet">
+      <div class="paper-head"><span id="paper-kind">ورقة</span><span id="paper-date"></span></div>
+      <h3 id="paper-title"></h3>
+      <div id="paper-body"></div>
+      <div class="paper-foot">اضغط E أو اقرأ بره عشان تقفل</div>
+    </div>
+  </div>
+
+  <!-- ============ journal ============ -->
+  <div id="journal" class="screen hidden">
+    <div class="panel wide">
+      <h2>الأوراق و التسجيلات</h2>
+      <div id="jr-list" class="jr-list"></div>
+      <button class="btn primary" id="j-close">قفل</button>
+    </div>
+  </div>
+
+  <!-- ============ tape player ============ -->
+  <div id="tape" class="hidden">
+    <div class="tape-box">
+      <div class="tape-reel"></div>
+      <div class="tape-meta"><span id="tape-label">تسجيل</span><span id="tape-time">00:00</span></div>
+      <div id="tape-text"></div>
+    </div>
+  </div>
+
+  <!-- ============ level card ============ -->
+  <div id="levelcard" class="hidden">
+    <div class="lc-num" id="lc-num">المرحلة ١</div>
+    <div class="lc-name" id="lc-name">الشيفت</div>
+    <div class="lc-sub" id="lc-sub"></div>
+  </div>
+
+  <!-- ============ death ============ -->
+  <div id="dead" class="screen hidden">
+    <div class="panel narrow dead">
+      <h2 id="dead-title">لقيتك</h2>
+      <p id="dead-sub">مش هتقدر تخرج من الدورة بالطريقة دي.</p>
+      <button class="btn primary" id="d-retry">حاول تاني</button>
+      <button class="btn" id="d-menu">القائمة</button>
+    </div>
+  </div>
+
+  <!-- ============ ending ============ -->
+  <div id="ending" class="screen hidden">
+    <div class="end-inner">
+      <h2 id="end-title">دار الهنا</h2>
+      <div id="end-text"></div>
+      <button class="btn primary" id="e-again">ابدأ دورة جديدة</button>
+      <button class="btn" id="e-menu">القائمة</button>
+    </div>
+  </div>
+
+  <div id="fade"></div>
+  <div id="flash"></div>
+</div>
+<script type="importmap">
+{"imports":{"three":"./js/vendor/three.module.js"}}
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
