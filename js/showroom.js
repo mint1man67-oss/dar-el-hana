@@ -1406,7 +1406,7 @@ async function buildWard7({ scene, quality, roomDef }){
     m.rotation.set(rnd(-0.012, 0.012), rotY, rnd(-0.02, 0.02));
     m.receiveShadow = true; group.add(m);
     padGeos.push(geo);
-    panelInfo.push({ m, w, h, cx, cy, rotY });
+    panelInfo.push({ m, w, h, cx, cy, cz, rotY });
     if (damaged){
       const tear = new THREE.Mesh(new THREE.BoxGeometry(rnd(0.12, 0.22), rnd(0.08, 0.16), 0.012), tornMat);
       tear.position.set(cx + Math.sin(rotY) * 0.055, cy - 0.06, cz + Math.cos(rotY) * 0.055);
@@ -1591,9 +1591,11 @@ async function buildWard7({ scene, quality, roomDef }){
     return g;
   };
   const dustMat = new THREE.MeshStandardMaterial({ map: dustTex, transparent: true, opacity: 0.30, roughness: 1, depthWrite: false });
+  const softBodies = [];
   const addMattress = (w, d, x, z, rotY, h = 0.17) => {
     const m = new THREE.Mesh(matGeo(w, h, d), matMats[(Math.random() * matMats.length) | 0]);
     m.position.set(x, h/2, z); m.rotation.y = rotY; m.receiveShadow = true; group.add(m);
+    softBodies.push({ m, w, d, top: h });
     const dm = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.96, d * 0.96), dustMat);
     dm.rotation.x = -Math.PI/2; dm.rotation.z = rotY;
     dm.position.set(x, h + 0.008, z); group.add(dm);
@@ -1611,6 +1613,7 @@ async function buildWard7({ scene, quality, roomDef }){
     m.position.set(x, h/2 + rnd(0, 0.01), z);
     m.rotation.set(rnd(-tilt, tilt), rotY, rnd(-tilt, tilt));
     m.receiveShadow = true; group.add(m);
+    softBodies.push({ m, w, d, top: h });
     return m;
   };
   for (let i = 0; i < 13; i++){
@@ -1620,6 +1623,7 @@ async function buildWard7({ scene, quality, roomDef }){
   const addPillow = (x, y, z, rotY, rx = 0, rz = 0) => {
     const m = new THREE.Mesh(matGeo(0.52, 0.17, 0.36), matMats[(Math.random() * matMats.length) | 0]);
     m.position.set(x, y, z); m.rotation.set(rx, rotY, rz); m.receiveShadow = true; group.add(m);
+    softBodies.push({ m, w: 0.52, d: 0.36, top: 0.17 });
     return m;
   };
   /* رصة مخدات في الركن الشمال شرقي */
@@ -1640,6 +1644,172 @@ async function buildWard7({ scene, quality, roomDef }){
   /* مخدات مسنودة على الحيطة */
   addPillow(-X + 0.20, 0.30, 0.55, Math.PI/2, 0, 0.9);
   addPillow(X - 0.20, 0.28, -1.55, -Math.PI/2, 0, -0.95);
+
+
+  /* ---- دم متجلط قديم منشور في الأوضة (حيطان تانية + أرض + حشوات و مخدات) ---- */
+  const mkBlood = (kind, seed) => {
+    const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, S, S);
+    const rr = (() => { let x2 = seed; return () => (x2 = (x2 * 16807) % 2147483647) / 2147483647; })();
+    const ink = (a) => 'rgba(' + (64 + (rr()*16|0)) + ',' + (23 + (rr()*8|0)) + ',' + (16 + (rr()*6|0)) + ',' + Math.min(0.92, a * 0.94).toFixed(2) + ')';
+    if (kind === 'splat' || kind === 'stain'){
+      for (let i = 0; i < 26; i++){
+        const a = rr()*Math.PI*2, d = rr()*70;
+        g.fillStyle = 'rgba(96,50,36,.10)';
+        g.beginPath(); g.ellipse(256 + Math.cos(a)*d, 240 + Math.sin(a)*d*0.85, 26 + rr()*54, 20 + rr()*40, rr()*3, 0, Math.PI*2); g.fill();
+      }
+      for (let i = 0; i < 16; i++){
+        const a = rr()*Math.PI*2, d = rr()*46;
+        g.fillStyle = ink(0.90);
+        g.beginPath(); g.ellipse(256 + Math.cos(a)*d, 240 + Math.sin(a)*d*0.85, 34 + rr()*46, 26 + rr()*34, rr()*3, 0, Math.PI*2); g.fill();
+      }
+      for (let i = 0; i < 10; i++){
+        const a = rr()*Math.PI*2, d = rr()*26;
+        g.fillStyle = 'rgba(42,15,10,.88)';
+        g.beginPath(); g.ellipse(256 + Math.cos(a)*d, 240 + Math.sin(a)*d*0.8, 16 + rr()*22, 12 + rr()*16, rr()*3, 0, Math.PI*2); g.fill();
+      }
+    }
+    if (kind === 'splat' || kind === 'spatter'){
+      for (let i = 0; i < 110; i++){
+        const a = rr()*Math.PI*2, d = 60 + rr()*180;
+        const px = 256 + Math.cos(a)*d, py = 240 + Math.sin(a)*d*0.85;
+        if (px < 6 || px > S-6 || py < 6 || py > S-6) continue;
+        const s2 = 1.2 + rr()*rr()*5.5;
+        g.fillStyle = ink(0.42 + rr()*0.5);
+        g.beginPath(); g.ellipse(px, py, s2, s2*(0.55 + rr()*0.7), rr()*3, 0, Math.PI*2); g.fill();
+      }
+    }
+    if (kind === 'splat'){
+      for (const dd of [[-14, 128, 9], [24, 88, 7]]){
+        const dx = 256 + dd[0], len = dd[1], w0 = dd[2], y0 = 274;
+        const grd = g.createLinearGradient(0, y0, 0, y0 + len);
+        grd.addColorStop(0, 'rgba(58,16,12,.82)');
+        grd.addColorStop(1, 'rgba(40,11,8,.42)');
+        g.fillStyle = grd;
+        g.beginPath();
+        g.moveTo(dx - w0/2, y0);
+        g.quadraticCurveTo(dx - w0*0.3, y0 + len*0.6, dx - w0*0.16, y0 + len);
+        g.lineTo(dx + w0*0.16, y0 + len);
+        g.quadraticCurveTo(dx + w0*0.3, y0 + len*0.6, dx + w0/2, y0);
+        g.closePath(); g.fill();
+      }
+    }
+    if (kind === 'smear'){
+      for (let i = 0; i < 5; i++){
+        const yy = 256 + (rr()-0.5)*110, hh = 20 + rr()*38;
+        const grd = g.createLinearGradient(40, 0, S-40, 0);
+        grd.addColorStop(0, 'rgba(66,18,13,.76)');
+        grd.addColorStop(0.55, 'rgba(56,15,11,.5)');
+        grd.addColorStop(1, 'rgba(48,13,9,0)');
+        g.fillStyle = grd;
+        g.beginPath(); g.ellipse(200 + rr()*80, yy, 150 + rr()*90, hh, rr()*0.12, 0, Math.PI*2); g.fill();
+      }
+      for (let i = 0; i < 30; i++){
+        const y0 = 190 + rr()*150, x0 = 50 + rr()*150;
+        g.strokeStyle = ink(0.22 + rr()*0.4); g.lineWidth = 1 + rr()*3.4; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + 60 + rr()*190, y0 + (rr()-0.5)*16); g.stroke();
+      }
+    }
+    if (kind === 'mark'){
+      for (let k = 0; k < 3; k++){
+        g.save(); g.translate((rr()-0.5)*4, (rr()-0.5)*4);
+        g.strokeStyle = ink(0.55 + rr()*0.3); g.lineWidth = 9*(0.75 + rr()*0.5); g.lineCap = 'round';
+        g.beginPath();
+        for (let a = 0; a <= Math.PI*2 + 0.15; a += 0.12){
+          const rad = 108 + Math.sin(a*3 + 1)*5 + (rr()-0.5)*4;
+          const px = 256 + Math.cos(a)*rad, py = 240 + Math.sin(a)*rad;
+          if (a === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.stroke();
+        g.beginPath(); g.moveTo(256, 132); g.lineTo(256, 306); g.stroke();
+        g.beginPath(); g.moveTo(198, 194); g.lineTo(314, 194); g.stroke();
+        g.restore();
+      }
+    }
+    for (let i = 0; i < 320; i++){
+      g.fillStyle = 'rgba(' + (40 + (rr()*40|0)) + ',' + (12 + (rr()*16|0)) + ',' + (10 + (rr()*12|0)) + ',' + (0.05 + rr()*0.14).toFixed(2) + ')';
+      g.fillRect(rr()*S, rr()*S, 1 + rr()*1.6, 1 + rr()*1.6);
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  };
+  const bMat = (tex, op) => new THREE.MeshStandardMaterial({ map: tex, transparent: true, opacity: op, roughness: 0.95, metalness: 0, depthWrite: false, alphaTest: 0.02 });
+  const bloodOnPanel = (panel, tex, wFrac, hFrac, rot) => {
+    if (!panel) return;
+    const w = panel.w * wFrac, h = panel.h * hFrac;
+    const geo = new THREE.PlaneGeometry(w, h, 2, 2);
+    const pp = geo.attributes.position;
+    for (let i = 0; i < pp.count; i++){
+      const fx = 1 - Math.abs(pp.getX(i))/(w/2), fy = 1 - Math.abs(pp.getY(i))/(h/2);
+      pp.setZ(i, 0.058 + 0.014*Math.max(0,fx)*Math.max(0,fy));
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, bMat(tex, 0.95));
+    m.position.set(rnd(-panel.w*0.16, panel.w*0.16), rnd(-panel.h*0.10, panel.h*0.10), 0);
+    m.rotation.z = rot || 0;
+    panel.m.add(m);
+  };
+  const bloodOnTop = (obj, tex, wFrac, dFrac, rot) => {
+    const w = obj.w * wFrac, d = obj.d * dFrac;
+    const geo = new THREE.PlaneGeometry(w, d, 2, 2);
+    geo.rotateX(-Math.PI/2);
+    const pp = geo.attributes.position;
+    for (let i = 0; i < pp.count; i++){
+      const fx = 1 - Math.abs(pp.getX(i))/(w/2), fz = 1 - Math.abs(pp.getZ(i))/(d/2);
+      pp.setY(i, obj.top/2 + 0.009 + 0.018*Math.max(0,fx)*Math.max(0,fz));
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, bMat(tex, 0.95));
+    m.position.set(rnd(-obj.w*0.10, obj.w*0.10), 0, rnd(-obj.d*0.10, obj.d*0.10));
+    m.rotation.y = rot || 0;
+    obj.m.add(m);
+  };
+  const bloodOnFloor = (tex, w, d, x, z, rot) => {
+    const geo = new THREE.PlaneGeometry(w, d); geo.rotateX(-Math.PI/2);
+    const m = new THREE.Mesh(geo, bMat(tex, 0.86));
+    m.position.set(x, 0.011, z); m.rotation.y = rot; group.add(m);
+  };
+
+  const texSplat = mkBlood('splat', 4001), texSpatter = mkBlood('spatter', 7703), texStain = mkBlood('stain', 1559), texSmear = mkBlood('smear', 8821), texMark = mkBlood('mark', 3331);
+
+  const nearestPanel = (arr, cy, cz) => {
+    let best = null, bd = 1e9;
+    for (const pnl of arr){
+      const d = Math.abs(pnl.cy - cy) + Math.abs(pnl.cz - cz);
+      if (d < bd){ bd = d; best = pnl; }
+    }
+    return best;
+  };
+  const westP = panelInfo.filter(x => Math.abs(x.rotY - Math.PI/2) < 0.01);
+  const eastP = panelInfo.filter(x => Math.abs(x.rotY + Math.PI/2) < 0.01);
+  const southP = panelInfo.filter(x => Math.abs(Math.abs(x.rotY) - Math.PI) < 0.01);
+  const northP = panelInfo.filter(x => Math.abs(x.rotY) < 0.01);
+
+  /* حيطة تانية (غربية): بقعة بسيطة + خط نازل */
+  bloodOnPanel(nearestPanel(westP, 1.11, 0), texSplat, 0.52, 0.86, 0.06);
+  /* حيطة تالتة (شرقية): علامة صغيرة مرسومة + رشّات */
+  bloodOnPanel(nearestPanel(eastP, 1.76, 1.08), texMark, 0.46, 0.8, -0.05);
+  bloodOnPanel(nearestPanel(eastP, 0.46, -1.08), texSpatter, 0.6, 0.8, 0.3);
+  /* حيطة الباب: رشّات بس */
+  bloodOnPanel(nearestPanel(southP, 1.11, 1.52), texSpatter, 0.5, 0.75, -0.4);
+  /* الحيطة الشمالية: رشّات على حشوة تانية غير الطلاسم */
+  bloodOnPanel(nearestPanel(northP, 0.46, -0.55), texSpatter, 0.55, 0.8, 0.2);
+
+  /* دم على الأرض: بقع متجلطة + أثر سحب */
+  bloodOnFloor(texStain, 0.78, 0.62, -0.78, 0.34, 0.5);
+  bloodOnFloor(texSmear, 1.35, 0.8, 1.72, 1.42, 0.35);
+  bloodOnFloor(texSpatter, 0.95, 0.95, -1.88, 1.72, 0.9);
+  bloodOnFloor(texStain, 0.55, 0.45, 1.72, -1.58, 1.2);
+
+  /* دم على المراتب و الحشوات و المخدات — كل واحدة على سطحها هي */
+  if (softBodies[0]) bloodOnTop(softBodies[0], texStain, 0.55, 0.6, 0.4);
+  if (softBodies[2]) bloodOnTop(softBodies[2], texStain, 0.42, 0.5, -0.7);
+  if (softBodies[6]) bloodOnTop(softBodies[6], texSpatter, 0.7, 0.7, 0.2);
+  if (softBodies[12]) bloodOnTop(softBodies[12], texSpatter, 0.6, 0.6, 1.1);
+  if (softBodies[19]) bloodOnTop(softBodies[19], texStain, 0.6, 0.6, 0.5);
+  if (softBodies[24]) bloodOnTop(softBodies[24], texSpatter, 0.65, 0.65, 0.9);
+  if (softBodies[30]) bloodOnTop(softBodies[30], texStain, 0.55, 0.55, -0.3);
 
   /* تراب: طبقة على الأرضية + أكوام في الأركان + غبار في الهوا */
   const dustFloor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: dustTex.clone(), transparent: true, opacity: 0.26, roughness: 1, depthWrite: false }));
