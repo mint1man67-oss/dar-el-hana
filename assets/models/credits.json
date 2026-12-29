@@ -55,14 +55,6 @@
   "url": "https://poly.pizza/m/rXo5Rkl5LC",
   "file": "bed.glb"
  },
- "chair-simple": {
-  "title": "Chair",
-  "author": "Quaternius",
-  "license": "CC0 1.0",
-  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "url": "https://poly.pizza/m/9Mo3JruPHY",
-  "file": "chair.glb"
- },
  "ward-door": {
   "title": "Door",
   "author": "Kay Lousberg",
@@ -70,5 +62,37 @@
   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
   "url": "https://poly.pizza/m/MSIuI2jpqb",
   "file": "ward-door.glb"
+ },
+ "floor-lamp": {
+  "title": "Light Floor",
+  "author": "Quaternius",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/9Mo3JruPHY",
+  "file": "chair.glb"
+ },
+ "exit-door": {
+  "title": "Modern door",
+  "author": "Kenney",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/919pouyoML",
+  "file": "exit-door.glb"
+ },
+ "armchair": {
+  "title": "Chair",
+  "author": "CMHT Oculus",
+  "license": "CC-BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0/",
+  "url": "https://poly.pizza/m/0xIH2GVYBR3",
+  "file": "armchair.glb"
+ },
+ "mgr-chair": {
+  "title": "Office Chair (Executive)",
+  "author": "CMHT Oculus",
+  "license": "CC-BY 3.0",
+  "license_url": "https://creativecommons.org/licenses/by/3.0/",
+  "url": "https://poly.pizza/m/dCEsSsJJ1Md",
+  "file": "mgr-chair.glb"
  }
 }

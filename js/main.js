@@ -602,9 +602,11 @@ class Game {
   }
 
   sitDown(it){
-    const C = this.world.chair;
+    // نفس الدالة لأي كرسي: بناخد بيانات الكرسي من العنصر نفسه
+    const C = (it && it.chair) || this.world.chair;
     if (!C) return;
     this.seatedOn = 'chair';
+    this.seatedRef = C;
     this.player.sitting = true;
     this.player.vel.set(0, 0, 0);
     this.player.standingPos = { x: this.player.pos.x, z: this.player.pos.z };
@@ -620,9 +622,10 @@ class Game {
   }
 
   lieDown(it){
-    const B = this.world.bed;
+    const B = (it && it.bed) || this.world.bed;
     if (!B) return;
     this.seatedOn = 'bed';
+    this.seatedRef = B;
     this.player.sitting = true;
     this.player.vel.set(0, 0, 0);
     this.player.pos.set(B.x, 0, B.z + 0.15);
@@ -637,7 +640,7 @@ class Game {
   }
 
   standUp(){
-    const C = this.seatedOn === 'bed' ? this.world.bed : this.world.chair;
+    const C = this.seatedRef || (this.seatedOn === 'bed' ? this.world.bed : this.world.chair);
     this.player.sitting = false;
     this.player.eye = 1.63;
     // مكان واقف جنب الكرسي، مش جوه

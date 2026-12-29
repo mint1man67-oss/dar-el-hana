@@ -11,7 +11,9 @@
 | `key.glb` | Key | jeremy | CC-BY 3.0 | https://poly.pizza/m/8mh5j7QH848 | المفتاح اللي بيتلم من على المكتب |
 | `doorway.glb` | Doorway Front | Kenney | CC0 1.0 | https://poly.pizza/m/ZIueKgYj4i | فريم الباب بين الغرفتين (الضلفة بتدور من نظام الأبواب) |
 | `bed.glb` | Bed | Quaternius | CC0 1.0 | https://poly.pizza/m/rXo5Rkl5LC | سرير الغرفة التانية + ميكانك الرقود |
-| `chair.glb` | Chair | Quaternius | CC0 1.0 | https://poly.pizza/m/9Mo3JruPHY | كرسي بسيط جنب السرير |
+| `mgr-chair.glb` | Office Chair (Executive) | CMHT Oculus | CC-BY 3.0 | https://poly.pizza/m/dCEsSsJJ1Md | كرسي مكتب المدير (قبل المكتب) |
+| `armchair.glb` | Chair (armchair) | CMHT Oculus | CC-BY 3.0 | https://poly.pizza/m/0xIH2GVYBR3 | كرسي ضيوف في مكتب المدير |
+| `chair.glb` | Light Floor (اتحمّل باسم Chair) | Quaternius | CC0 1.0 | https://poly.pizza/m/9Mo3JruPHY | مش مستخدم دلوقتي — المجسم طلع لمبة أرضية مش كرسي |
 | `ward-door.glb` | Door | Kay Lousberg | CC0 1.0 | https://poly.pizza/m/MSIuI2jpqb | باب عنبر (متسجل، لسه مش متحط في الغرفة) |
 | `*.glb` (٤٩ ملف) | Furniture Kit | Kenney | CC0 1.0 | https://kenney.nl/assets/furniture-kit | كومودينو جنب السرير + بروبس المراحل القديمة |
 
