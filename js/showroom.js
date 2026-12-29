@@ -224,6 +224,100 @@ async function buildExterior({ scene, quality, roomDef, renderer }){
     done++; report();
   }
 
+
+  /* ---------- سور حديد حوالين مبنى المستشفى + بوّابة ---------- */
+  /* Iron Fence — Poly Molly (مجاني للاستخدام التجاري) — 2,302 مثلث للقطعة، 6×1.8×0.14 م.
+     المبنى بعد التكبير بياخد 24.5×17.4 م، فالسور مستطيل 30×24 حواليه بمسافة ٢٫٧٧ م من الجناب
+     و ٣٫٣ م من القدّام و الضهر، و فيه فتحة ٤ م في النص القدّامي للبوّابة. */
+  const FCX = -13.5, FHX = 15, FHZ = 12, GATE_W = 4;
+  try {
+    const fg = await loader.loadAsync('assets/models/fence_pm.glb');
+    const proto = fg.scene;
+    proto.traverse(o => { if (o.isMesh){ o.castShadow = false; o.receiveShadow = true; } });
+    const placeFence = (cx, cz, rotY, len) => {
+      const wrap = new THREE.Group();
+      wrap.add(proto.clone(true));
+      wrap.scale.set(len / 6, 1, 1);          // القطعة 6 م، بنمدّها لطول الجزء
+      wrap.position.set(cx, 0, cz);
+      wrap.rotation.y = rotY;
+      group.add(wrap);
+    };
+    // الضهر (شمال): 30 م = 5 قطع
+    for (let i = 0; i < 5; i++) placeFence(FCX - FHX + 3 + i * 6, -FHZ, 0, 6);
+    // الجنبين (على طول z): 24 م = 4 قطع لكل ناحية
+    for (let i = 0; i < 4; i++){
+      placeFence(FCX - FHX, -FHZ + 3 + i * 6, Math.PI / 2, 6);
+      placeFence(FCX + FHX, -FHZ + 3 + i * 6, Math.PI / 2, 6);
+    }
+    // القدّام (جنوب): جزئين 13 م، و فتحة 4 م في النص للبوّابة
+    for (let i = 0; i < 2; i++){
+      placeFence(FCX - FHX + 3.25 + i * 6.5, FHZ, 0, 6.5);
+      placeFence(FCX + FHX - 3.25 - i * 6.5, FHZ, 0, 6.5);
+    }
+    // حواجز السور
+    colliders.push({ x1: FCX - FHX - 0.15, z1: -FHZ - 0.15, x2: FCX + FHX + 0.15, z2: -FHZ + 0.15 });
+    colliders.push({ x1: FCX - FHX - 0.15, z1: -FHZ, x2: FCX - FHX + 0.15, z2: FHZ });
+    colliders.push({ x1: FCX + FHX - 0.15, z1: -FHZ, x2: FCX + FHX + 0.15, z2: FHZ });
+    colliders.push({ x1: FCX - FHX, z1: FHZ - 0.15, x2: FCX - GATE_W / 2, z2: FHZ + 0.15 });
+    colliders.push({ x1: FCX + GATE_W / 2, z1: FHZ - 0.15, x2: FCX + FHX, z2: FHZ + 0.15 });
+  } catch(e){ console.warn('ext fence failed', e && e.message); }
+
+  // البوّابة: عمودين + ضلفتين، كلها بالكود من نفس عناصر السور (حديد مطفي)
+  const ironMat = new THREE.MeshLambertMaterial({ color: 0x2c2a2c });
+  const gatePost = (x) => {
+    const gp = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.92, 0.16), ironMat);
+    shaft.position.y = 0.96; gp.add(shaft);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.24), ironMat);
+    cap.position.y = 1.95; gp.add(cap);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), ironMat);
+    ball.position.y = 2.06; gp.add(ball);
+    gp.position.set(x, 0, FHZ);
+    group.add(gp);
+    colliders.push({ x1: x - 0.15, z1: FHZ - 0.15, x2: x + 0.15, z2: FHZ + 0.15 });
+  };
+  gatePost(FCX - GATE_W / 2); gatePost(FCX + GATE_W / 2);
+
+  const makeLeaf = (wLeaf) => {
+    const leaf = new THREE.Group();          // المحور عند المفصلة x = 0
+    const H = 1.72;
+    [0.04, wLeaf - 0.04].forEach(x => {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.05, H, 0.05), ironMat);
+      st.position.set(x, H / 2 + 0.08, 0); leaf.add(st);
+    });
+    [0.14, 1.06, H + 0.08].forEach(y => {
+      const rl = new THREE.Mesh(new THREE.BoxGeometry(wLeaf, 0.05, 0.05), ironMat);
+      rl.position.set(wLeaf / 2, y, 0); leaf.add(rl);
+    });
+    for (let i = 1; i <= 8; i++){
+      const x = (wLeaf * i) / 9;
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, H, 6), ironMat);
+      bar.position.set(x, H / 2 + 0.14, 0); leaf.add(bar);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.13, 6), ironMat);
+      tip.position.set(x, H + 0.20, 0); leaf.add(tip);
+    }
+    return leaf;
+  };
+  const leafW = GATE_W / 2;
+  const leafL = makeLeaf(leafW);
+  leafL.position.set(FCX - GATE_W / 2, 0, FHZ); leafL.rotation.y = 1.05;   // فتحة للداخل
+  group.add(leafL);
+  const leafR = makeLeaf(leafW);
+  leafR.position.set(FCX + GATE_W / 2, 0, FHZ); leafR.rotation.y = Math.PI - 1.05;
+  group.add(leafR);
+  colliders.push({ x1: FCX - GATE_W / 2, z1: FHZ - 1.8, x2: FCX - 1.0, z2: FHZ });
+  colliders.push({ x1: FCX + 1.0, z1: FHZ - 1.8, x2: FCX + GATE_W / 2, z2: FHZ });
+
+  // لوحة تعريف صغيرة على جنب، فوق السور، بعيدة عن البوّابة
+  {
+    const ft = labelTexture([
+      { text: 'سور حديد — Poly Molly', font: '600 56px system-ui, sans-serif', color: '#f3ecdf', y: 62 },
+      { text: '٢٣٠٢ مثلث للقطعة · ١٧ قطعة', font: '500 38px system-ui, sans-serif', color: '#b9c0c8', y: 120 },
+    ], { w: 1024, h: 168, bg: 'rgba(18,20,24,.86)' });
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft, transparent: true, depthWrite: false, opacity: 0.95 }));
+    sp.position.set(FCX - 9.5, 3.05, FHZ); sp.scale.set(6.6, 1.15, 1); group.add(sp);
+  }
+
   return {
     def: { id: roomDef.id, room: 'exterior', cleanScene: true, fog: { color: 0xc2c7cc, density: 0 }, spawn: { x: 0, z: 34, yaw: 0, pitch: -0.03 } },
     colliders, mixers, swayers, dancers: [], items: [], interactables: [], doors: [], exits: [], lights,

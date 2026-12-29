@@ -234,5 +234,23 @@
   "url": "https://poly.pizza/m/etFGNvsiFv",
   "file": "tree_quat_b.glb",
   "tris": 32220
+ },
+ "cobweb": {
+  "title": "Cobweb",
+  "author": "Quaternius",
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "url": "https://poly.pizza/m/EHYNWew6JK",
+  "file": "cobweb.glb",
+  "tris": 1106
+ },
+ "fence_pm": {
+  "title": "Iron Fence",
+  "author": "Poly Molly",
+  "license": "Poly Molly Free License (commercial use, no credit required)",
+  "license_url": "https://polymolly.dev/license",
+  "url": "https://polymolly.dev/model/iron-fence",
+  "file": "fence_pm.glb",
+  "tris": 2302
  }
 }
