@@ -122,7 +122,7 @@ export class Player {
     if (!this.collides(this.pos.x, nz, colliders)) this.pos.z = nz; else this.vel.z *= 0.2;
 
     // نطة: طلوع ~٠.٣٥ ثانية، قمة ~٠.٩٢ م، و هبوط بجاذبية أعلى ١.٥ مرة
-    const G_UP = 15, G_DOWN = 22.5, V_TAP = 4.75, V_MAX = 5.34;
+    const G_UP = 15, G_DOWN = 27, V_TAP = 4.9, V_MAX = 5.4;
     if (this.grounded && input.jump && !this.hidden){
       this.vy = V_TAP;
       this.grounded = false;
@@ -206,9 +206,11 @@ export class Player {
     const targetX = this.pos.x + bobX + swayX + shx;
     if (this.camY == null){ this.camY = targetY; this.camX = targetX; this.camZ = this.pos.z; }
     const k = Math.min(1, dt * 16);
-    const cap = 0.05; // أقصى حركة للكاميرا في الفريم (نعومة، مفيش قفزات)
-    const ny = this.camY + (targetY - this.camY) * k;
-    this.camY = Math.max(this.camY - cap, Math.min(this.camY + cap, ny));
+    const cap = 0.05; // نعومة أفقية بس — المحور الرأسي في الهوا فوري
+    const air = !this.grounded || this.jumpY > 0.001;
+    const kY = air ? 1 : k;
+    const ny = this.camY + (targetY - this.camY) * kY;
+    this.camY = air ? targetY : Math.max(this.camY - cap, Math.min(this.camY + cap, ny));
     this.camX += (targetX - this.camX) * k;
     this.camZ += (this.pos.z - this.camZ) * k;
     this.camera.position.set(this.camX, this.camY, this.camZ);

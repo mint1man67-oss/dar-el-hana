@@ -973,7 +973,8 @@ class Game {
   /* ---------------- الحلقة ---------------- */
   loop(){
     requestAnimationFrame(() => this.loop());
-    const dt = Math.min(0.05, this.clock.getDelta());
+    // الزمن الحقيقي (بسقف ٠.٢٥ ث عشان الرجوع من تاب متوقف)
+    const dt = Math.min(0.25, this.clock.getDelta());
     this.frame(dt);
   }
 
@@ -994,19 +995,28 @@ class Game {
         this.player.look(this.mouseDX * 0.0022 * this.sens, this.mouseDY * 0.0022 * this.sens, 1);
         this.mouseDX = 0; this.mouseDY = 0;
       }
+      // خطوة ثابتة: الحركة و الفيزياء ١/٦٠ ث مهما كان الفريم (بحد ٥ خطوات)
+      const STEP = 1 / 60;
+      this.acc = Math.min((this.acc || 0) + dt, STEP * 5);
+      let steps = 0;
       if (!this.player.hidden){
-        this.player.update(dt, this.input, this.world.colliders);
+        while (this.acc >= STEP && steps < 5){
+          this.player.update(STEP, this.input, this.world.colliders);
+          this.world.update(STEP, this.player);
+          for (const m of this.monsters) m.update(STEP, this.player, this);
+          this.acc -= STEP; steps++;
+        }
       } else {
         this.player.updateCamera(0);
       }
+      // الكاميرا تفضل على الزمن الحقيقي (نعومة مش مربوطة بالخطوة)
+      if (!this.player.hidden) this.player.updateCamera(dt);
       // ستامينا
       const st = $('stamina');
       if (this.player.stamina < 0.99 && !this.player.hidden){ st.classList.add('on'); st.querySelector('i').style.width = (this.player.stamina * 100) + '%'; }
       else st.classList.remove('on');
 
       this.updateBreath(dt);
-      this.world.update(dt, this.player);
-      for (const m of this.monsters) m.update(dt, this.player, this);
       this.updatePrompt();
       this.updateExit();
       this.updateMirrors(dt);
