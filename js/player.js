@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.js';
 
 export const PLAYER_R = 0.34;
 const FOOTSTEP_SOUND = false;   // نعنع: صوت المشي يتشال
-export const EYE = 1.62;
+export const EYE = 1.63;
 
 export class Player {
   constructor(camera, audio){

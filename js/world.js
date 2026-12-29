@@ -325,6 +325,33 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   };
   (def.props || []).forEach(addProp);
 
+  /* ---------- مكتب بمقاسات حقيقية ---------- */
+  if (def.desk){
+    const D = def.desk;
+    const w = D.w || 1.30, d = D.d || 0.65, h = D.h || 0.75;
+    const wood = new THREE.MeshLambertMaterial({ color: 0x8a7a5f });
+    const metal = new THREE.MeshLambertMaterial({ color: 0x8d959a });
+    const g = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.028, d), wood);
+    top.position.y = h - 0.014;
+    g.add(top);
+    const legH = h - 0.028;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]){
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.045, legH, 0.045), metal);
+      leg.position.set(sx * (w / 2 - 0.06), legH / 2, sz * (d / 2 - 0.06));
+      g.add(leg);
+    }
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(w - 0.16, 0.34, 0.018), wood);
+    panel.position.set(0, 0.42, -d / 2 + 0.06);
+    g.add(panel);
+    g.position.set(D.x, 0, D.z);
+    g.rotation.y = D.rot || 0;
+    group.add(g);
+    const hw = (Math.abs(Math.cos(D.rot || 0)) * w + Math.abs(Math.sin(D.rot || 0)) * d) / 2;
+    const hd = (Math.abs(Math.sin(D.rot || 0)) * w + Math.abs(Math.cos(D.rot || 0)) * d) / 2;
+    colliders.push({ x1: D.x - hw, z1: D.z - hd, x2: D.x + hw, z2: D.z + hd });
+  }
+
   /* ---------- بروبس طبية بالكود (ترولي، حامل محلول، ستارة، كرسي متحرك) ---------- */
   const buildMedical = () => {
     const steel = new THREE.MeshLambertMaterial({ color: 0xaeb6ba });
@@ -420,9 +447,9 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
   for (const it of (def.items || [])){
     let mesh;
     if (it.t === 'note'){
-      mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.4),
+      mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.297),
         new THREE.MeshLambertMaterial({ map: paperTex, side: THREE.DoubleSide }));
-      if ((it.y || 0) >= 0.5){
+      if (!it.flat && (it.y || 0) >= 0.5){
         mesh.rotation.y = it.rot || 0;
         mesh.position.set(it.x, it.y, it.z);
       } else {
@@ -436,11 +463,11 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
       group.add(mesh);
     } else {
       mesh = new THREE.Group();
-      const k = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.05), matKey);
-      const r = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 10), matKey);
-      r.position.x = -0.11; r.rotation.y = Math.PI / 2;
+      const k = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.008, 0.016), matKey);
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.004, 6, 10), matKey);
+      r.position.x = -0.029; r.rotation.y = Math.PI / 2;
       mesh.add(k); mesh.add(r);
-      mesh.position.set(it.x, (it.y || 0) + 0.06, it.z);
+      mesh.position.set(it.x, (it.y || 0) + 0.012, it.z);
     }
     if (it.t !== 'tape') group.add(mesh);
     const pos = new THREE.Vector3(it.x, (it.y || 0) + 0.1, it.z);
@@ -551,8 +578,8 @@ export async function buildWorld({ scene, kit, def, quality, audio }){
     for (const it of world.items){
       if (it.taken) continue;
       if (it.spin && it.mesh){
-        it.mesh.rotation.y += dt * 1.6;
-        it.mesh.position.y = it.pos.y + Math.sin(world.time * 2.2) * 0.03;
+        it.mesh.rotation.y += dt * (it.y >= 0.5 ? 0.9 : 1.6);
+        if (!(it.y >= 0.5)) it.mesh.position.y = it.pos.y + Math.sin(world.time * 2.2) * 0.03;
       }
     }
   };
