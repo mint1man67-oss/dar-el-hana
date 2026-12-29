@@ -237,9 +237,92 @@ async function buildExterior({ scene, quality, roomDef, renderer }){
   };
 }
 
+/* ---------- أوضة المستشفى المتدمرة: هيكل بس (حيطان + سقف + أرضية + فتحة باب) ---------- */
+async function buildRuined({ scene, quality, roomDef }){
+  const group = new THREE.Group(); scene.add(group);
+  scene.background = new THREE.Color(0x14171a);
+  const colliders = [], lights = [];
+  const W = 12, D = 9, H = 2.8, T = 0.22;
+
+  // أرضية بلاط المستشفى
+  const tileTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#8f938c'; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = 'rgba(40,44,46,.45)'; g.lineWidth = 3;
+    for (let i = 0; i <= 256; i += 64){
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke();
+      g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke();
+    }
+    // بقع و شقوق خفيفة
+    for (let i = 0; i < 40; i++){
+      g.fillStyle = `rgba(60,62,58,${(0.05 + Math.random() * 0.12).toFixed(2)})`;
+      g.beginPath(); g.ellipse(Math.random()*256, Math.random()*256, 4+Math.random()*22, 3+Math.random()*16, Math.random()*3, 0, Math.PI*2); g.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(12, 9);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ map: tileTex }));
+  floor.rotation.x = -Math.PI / 2; group.add(floor);
+
+  // سقف
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ color: 0x3a3f44 }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = H; group.add(ceil);
+
+  // حيطة المستشفى: نفس بلاط الحيطة بتاع اللعبة
+  const wallTex = panelTex('stripe');
+  wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
+  const wallMat = new THREE.MeshLambertMaterial({ map: wallTex });
+
+  const wall = (cx, cz, w, d, h, y) => {
+    const t2 = wallTex.clone(); t2.needsUpdate = true;
+    t2.wrapS = t2.wrapT = THREE.RepeatWrapping; t2.repeat.set(Math.max(1, w / 1.6), Math.max(1, h / 1.6));
+    t2.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ map: t2 }));
+    m.position.set(cx, y + h / 2, cz);
+    group.add(m);
+    colliders.push({ x1: cx - w/2, z1: cz - d/2, x2: cx + w/2, z2: cz + d/2 });
+    return m;
+  };
+
+  // حيطة قدامية فيها فتحة باب 1.1 متر في النص
+  const OPEN = 1.1, openHalf = OPEN / 2;
+  wall(-(W/2 + openHalf)/2, -D/2, W/2 - openHalf, T, H, 0);          // شمال يسار
+  wall( (W/2 + openHalf)/2, -D/2, W/2 - openHalf, T, H, 0);          // شمال يمين
+  wall(0, -D/2, OPEN, T, H - 2.1, 2.1);                              // عتبة فوق الباب
+  wall(0,  D/2, W + T, T, H, 0);                                     // جنوب
+  wall(-W/2, 0, T, D, H, 0);                                         // غرب
+  wall( W/2, 0, T, D, H, 0);                                         // شرق
+
+  // إضاءة ضعيفة باردة
+  const amb = new THREE.AmbientLight(0x9aa8b4, 0.55); scene.add(amb);
+  const hemi = new THREE.HemisphereLight(0xaebbc7, 0x2a2d31, 0.35); scene.add(hemi);
+  for (const [lx, lz] of [[-3.2, -1.8], [3.2, 1.6]]){
+    const pl = new THREE.PointLight(0xbfd0dc, 1.15, 16, 2); pl.position.set(lx, H - 0.35, lz);
+    scene.add(pl); lights.push(pl);
+  }
+  const sun = new THREE.DirectionalLight(0xdfe6ec, 0.25); sun.position.set(4, 8, 3); scene.add(sun);
+
+  return {
+    def: { id: roomDef.id, room: 'ruined', cleanScene: true, fog: { color: 0x14171a, density: 0 }, spawn: { x: 0, z: D/2 - 1.8, yaw: 0 } },
+    colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
+    bedTops: [], showroomItems: [], room: 'ruined', roomDef, shadowLight: sun, group, time: 0,
+    update(dt){ this.time += dt; },
+    dispose(){
+      scene.remove(group); scene.remove(amb); scene.remove(hemi); scene.remove(sun);
+      for (const l of lights) scene.remove(l);
+      scene.background = null;
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+    },
+  };
+}
+
 export async function buildShowroom({ scene, quality, room = 'furniture', renderer }){
   const roomDef = ROOMS[room] || ROOMS.furniture;
   if (room === 'exterior') return await buildExterior({ scene, quality, roomDef, renderer });
+  if (room === 'ruined') return await buildRuined({ scene, quality, roomDef });
   const group = new THREE.Group();
   scene.add(group);
 
