@@ -5529,7 +5529,7 @@ async function buildLaundry({ scene, quality, roomDef }){
   const amb = new THREE.AmbientLight(0xdfe6ea, 0.45); scene.add(amb); lights.push(amb);
 
   return {
-    def: { id: roomDef.id, room: 'laundry', cleanScene: true, fog: { color: 0xa9aeb4, density: 0 }, spawn: { x: -2.6, z: 3.5, yaw: 0, pitch: -0.02 } },
+    def: { id: roomDef.id, room: 'laundry', cleanScene: true, fog: { color: 0xa9aeb4, density: 0 }, spawn: { x: -2.6, z: 3.0, yaw: 0.133, pitch: -0.02 } },
     colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: [], room: 'laundry', roomDef, shadowLight: null, group, time: 0,
     update(dt){ this.time += dt; },
@@ -6024,7 +6024,7 @@ async function buildTechnical({ scene, quality, roomDef }){
   const amb = new THREE.AmbientLight(0xdfe6ea, 0.42); scene.add(amb); lights.push(amb);
 
   return {
-    def: { id: roomDef.id, room: 'technical', cleanScene: true, fog: { color: 0xa9aeb4, density: 0 }, spawn: { x: -4.0, z: 4.0, yaw: 0, pitch: -0.02 } },
+    def: { id: roomDef.id, room: 'technical', cleanScene: true, fog: { color: 0xa9aeb4, density: 0 }, spawn: { x: -4.0, z: 4.2, yaw: -1.249, pitch: -0.02 } },
     colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: [], room: 'technical', roomDef, shadowLight: null, group, time: 0,
     update(dt){ this.time += dt; },
@@ -6629,7 +6629,7 @@ async function buildOncall({ scene, quality, roomDef }){
   const amb = new THREE.AmbientLight(0xe6e2da, 0.48); scene.add(amb); lights.push(amb);
 
   return {
-    def: { id: roomDef.id, room: 'oncall', cleanScene: true, fog: { color: 0xa9aeb4, density: 0 }, spawn: { x: 0.0, z: 4.5, yaw: 0, pitch: -0.02 } },
+    def: { id: roomDef.id, room: 'oncall', cleanScene: true, fog: { color: 0xa9aeb4, density: 0 }, spawn: { x: -4.6, z: 2.4, yaw: 0.76, pitch: -0.02 } },
     colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: [], room: 'oncall', roomDef, shadowLight: null, group, time: 0,
     update(dt){ this.time += dt; },
