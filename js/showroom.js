@@ -4587,7 +4587,8 @@ async function buildClinic({ scene, quality, roomDef }){
     const bx = cx + 0.6, bz = RZ0 + 1.35;
     box(1.90, 0.10, 0.70, whiteMat, bx, 0.68, bz, false);
     box(1.86, 0.16, 0.66, new THREE.MeshStandardMaterial({ color: 0xf4f7f8, roughness: 0.9 }), bx, 0.80, bz, false);
-    box(0.44, 0.10, 0.56, new THREE.MeshStandardMaterial({ color: 0xe9eef0, roughness: 0.9 }), bx - 0.70, 0.92, bz, false);
+    box(0.44, 0.13, 0.54, new THREE.MeshStandardMaterial({ color: 0xeef3f5, roughness: 0.95 }), bx - 0.68, 0.94, bz, false);
+    box(0.36, 0.10, 0.46, new THREE.MeshStandardMaterial({ color: 0xf4f8fa, roughness: 0.95 }), bx - 0.66, 1.05, bz, false);
     for (const px of [-0.80, 0.80]) for (const pz of [-0.26, 0.26]) box(0.05, 0.60, 0.05, aluMat, bx + px, 0.33, bz + pz, false);
     box(1.90, 0.05, 0.05, aluMat, bx, 0.63, bz + 0.36, false);
     box(1.90, 0.05, 0.05, aluMat, bx, 0.63, bz - 0.36, false);
@@ -4619,9 +4620,10 @@ async function buildClinic({ scene, quality, roomDef }){
     cyl(0.02, 0.02, 0.26, 8, chromeMat, RX0 + 0.75, 1.05, RZ0 + 0.58);
     box(0.10, 0.18, 0.10, whiteMat, RX0 + 0.40, 1.05, RZ0 + 0.34, false);
     /* ستارة خصوصية */
-    for (let k = 0; k < 4; k++)
-      box(0.05, 1.78, 0.46, new THREE.MeshStandardMaterial({ color: 0xe4ecee, roughness: 0.98 }), bx - 1.15 + (k % 2) * 0.04, 1.02, bz - 0.66 + k * 0.44, false);
-    box(0.05, 0.05, 1.90, aluMat, bx - 1.13, 1.94, bz, false);
+    const curMat = new THREE.MeshStandardMaterial({ color: 0xe6eef0, roughness: 0.99 });
+    for (let k = 0; k < 7; k++)
+      box(0.05 + (k % 2) * 0.03, 1.74, 0.24, curMat, bx - 1.16 + (k % 2) * 0.05, 1.03, bz - 0.78 + k * 0.26, false);
+    box(0.05, 0.05, 1.95, aluMat, bx - 1.14, 1.92, bz, false);
     /* منشر ضغط + سماعة على الحيطة */
     box(0.26, 0.34, 0.10, whiteMat, RX1 - 0.06, 1.45, RZ1 - 0.60, false);
     cyl(0.10, 0.10, 0.05, 14, whiteMat, RX1 - 0.06, 1.45, RZ1 - 0.60, 'x');
