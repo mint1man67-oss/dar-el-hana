@@ -774,7 +774,7 @@ export async function buildBuilding({ scene, quality, renderer }) {
       // لافتة الكور عند الباب
       const sy = c.entry === 'n' ? C.y2 + 0.09 : C.y1 - 0.09;
       const srot = c.entry === 'n' ? 0 : Math.PI;
-      signQuad(matLiftSign, (c.doorA + c.doorB) / 2, sy, lv.y + 2.66, srot, 1.75, 0.55);
+      signQuad(matLiftSign, (c.doorA + c.doorB) / 2, sy, lv.y + 2.34, srot, 1.75, 0.52);
     }
 
     // سلالم الطوارئ: حياط + بَسطة + باب
@@ -882,7 +882,12 @@ export async function buildBuilding({ scene, quality, renderer }) {
       addSign(atlas, i + 1, d.px + nx * 0.09 + sideOff[0], d.py + nz * 0.09 + sideOff[1], lv.y + 1.46, faceRot, 0.44, 0.11, atlas.mat);
       // لافتة كبيرة فوق الباب على جهة الممر
       addSign(atlas, i + 1, d.px + nx * 0.145, d.py + nz * 0.145, lv.y + 2.46, faceRot, 1.25, 0.3, atlas.mat);
-      if (d.show) {
+      if (d.show === 'ward7') {
+        interactables.push({
+          kind: 'custom', id: 'story', level: 1, label: 'ادخل عنبر ٧ — ابدأ الشيفت',
+          pos: { x: X(d.px), y: lv.y, z: Z(d.py) }, radius: 2.0, enabled: true,
+        });
+      } else if (d.show) {
         interactables.push({
           kind: 'custom', id: 'door', roomKey: d.show, label: 'افتح ' + d.ar + ' — ' + lv.ar,
           pos: { x: X(d.px), y: lv.y, z: Z(d.py) }, radius: 2.0, enabled: true,
@@ -1286,6 +1291,10 @@ export async function buildBuilding({ scene, quality, renderer }) {
 
   const onInteract = (it, game) => {
     if (!it) return;
+    if (it.id === 'story' && game.enterStoryFromBuilding) {
+      game.enterStoryFromBuilding(it.level || 1);
+      return;
+    }
     if (it.id === 'door' && it.roomKey && game.enterRoomFromBuilding) {
       game.enterRoomFromBuilding(it.roomKey);
       return;

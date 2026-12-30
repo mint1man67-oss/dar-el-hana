@@ -568,7 +568,7 @@ export const LEVELS = [
 
 // وضع تجربة الحركة: غرفة واحدة فاضية — أرضية + ٤ حيطة + سقف + نور واحد.
 // كل الخرايط و الديكور و الأرواح لسه موجودة في الملف و في git؛ بس مش مستخدمة.
-export const CLEAN_SCENE = true;
+export const CLEAN_SCENE = false;
 
 const TEST_ROOM = {
   id: 1, variant: 'clean', cleanScene: true,

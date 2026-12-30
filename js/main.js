@@ -369,7 +369,13 @@ class Game {
       el.addEventListener('mouseenter', () => apply(i));
     });
     this.menuAct = (act, sg, el) => {
-      if (act === 'start') sg();
+      if (act === 'play'){
+        this.audio.resume();
+        this.buildingReturn = null;
+        this.inBuildingRoom = false;
+        this.startLevel(1, true);
+      }
+      else if (act === 'start') sg();
       else if (act === 'room'){
         const key = (el && el.dataset.room) || 'furniture';
         this.audio.resume();
@@ -587,6 +593,15 @@ class Game {
     this.buildingSpawn = { ...this.buildingReturn };
     this.inBuildingRoom = false;
     this.startLevel('building', true);
+  }
+
+  /* من باب عنبر ٧ في المبنى لأول مرحلة القصة، و الرجوع بالمفتاح B لنفس المكان */
+  enterStoryFromBuilding(level){
+    const lv = Number(level) || 1;
+    this.buildingReturn = { x: this.player.pos.x, y: this.player.pos.y, z: this.player.pos.z, yaw: this.player.yaw };
+    this.inBuildingRoom = true;
+    this.startLevel(lv, true);
+    setTimeout(() => { this.say('دار الهنا', 'القصة بدأت. اضغط B ترجع للمبنى في نفس المكان', 4600); }, 2400);
   }
 
   disposeWorld(w){
