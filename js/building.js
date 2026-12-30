@@ -758,8 +758,11 @@ export async function buildBuilding({ scene, quality, renderer }) {
       else wallWithOpenings(C.x1, C.y2, C.x2, C.y2, lv.y, [{ a: c.doorA, b: c.doorB, h: 2.4 }]);
       wallWithOpenings(C.x1, C.y1, C.x1, C.y2, lv.y, []);
       wallWithOpenings(C.x2, C.y1, C.x2, C.y2, lv.y, []);
-      // حيطة المصعد بفتحة باب
+      // حيطة المصعد بفتحة باب + باقي حوائط البئر
       wallWithOpenings(S.x1, liftFace, S.x2, liftFace, lv.y, [{ a: cxm - 0.55, b: cxm + 0.55, h: 2.2 }]);
+      wallWithOpenings(S.x1, S.y1, S.x1, S.y2, lv.y, []);
+      wallWithOpenings(S.x2, S.y1, S.x2, S.y2, lv.y, []);
+      wallWithOpenings(S.x1, c.entry === 'n' ? S.y1 : S.y2, S.x2, c.entry === 'n' ? S.y1 : S.y2, lv.y, []);
       // درابزين حوالين بئر السلم
       if (!isBase) {
         const railY = lv.y + 0.55;
@@ -982,6 +985,35 @@ export async function buildBuilding({ scene, quality, renderer }) {
     for (const e of ESCAPES) escapeFlight(e, lv.y);
   });
 
+  /* لوحة أزرار جوه العربية + مؤشر الدور (تكستشر مرة واحدة) */
+  const matCarPanel = (() => {
+    const w = 256, h = 512, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.fillStyle = '#3b4448'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#8b979b'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
+    const names = ['B', 'G', '1', '2', '3', 'R'];
+    names.forEach((t, i) => {
+      const yy = 60 + i * 74;
+      g.beginPath(); g.arc(w / 2, yy, 26, 0, Math.PI * 2);
+      g.fillStyle = i === 1 ? '#ffd88a' : '#d8dfe2'; g.fill();
+      g.fillStyle = '#1c2326'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '700 30px Segoe UI, DejaVu Sans, sans-serif';
+      g.fillText(t, w / 2, yy + 1);
+    });
+    const t2 = new THREE.CanvasTexture(c); t2.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: t2, roughness: 0.7, emissive: 0xffffff, emissiveMap: t2, emissiveIntensity: 0.25 });
+  })();
+  const matCarInd = (() => {
+    const w = 256, h = 96, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.fillStyle = '#20282c'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffcf7a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '700 62px Segoe UI, DejaVu Sans, sans-serif';
+    g.fillText('1', w / 2, h / 2 + 2);
+    const t3 = new THREE.CanvasTexture(c); t3.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: t3, roughness: 0.6, emissive: 0xffffff, emissiveMap: t3, emissiveIntensity: 0.5 });
+  })();
+
   /* ---------- المصاعد: عربية لكل كور ---------- */
   const lifts = CORES.map((c) => {
     const S = c.shaft;
@@ -1009,6 +1041,18 @@ export async function buildBuilding({ scene, quality, renderer }) {
     lamp.position.set(X(cxm), 2.05, Z(cym)); carGroup.add(lamp); lights.push(lamp);
     const carPanelLight = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.3), lampMat);
     carPanelLight.position.set(X(cxm), 2.2, Z(cym)); carGroup.add(carPanelLight);
+    // لوحة أزرار الأدوار جوه العربية (على الحيطة الجانبية)
+    const pan = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.46), matCarPanel);
+    pan.position.set(X(cxm + carW / 2 - 0.04), 1.2, Z(cym + 0.35));
+    pan.rotation.y = -Math.PI / 2; carGroup.add(pan);
+    // مؤشر الدور فوق فتحة العربية من جوه
+    const indIn = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.16), matCarInd);
+    const indZ = c.entry === 'n' ? S.y1 + 0.09 : S.y2 - 0.09;
+    indIn.position.set(X(cxm), 2.18, Z(indZ));
+    indIn.rotation.y = c.entry === 'n' ? Math.PI : 0; carGroup.add(indIn);
+    // درابزين جوه العربية على الحيطة الخلفية
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(carW - 0.24, 0.05, 0.05), steelLite);
+    rail.position.set(X(cxm), 0.95, Z(c.entry === 'n' ? S.y1 + 0.12 : S.y2 - 0.12)); carGroup.add(rail);
 
     // كولايدر باب المصعد لما العربية تكون في دور تاني
     const liftFace = c.entry === 'n' ? S.y2 : S.y1;
