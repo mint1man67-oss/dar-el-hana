@@ -6857,7 +6857,7 @@ async function buildBoardroom({ scene, quality, roomDef }){
 
   /* ================= لوح الكتابة ================= */
   box(0.06, 1.24, 2.40, steelMat, -X + 0.10, 1.55, -0.80, false);
-  box(0.03, 1.14, 2.30, new THREE.MeshStandardMaterial({ color: 0xf7f9f8, roughness: 0.25 }), -X + 0.13, 1.55, -0.80, false);
+  box(0.03, 1.14, 2.30, new THREE.MeshStandardMaterial({ color: 0xf4f7f6, roughness: 0.62 }), -X + 0.13, 1.55, -0.80, false);
   box(0.12, 0.04, 2.34, steelMat, -X + 0.16, 0.92, -0.80, false);
   for (let k = 0; k < 3; k++) cyl(0.015, 0.015, 0.14, 6, k === 0 ? darkMat : (k === 1 ? new THREE.MeshStandardMaterial({ color: 0x3a6ea8, roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: 0xa83a3a, roughness: 0.6 })), -X + 0.18, 0.96, -1.50 + k * 0.22, 'z');
 
