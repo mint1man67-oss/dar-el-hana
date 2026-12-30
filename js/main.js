@@ -31,6 +31,9 @@ class Game {
     this.audio = new AudioSys();
     this.kit = null;
     this.world = null;
+    this.cachedBuilding = null;    // المبنى بيفضل مبني في المشهد (رجوع فوري من الأوض)
+    this.cachedRoom = null;        // آخر أوضة معتمدة اتفتحت من المبنى
+    this.inBuildingRoom = false;   // إحنا جوّه أوضة معتمدة داخلة من أبواب المبنى
     this.player = null;
     this.monsters = [];
     this.mirrors = [];
@@ -394,7 +397,7 @@ class Game {
       this.keyDown[e.code] = true;
       if (this.state === 'playing' || this.state === 'paused'){
         if (e.code === 'KeyE') { this.interact(); }
-        if (e.code === 'KeyB' && this.buildingReturn && this.levelId !== 'building') { this.backToBuilding(); }
+        if (e.code === 'KeyB' && this.buildingReturn && (this.levelId !== 'building' || this.inBuildingRoom)) { this.backToBuilding(); }
         if (e.code === 'KeyF') { this.toggleLight(); }
         if (e.code === 'KeyJ') { this.state === 'playing' ? this.openJournal() : null; }
         if (e.code === 'Escape') { this.state === 'playing' ? this.pause() : this.resume(); }
@@ -431,8 +434,20 @@ class Game {
     if (reset){ this.readNotes = []; this.readTapes = []; }
     const isBuilding = (id === 'building');
     const def = isBuilding ? BUILDING_DEF : LEVEL_BY_ID(id);
-    // نظّف العالم القديم
-    if (this.world){ this.world.dispose(); this.world = null; }
+    // نظّف العالم القديم — بس المبنى و أوضته بيفضلوا مبنيين في المشهد
+    const isB0 = (id === 'building');
+    const isS0 = String(id).startsWith('showroom');
+    const rk0 = (id === 'showroom') ? 'furniture' : String(id).replace('showroom-', '');
+    const keepB = !!this.cachedBuilding && (isB0 || this.inBuildingRoom);
+    const keepR = !!this.cachedRoom && isS0 && this.cachedRoom.key === rk0;
+    const keepers = [];
+    if (keepB) keepers.push(this.cachedBuilding);
+    else if (this.cachedBuilding){ this.disposeWorld(this.cachedBuilding); this.cachedBuilding = null; }
+    if (keepR) keepers.push(this.cachedRoom.world);
+    else if (this.cachedRoom){ this.disposeWorld(this.cachedRoom.world); this.cachedRoom = null; }
+    if (this.world && !keepers.includes(this.world)) this.disposeWorld(this.world);
+    if (this.world && this.world.container) this.world.container.visible = false;
+    this.world = null;
     this.monsters.forEach(m => m.dispose()); this.monsters = [];
     this.mirrors.forEach(m => this.scene.remove(m.plane)); this.mirrors = [];
     this.scene.fog = new THREE.FogExp2(def.fog.color, def.fog.density);
@@ -442,10 +457,13 @@ class Game {
     const st = isBuilding
       ? { num: '—', title: 'دار الهنا — المبنى', sub: 'تجميع المبنى: ٦ أدوار + السطح، سلالم و مصاعد' }
       : (LEVELS_STORY[id] || LEVELS_STORY.showroom);
+    // لو بنتنقل بين المبنى و أوضته و العالم مبني خلاص: مفيش كارت تحميل، انتقال فوري
+    const quick = !!this.buildingReturn && (isB0 ? !!this.cachedBuilding : (isS0 && !!this.cachedRoom && this.cachedRoom.key === rk0));
+    this._quick = quick;
     $('lc-num').textContent = st.num;
     $('lc-name').textContent = st.title;
     $('lc-sub').textContent = st.sub;
-    $('levelcard').classList.remove('hidden');
+    if (!quick) $('levelcard').classList.remove('hidden');
     // الستارة السودا كانت بتغطي كارت التحميل و تطلع شاشة سودا فاضية
     $('fade').style.opacity = 0;
     const lcp = $('lc-prog'); if (lcp) lcp.textContent = 'بيحمّل الموديلات… ٠٪';
@@ -464,21 +482,54 @@ class Game {
     await new Promise(r => setTimeout(r, 60));
     const isShowroom = String(id).startsWith('showroom');
     const roomKey = (id === 'showroom') ? 'furniture' : String(id).replace('showroom-', '');
-    this.world = isBuilding
-      ? await buildBuilding({ scene: this.scene, quality: this.quality, renderer: this.renderer })
-      : (isShowroom
-        ? await buildShowroom({ scene: this.scene, quality: this.quality, room: roomKey, renderer: this.renderer })
-        : await buildWorld({ scene: this.scene, kit: this.kit, def, quality: this.quality, audio: this.audio }));
+    // المبنى و أوضته بيتبنوا مرة واحدة و يفضلوا في المشهد، بنخفي و نظهر بس
+    let world = null;
+    if (isBuilding && this.cachedBuilding) world = this.cachedBuilding;
+    else if (isShowroom && this.cachedRoom && this.cachedRoom.key === roomKey) world = this.cachedRoom.world;
+    if (!world){
+      const tmp = new THREE.Scene();
+      world = isBuilding
+        ? await buildBuilding({ scene: tmp, quality: this.quality, renderer: this.renderer })
+        : (isShowroom
+          ? await buildShowroom({ scene: tmp, quality: this.quality, room: roomKey, renderer: this.renderer })
+          : await buildWorld({ scene: tmp, kit: this.kit, def, quality: this.quality, audio: this.audio }));
+      // كل اللي اتحط في المشهد المؤقت (مجموعة + إضاءات) بيتلم في كونتينر واحد
+      const container = new THREE.Group();
+      while (tmp.children.length) container.add(tmp.children[0]);
+      this.scene.add(container);
+      world.container = container;
+      if (isBuilding) this.cachedBuilding = world;
+      else if (isShowroom) this.cachedRoom = { key: roomKey, world };
+    }
+    world.container.visible = true;
+    this.world = world;
 
     if (!this.player){
       this.player = new Player(this.camera, this.audio);
     }
-    const spawnDef = (isBuilding && this.buildingSpawn)
+    let spawnDef = (isBuilding && this.buildingSpawn)
       ? this.buildingSpawn
       : ((isShowroom && this.world && this.world.def && this.world.def.spawn) ? this.world.def.spawn : def.spawn);
     this.buildingSpawn = null;
+    // داخل من باب المبنى: نقف جوّه الأوضة و نبص عليها، مش في وش الباب المقفول
+    if (isShowroom && this.inBuildingRoom && this.world && this.world.colliders){
+      let mnx = 1e9, mxx = -1e9, mnz = 1e9, mxz = -1e9;
+      for (const c of this.world.colliders){
+        if (c.x1 != null){ mnx = Math.min(mnx, c.x1); mxx = Math.max(mxx, c.x2); mnz = Math.min(mnz, c.z1); mxz = Math.max(mxz, c.z2); }
+        else if (c.x != null){ mnx = Math.min(mnx, c.x - c.r); mxx = Math.max(mxx, c.x + c.r); mnz = Math.min(mnz, c.z - c.r); mxz = Math.max(mxz, c.z + c.r); }
+      }
+      if (mxx - mnx > 1.5 && mxz - mnz > 1.5){
+        // نقف مكان الأوضة المعتمد نفسه، بس نبص على الأوضة مش على الباب
+        const cx0 = (mnx + mxx) / 2, cz0 = (mnz + mxz) / 2;
+        const px0 = spawnDef.x != null ? spawnDef.x : cx0;
+        const pz0 = spawnDef.z != null ? spawnDef.z : cz0;
+        const dx = cx0 - px0, dz = cz0 - pz0;
+        const yaw0 = (Math.hypot(dx, dz) > 0.8) ? Math.atan2(-dx, -dz) : (spawnDef.yaw || 0);
+        spawnDef = { x: px0, y: 0, z: pz0, yaw: yaw0 };
+      }
+    }
     this.player.reset(spawnDef);
-    this.player.speedMul = isShowroom ? 2.6 : 1;
+    this.player.speedMul = (isShowroom && !this.inBuildingRoom) ? 2.6 : 1;
     // المبنى مضاء: الكشاف بيولّع حيطة بيضا و يبوّظ المنظر
     if (isBuilding && this.player.lightOn) this.player.toggleLight();
     this.player.surface = (def.variant === 'clean' || def.variant === 'ward7') ? 'tile' : 'concrete';
@@ -508,7 +559,7 @@ class Game {
     this.updateKeysUI();
     $('hud').classList.remove('hidden');
     $('fade').style.opacity = 1;
-    setTimeout(() => { $('levelcard').classList.add('hidden'); $('fade').style.opacity = 0; }, 1400);
+    setTimeout(() => { $('levelcard').classList.add('hidden'); $('fade').style.opacity = 0; }, quick ? 160 : 1400);
     this.state = 'playing';
     this.clock.getDelta();
     this.saveProgress();
@@ -524,18 +575,30 @@ class Game {
   /* من المبنى لأوضة معتمدة و رجوع لنفس المكان */
   enterRoomFromBuilding(key){
     this.buildingReturn = { x: this.player.pos.x, y: this.player.pos.y, z: this.player.pos.z, yaw: this.player.yaw };
+    this.inBuildingRoom = true;
     this.startLevel((ROOMS[key] || ROOMS.furniture).id, true);
-    setTimeout(() => { this.say('دار الهنا', 'اضغط B ترجع للمبنى في نفس المكان', 4200); }, 2400);
+    setTimeout(() => { this.say('دار الهنا', 'اضغط B ترجع للمبنى في نفس المكان', 4200); }, 2600);
   }
 
   backToBuilding(){
     if (!this.buildingReturn) return;
     this.buildingSpawn = { ...this.buildingReturn };
+    this.inBuildingRoom = false;
     this.startLevel('building', true);
+  }
+
+  disposeWorld(w){
+    if (!w) return;
+    try { if (w.dispose) w.dispose(); } catch (e){}
+    if (w.container) this.scene.remove(w.container);
   }
 
   toMenu(){
     this.state = 'menu';
+    this.inBuildingRoom = false;
+    if (this.world){ this.disposeWorld(this.world); this.world = null; }
+    if (this.cachedBuilding){ this.disposeWorld(this.cachedBuilding); this.cachedBuilding = null; }
+    if (this.cachedRoom){ this.disposeWorld(this.cachedRoom.world); this.cachedRoom = null; }
     $('hud').classList.add('hidden');
     $('menu').classList.remove('hidden');
     this.audio.stopAllLoops();
@@ -629,6 +692,8 @@ class Game {
     let best = null, bestScore = -1;
     for (const it of this.world.interactables){
       if (!it.enabled) continue;
+      // عناصر الدور: الباب في الدور التاني مش هو الباب اللي تحت رجلك في الأرضي
+      if (it.pos.y != null && Math.abs(it.pos.y - this.player.pos.y) > 1.7) continue;
       const d = Math.hypot(it.pos.x - this.player.pos.x, it.pos.z - this.player.pos.z);
       if (d > (it.radius || 2.2)) continue;
       const to = new THREE.Vector3(it.pos.x - this.player.pos.x, 0, it.pos.z - this.player.pos.z).normalize();

@@ -281,21 +281,96 @@ export async function buildBuilding({ scene, quality, renderer }) {
   };
 
   /* ---------- الأبواب: مشتقة من موقع الأوضة ---------- */
+  /* حدود الممرات: كل حافة أفقية أو رأسية لممر */
+  const CORR_EDGES = [];
+  for (const c of CORR) {
+    CORR_EDGES.push({ ax: 'h', v: c.y1, a: c.x1, b: c.x2 }, { ax: 'h', v: c.y2, a: c.x1, b: c.x2 });
+    CORR_EDGES.push({ ax: 'v', v: c.x1, a: c.y1, b: c.y2 }, { ax: 'v', v: c.x2, a: c.y1, b: c.y2 });
+  }
+  /* هل الضلع على ممر؟ بتراكب معتبر */
+  const edgeOnCorridor = (ax, v, a, b, tol = 0.62) => {
+    for (const e of CORR_EDGES) {
+      if (e.ax !== ax) continue;
+      if (Math.abs(e.v - v) > tol) continue;
+      if (Math.min(b, e.b) - Math.max(a, e.a) > 1.6) return true;
+    }
+    return false;
+  };
+  /* أقرب باب لممر: بيرجع الضلع و مكان الباب في وسط التراكب (مش وسط الأوضة) */
+  const doorCandidates = (r) => {
+    const [x1, y1, x2, y2] = r;
+    const cands = [];
+    for (const e of CORR_EDGES) {
+      if (e.ax === 'h') {
+        for (const side of ['n', 's']) {
+          const y = side === 'n' ? y2 : y1;
+          if (Math.abs(e.v - y) > 0.62) continue;
+          const o1 = Math.max(x1, e.a), o2 = Math.min(x2, e.b);
+          if (o2 - o1 < 1.8) continue;
+          cands.push({ side, px: (o1 + o2) / 2, py: y, gap: Math.abs(e.v - y) });
+        }
+      } else {
+        for (const side of ['e', 'w']) {
+          const x = side === 'e' ? x2 : x1;
+          if (Math.abs(e.v - x) > 0.62) continue;
+          const o1 = Math.max(y1, e.a), o2 = Math.min(y2, e.b);
+          if (o2 - o1 < 1.8) continue;
+          cands.push({ side, px: x, py: (o1 + o2) / 2, gap: Math.abs(e.v - x) });
+        }
+      }
+    }
+    cands.sort((a, b) => a.gap - b.gap);
+    return cands;
+  };
+  /* الأوض اللي ملهاش واجهة على ممر (حمام جوّه جناح، أوضة استشارة جوّه بلوك):
+     الباب على الجدار المشترك مع أوضة تانية ليها ممر */
+  const sharesEdge = (o, side, v, a, b) => {
+    const [ox1, oy1, ox2, oy2] = o;
+    if (side === 'n' || side === 's') {
+      if (Math.abs(oy1 - v) > 0.3 && Math.abs(oy2 - v) > 0.3) return null;
+      const o1 = Math.max(a, ox1), o2 = Math.min(b, ox2);
+      if (o2 - o1 < 1.4) return null;
+      return { px: (o1 + o2) / 2, py: v };
+    }
+    if (Math.abs(ox1 - v) > 0.3 && Math.abs(ox2 - v) > 0.3) return null;
+    const o1 = Math.max(a, oy1), o2 = Math.min(b, oy2);
+    if (o2 - o1 < 1.4) return null;
+    return { px: v, py: (o1 + o2) / 2 };
+  };
   const doorsFor = (lv) => {
     const list = [];
-    for (const r of (ROOMS[lv.key] || [])) {
+    const rooms = ROOMS[lv.key] || [];
+    const hasCorr = (r) => {
+      const [x1, y1, x2, y2] = r;
+      return edgeOnCorridor('h', y1, x1, x2) || edgeOnCorridor('h', y2, x1, x2)
+        || edgeOnCorridor('v', x1, y1, y2) || edgeOnCorridor('v', x2, y1, y2);
+    };
+    for (const r of rooms) {
       const [x1, y1, x2, y2, ar, en, show] = r;
-      const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
-      let side = null, px = cx, py = cy;
-      if (Math.abs(y2 - 12.6) < 0.25 && x2 - x1 > 2.2) { side = 'n'; py = 12.6; }
-      else if (Math.abs(y1 - 15.6) < 0.25 && x2 - x1 > 2.2) { side = 's'; py = 15.6; }
-      else if (Math.abs(x2 - 8.6) < 0.25 && y2 - y1 > 2.2) { side = 'e'; px = 8.6; }
-      else if (Math.abs(x1 - 11.6) < 0.25 && y2 - y1 > 2.2) { side = 'w'; px = 11.6; }
-      else if (Math.abs(x1 - 52.4) < 0.25 && y2 - y1 > 2.2) { side = 'w'; px = 52.4; }
-      else if (Math.abs(x2 - 55.4) < 0.25 && y2 - y1 > 2.2) { side = 'e'; px = 55.4; }
-      else if (Math.abs(y2 - 43) < 0.25 && x2 - x1 > 2.2) { side = 'n'; py = 43; }
-      if (!side) continue;
-      list.push({ px, py, side, ar, en, show, r });
+      const c = doorCandidates(r);
+      if (c.length) {
+        list.push({ px: c[0].px, py: c[0].py, side: c[0].side, ar, en, show, r });
+        continue;
+      }
+      // مفيش واجهة على ممر: نشوف أوضة جارة ليها ممر
+      const sides = [
+        { side: 'n', v: y2, a: x1, b: x2 }, { side: 's', v: y1, a: x1, b: x2 },
+        { side: 'e', v: x2, a: y1, b: y2 }, { side: 'w', v: x1, a: y1, b: y2 },
+      ];
+      let placed = null;
+      for (const sd of sides) {
+        for (const o of rooms) {
+          if (o === r) continue;
+          const hit = sharesEdge(o, sd.side, sd.v, sd.a, sd.b);
+          if (!hit) continue;
+          if (!hasCorr(o)) continue;
+          placed = { side: sd.side, px: hit.px, py: hit.py };
+          break;
+        }
+        if (placed) break;
+      }
+      if (!placed) continue;
+      list.push({ px: placed.px, py: placed.py, side: placed.side, ar, en, show, r });
     }
     return list;
   };
@@ -382,6 +457,32 @@ export async function buildBuilding({ scene, quality, renderer }) {
     wallWithOpenings(20, 43, 44, 43, lv.y, []);
     wallWithOpenings(20, 46, 44, 46, lv.y, []);
 
+    // حوائط داخلية بين الأوض — من غير تكرار و من غير حواف الممرات أو الواجهة
+    {
+      const seenP = new Set();
+      for (const r of (ROOMS[lv.key] || [])) {
+        const [rx1, ry1, rx2, ry2] = r;
+        const sides = [
+          { ax: 'h', v: ry2, a: rx1, b: rx2, side: 'n' },
+          { ax: 'h', v: ry1, a: rx1, b: rx2, side: 's' },
+          { ax: 'v', v: rx2, a: ry1, b: ry2, side: 'e' },
+          { ax: 'v', v: rx1, a: ry1, b: ry2, side: 'w' },
+        ];
+        for (const sd of sides) {
+          if (sd.b - sd.a < 0.6) continue;
+          if (sd.ax === 'h' && (sd.v < 0.2 || sd.v > 45.8)) continue;
+          if (sd.ax === 'v' && (sd.v < 0.2 || sd.v > 63.8)) continue;
+          if (edgeOnCorridor(sd.ax, sd.v, sd.a, sd.b, 0.32)) continue;
+          const key = sd.ax + ':' + sd.v.toFixed(2) + ':' + sd.a.toFixed(2) + ':' + sd.b.toFixed(2);
+          if (seenP.has(key)) continue;
+          seenP.add(key);
+          const ops = doorOpenings(lv, sd.side).filter(o => o.a >= sd.a - 0.2 && o.b <= sd.b + 0.2);
+          if (sd.ax === 'h') wallWithOpenings(sd.a, sd.v, sd.b, sd.v, lv.y, ops);
+          else wallWithOpenings(sd.v, sd.a, sd.v, sd.b, lv.y, ops);
+        }
+      }
+    }
+
     // حواف المبنى الخارجية
     const entrance = (lv.key === 'ground') ? [{ a: 26, b: 38, h: 2.6 }] : [];
     const noWin = (lv.key === 'basement' || lv.key === 'roof');
@@ -456,8 +557,8 @@ export async function buildBuilding({ scene, quality, renderer }) {
       addSign(atlas, i + 1, d.px + nx * 0.18, d.py + nz * 0.18, lv.y + 2.42, rotY ? (d.side === 'e' ? -Math.PI / 2 : Math.PI / 2) : (d.side === 'n' ? Math.PI : 0), 1.25, 0.3, atlas.mat);
       if (d.show) {
         interactables.push({
-          kind: 'custom', id: 'door', roomKey: d.show, label: 'افتح ' + d.ar,
-          pos: { x: X(d.px), z: Z(d.py) }, radius: 2.0, enabled: true,
+          kind: 'custom', id: 'door', roomKey: d.show, label: 'افتح ' + d.ar + ' — ' + lv.ar,
+          pos: { x: X(d.px), y: lv.y, z: Z(d.py) }, radius: 2.0, enabled: true,
         });
       }
     });
@@ -517,14 +618,14 @@ export async function buildBuilding({ scene, quality, renderer }) {
 
   // أزرار المصعد: جوه العربية و في كل دور
   interactables.push({
-    kind: 'custom', id: 'lift-in', label: 'اطلع دور',
+    kind: 'custom', id: 'lift-in', label: 'اطلع دور', car: true,
     pos: { x: X(carCX + carW / 2 - 0.35), z: Z(SHAFT.y2 - 0.55) }, radius: 2.0, enabled: true,
   });
   LEVELS.forEach((lv) => {
     if (lv.key === 'roof') return;
     interactables.push({
-      kind: 'custom', id: 'lift-call', level: lv.y, label: 'نادي المصعد',
-      pos: { x: X(40.9), z: Z(SHAFT.y2 + 0.45) }, radius: 2.4, enabled: true,
+      kind: 'custom', id: 'lift-call', level: lv.y, label: 'نادي المصعد — ' + lv.ar,
+      pos: { x: X(40.9), y: lv.y, z: Z(SHAFT.y2 + 0.45) }, radius: 2.4, enabled: true,
     });
   });
 
