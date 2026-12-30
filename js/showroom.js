@@ -5550,6 +5550,41 @@ async function buildTechnical({ scene, quality, roomDef }){
   const CZ = 2.6;                             // حائط الكوريدور
   const rnd = (() => { let s = 7703; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 
+  /* دمج المكعبات الصغيرة المتطابقة في mesh واحد لكل مادة (أداء) */
+  const _batch = new Map();
+  const bAdd = (mat, w, h, d, x, y, z) => {
+    if (!_batch.has(mat)) _batch.set(mat, []);
+    _batch.get(mat).push([w, h, d, x, y, z]);
+  };
+  const bFlush = () => {
+    for (const [mat, items] of _batch){
+      const geos = items.map(([w, h, d, x, y, z]) => new THREE.BoxGeometry(w, h, d).translate(x, y, z));
+      let vc = 0, ic = 0;
+      for (const g of geos){ vc += g.attributes.position.count; ic += g.index.count; }
+      const pos = new Float32Array(vc * 3), nor = new Float32Array(vc * 3), uv = new Float32Array(vc * 2);
+      const idx = vc > 65535 ? new Uint32Array(ic) : new Uint16Array(ic);
+      let vo = 0, io = 0;
+      for (const g of geos){
+        pos.set(g.attributes.position.array, vo * 3);
+        nor.set(g.attributes.normal.array, vo * 3);
+        uv.set(g.attributes.uv.array, vo * 2);
+        const gi = g.index.array;
+        for (let i = 0; i < gi.length; i++) idx[io + i] = gi[i] + vo;
+        vo += g.attributes.position.count; io += gi.length;
+        g.dispose();
+      }
+      const out = new THREE.BufferGeometry();
+      out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      out.setIndex(new THREE.BufferAttribute(idx, 1));
+      const m = new THREE.Mesh(out, mat);
+      m.receiveShadow = true; group.add(m);
+    }
+    _batch.clear();
+  };
+
+
   const box = (w, h, d, mat, x, y, z, solid = false) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z); m.receiveShadow = true; group.add(m);
@@ -5593,6 +5628,11 @@ async function buildTechnical({ scene, quality, roomDef }){
   const redMat   = new THREE.MeshStandardMaterial({ color: 0xa83c3c, roughness: 0.7 });
   const cabMat   = new THREE.MeshStandardMaterial({ color: 0xc3cbd0, metalness: 0.35, roughness: 0.5 });
   const rackMat  = new THREE.MeshStandardMaterial({ color: 0x272d31, metalness: 0.3, roughness: 0.55 });
+  const brkDark  = new THREE.MeshStandardMaterial({ color: 0x8d979b, roughness: 0.6 });
+  const brkLight = new THREE.MeshStandardMaterial({ color: 0xb9c1c5, roughness: 0.6 });
+  const brkDiv   = new THREE.MeshStandardMaterial({ color: 0x8a9499, roughness: 0.7 });
+  const hangMat  = new THREE.MeshStandardMaterial({ color: 0x9aa2a6, roughness: 0.7 });
+  const acSlat   = new THREE.MeshStandardMaterial({ color: 0xcfd6d9, roughness: 0.55 });
   const greenL   = new THREE.MeshStandardMaterial({ color: 0x4fd08a, emissive: 0x2f9e63, emissiveIntensity: 1.1 });
   const amberL   = new THREE.MeshStandardMaterial({ color: 0xe8c46a, emissive: 0xa8842c, emissiveIntensity: 1.0 });
 
@@ -5685,9 +5725,9 @@ async function buildTechnical({ scene, quality, roomDef }){
       /* شباك قواطع غاطس */
       box(0.05, 0.62, 0.66, new THREE.MeshStandardMaterial({ color: 0x30383c, roughness: 0.65 }), cx2 + 0.35, 1.15, cz2, false);
       for (let rr = 0; rr < 4; rr++) for (let cc = 0; cc < 3; cc++)
-        box(0.03, 0.09, 0.14, new THREE.MeshStandardMaterial({ color: rr === 0 ? 0x8d979b : 0xb9c1c5, roughness: 0.6 }), cx2 + 0.38, 0.94 + rr * 0.14, cz2 - 0.20 + cc * 0.20, false);
+        bAdd(rr === 0 ? brkDark : brkLight, 0.03, 0.09, 0.14, cx2 + 0.38, 0.94 + rr * 0.14, cz2 - 0.20 + cc * 0.20);
       box(0.05, 0.30, 0.04, chromeMat, cx2 + 0.36, 1.62, cz2 + 0.40, false);
-      for (let j = 0; j < 3; j++) box(0.03, 0.05, 0.05, j === 2 ? redMat : greenL, cx2 + 0.36, 2.02, cz2 - 0.34 + j * 0.15, false);
+      for (let j = 0; j < 3; j++) bAdd(j === 2 ? redMat : greenL, 0.03, 0.05, 0.05, cx2 + 0.36, 2.02, cz2 - 0.34 + j * 0.15);
       const lb = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.17), plateMat(320, 105, (g, cw, ch) => {
         g.fillStyle = '#f2f5f6'; g.fillRect(0, 0, cw, ch);
         g.strokeStyle = '#b3bcc0'; g.lineWidth = 5; g.strokeRect(2, 2, cw - 4, ch - 4);
@@ -5702,9 +5742,9 @@ async function buildTechnical({ scene, quality, roomDef }){
     /* صفوف قواطع */
     box(2.24, 1.06, 0.03, new THREE.MeshStandardMaterial({ color: 0x2f373b, roughness: 0.7 }), -5.16, 0.85, -Z + 0.655, false);
     for (let r = 0; r < 4; r++){
-      box(2.18, 0.02, 0.02, new THREE.MeshStandardMaterial({ color: 0x8a9499, roughness: 0.7 }), -5.16, 0.44 + r * 0.22, -Z + 0.672, false);
+      bAdd(brkDiv, 2.18, 0.02, 0.02, -5.16, 0.44 + r * 0.22, -Z + 0.672);
       for (let c = 0; c < 9; c++)
-        box(0.12, 0.12, 0.05, new THREE.MeshStandardMaterial({ color: 0xc6ced2, roughness: 0.55 }), -6.10 + c * 0.235, 0.55 + r * 0.22, -Z + 0.68, false);
+        bAdd(brkLight, 0.12, 0.12, 0.05, -6.10 + c * 0.235, 0.55 + r * 0.22, -Z + 0.68);
     }
     /* بانل تحكم بشاشة */
     box(0.90, 0.70, 0.30, new THREE.MeshStandardMaterial({ color: 0x3a444a, roughness: 0.5 }), -3.4, 1.55, -Z + 0.20, false);
@@ -5715,8 +5755,8 @@ async function buildTechnical({ scene, quality, roomDef }){
     for (const tx of [-6.4, -4.6, -2.8]){
       box(0.26, 0.05, 7.0, trayMat, tx, H - 0.40, -1.3, false);
       for (const e of [-0.11, 0.11]) box(0.03, 0.07, 7.0, trayMat, tx + e, H - 0.44, -1.3, false);
-      for (let k = 0; k < 9; k++) box(0.26, 0.035, 0.025, trayMat, tx, H - 0.44, -4.4 + k * 0.80, false);
-      for (let k = 0; k < 4; k++) box(0.022, 0.42, 0.022, new THREE.MeshStandardMaterial({ color: 0x9aa2a6, roughness: 0.7 }), tx, H - 0.21, -4.4 + k * 2.2, false);
+      for (let k = 0; k < 9; k++) bAdd(trayMat, 0.26, 0.035, 0.025, tx, H - 0.44, -4.4 + k * 0.80);
+      for (let k = 0; k < 4; k++) bAdd(hangMat, 0.022, 0.42, 0.022, tx, H - 0.21, -4.4 + k * 2.2);
     }
     /* طربيزة صيانة + أدوات */
     box(1.80, 0.06, 0.70, steelMat, -3.2, 0.94, 1.2, false);
@@ -5811,6 +5851,7 @@ async function buildTechnical({ scene, quality, roomDef }){
     const unitMat = new THREE.MeshStandardMaterial({ color: 0x39434a, roughness: 0.7 });
     const blankMat = new THREE.MeshStandardMaterial({ color: 0x2b3339, roughness: 0.75 });
     const cableCols = [0x4a90c2, 0xd8b64a, 0x5aa87a, 0xc26a6a, 0x8a7ac2, 0xc2a86a];
+    const cableMats = cableCols.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }));
     const rack = (rx, rz, w, idx) => {
       const hgt = idx % 3 === 1 ? 1.85 : 2.05;                 // ارتفاعات مختلفة
       const base = 1.03 - (2.05 - hgt) / 2;
@@ -5822,10 +5863,10 @@ async function buildTechnical({ scene, quality, roomDef }){
       while (y < base + hgt/2 - 0.22){
         const tall = (seed + Math.round(y * 10)) % 4 === 0;
         const uh = tall ? 0.26 : 0.13;
-        box(w - 0.16, uh - 0.02, 0.02, (y * 10) % 3 < 1 ? blankMat : unitMat, rx, y + uh/2, rz + 0.545, false);
+        bAdd((y * 10) % 3 < 1 ? blankMat : unitMat, w - 0.16, uh - 0.02, 0.02, rx, y + uh/2, rz + 0.545);
         if ((seed + Math.round(y * 10)) % 3 === 0){
           const n = 2 + ((idx + Math.round(y * 7)) % 3);
-          for (let k = 0; k < n; k++) box(0.028, 0.028, 0.02, k % 2 ? amberL : greenL, rx - w/2 + 0.12 + k * 0.09, y + uh/2, rz + 0.558, false);
+          for (let k = 0; k < n; k++) bAdd(k % 2 ? amberL : greenL, 0.028, 0.028, 0.02, rx - w/2 + 0.12 + k * 0.09, y + uh/2, rz + 0.558);
         }
         y += uh + 0.015;
       }
@@ -5833,7 +5874,7 @@ async function buildTechnical({ scene, quality, roomDef }){
       if (idx % 3 !== 2){
         box(w - 0.18, 0.07, 0.02, new THREE.MeshStandardMaterial({ color: 0x151b1f, roughness: 0.7 }), rx, base + hgt/2 - 0.30, rz + 0.548, false);
         for (let k = 0; k < 4; k++)
-          box(0.018, 0.22, 0.018, new THREE.MeshStandardMaterial({ color: cableCols[(idx + k) % 6], roughness: 0.7 }), rx - w/2 + 0.16 + k * 0.09, base + hgt/2 - 0.19, rz + 0.56, false);
+          bAdd(cableMats[(idx + k) % 6], 0.018, 0.22, 0.018, rx - w/2 + 0.16 + k * 0.09, base + hgt/2 - 0.19, rz + 0.56);
       }
       box(w - 0.10, 0.05, 0.05, aluMat, rx, base + hgt/2 - 0.02, rz + 0.52, false);
       /* رقم الرف */
@@ -5852,8 +5893,8 @@ async function buildTechnical({ scene, quality, roomDef }){
     for (const tz of [rowZ1, rowZ2]){
       box(3.6, 0.05, 0.26, trayMat2, 5.80, H - 0.46, tz, false);
       for (const e of [-0.11, 0.11]) box(3.6, 0.07, 0.03, trayMat2, 5.80, H - 0.50, tz + e, false);
-      for (let k = 0; k < 7; k++) box(0.025, 0.035, 0.26, trayMat2, 4.20 + k * 0.53, H - 0.50, tz, false);
-      for (let k = 0; k < 3; k++) box(0.022, 0.44, 0.022, new THREE.MeshStandardMaterial({ color: 0x9aa2a6, roughness: 0.7 }), 4.4 + k * 1.4, H - 0.23, tz, false);
+      for (let k = 0; k < 7; k++) bAdd(trayMat2, 0.025, 0.035, 0.26, 4.20 + k * 0.53, H - 0.50, tz);
+      for (let k = 0; k < 3; k++) bAdd(hangMat, 0.022, 0.44, 0.022, 4.4 + k * 1.4, H - 0.23, tz);
     }
     /* وحدتين تكييف على الحيطة الشرقية */
     for (const az of [-4.0, -1.4]){
@@ -5861,7 +5902,7 @@ async function buildTechnical({ scene, quality, roomDef }){
       /* شبكة غاطسة بشريطات عريضة */
       box(0.04, 1.16, 0.76, new THREE.MeshStandardMaterial({ color: 0x8d979b, roughness: 0.7 }), X - 0.44, 0.86, az, false);
       for (let k = 0; k < 7; k++)
-        box(0.05, 0.11, 0.74, new THREE.MeshStandardMaterial({ color: 0xcfd6d9, roughness: 0.55 }), X - 0.45, 0.36 + k * 0.165, az, false);
+        bAdd(acSlat, 0.05, 0.11, 0.74, X - 0.45, 0.36 + k * 0.165, az);
       box(0.20, 0.12, 0.30, new THREE.MeshStandardMaterial({ color: 0x2c3439, roughness: 0.5 }), X - 0.46, 1.72, az, false);
     }
     /* شاشة حرارة و رطوبة */
@@ -5963,6 +6004,8 @@ async function buildTechnical({ scene, quality, roomDef }){
     const tp = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.34), plate('القسم التقني', 'TECHNICAL DEPARTMENT', 1.5, 0.34));
     tp.position.set(-4.0, 2.35, CZ - 0.02); tp.rotation.y = Math.PI; group.add(tp);
   }
+
+  bFlush();
 
   /* ---- إضاءة ---- */
   const panelMat = new THREE.MeshStandardMaterial({ color: 0xf8fcff, emissive: 0xf2f8ff, emissiveIntensity: 0.8, roughness: 0.5 });
