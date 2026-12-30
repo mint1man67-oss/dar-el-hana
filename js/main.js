@@ -498,10 +498,12 @@ class Game {
       while (tmp.children.length) container.add(tmp.children[0]);
       this.scene.add(container);
       world.container = container;
+      world.bg = tmp.background || world.bg || null;
       if (isBuilding) this.cachedBuilding = world;
       else if (isShowroom) this.cachedRoom = { key: roomKey, world };
     }
     world.container.visible = true;
+    this.scene.background = world.bg || null;
     this.world = world;
 
     if (!this.player){
