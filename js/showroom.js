@@ -5529,6 +5529,7 @@ async function buildLaundry({ scene, quality, roomDef }){
   const amb = new THREE.AmbientLight(0xdfe6ea, 0.45); scene.add(amb); lights.push(amb);
 
   return {
+    def: { id: roomDef.id, room: 'laundry', cleanScene: true, fog: { color: 0xa9aeb4, density: 0 }, spawn: { x: -2.6, z: 3.5, yaw: 0, pitch: -0.02 } },
     colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: [], room: 'laundry', roomDef, shadowLight: null, group, time: 0,
     update(dt){ this.time += dt; },
@@ -6023,6 +6024,7 @@ async function buildTechnical({ scene, quality, roomDef }){
   const amb = new THREE.AmbientLight(0xdfe6ea, 0.42); scene.add(amb); lights.push(amb);
 
   return {
+    def: { id: roomDef.id, room: 'technical', cleanScene: true, fog: { color: 0xa9aeb4, density: 0 }, spawn: { x: -4.0, z: 4.0, yaw: 0, pitch: -0.02 } },
     colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: [], room: 'technical', roomDef, shadowLight: null, group, time: 0,
     update(dt){ this.time += dt; },
@@ -6627,6 +6629,7 @@ async function buildOncall({ scene, quality, roomDef }){
   const amb = new THREE.AmbientLight(0xe6e2da, 0.48); scene.add(amb); lights.push(amb);
 
   return {
+    def: { id: roomDef.id, room: 'oncall', cleanScene: true, fog: { color: 0xa9aeb4, density: 0 }, spawn: { x: 0.0, z: 4.5, yaw: 0, pitch: -0.02 } },
     colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: [], room: 'oncall', roomDef, shadowLight: null, group, time: 0,
     update(dt){ this.time += dt; },
@@ -6781,6 +6784,8 @@ async function buildBoardroom({ scene, quality, roomDef }){
     box(EDW/2 - 0.04, 0.09, 0.07, steelMat, EX + s2 * EDW/4, 0.05, Z, false);
     box(0.05, 0.34, 0.05, chromeMat, EX + s2 * (EDW/4 - 0.16), 1.05, Z - 0.06, false);
   }
+  /* الباب الزجاج مقفول: مصدّ عشان اللاعب ميعدّيش منه للفراغ */
+  colliders.push({ x1: EX - EDW/2, z1: Z - 0.10, x2: EX + EDW/2, z2: Z + 0.10 });
   const sign = (ar, en, x, y, z, w, accent, ry) => {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.31), plate(ar, en, accent));
     p.position.set(x, y, z); p.rotation.y = ry === undefined ? Math.PI : ry; group.add(p);
@@ -6963,6 +6968,7 @@ async function buildBoardroom({ scene, quality, roomDef }){
   const amb = new THREE.AmbientLight(0xe8e4dc, 0.64); scene.add(amb); lights.push(amb);
 
   return {
+    def: { id: roomDef.id, room: 'boardroom', cleanScene: true, fog: { color: 0xa9aeb4, density: 0 }, spawn: { x: 0.0, z: 3.0, yaw: 0, pitch: -0.02 } },
     colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: [], room: 'boardroom', roomDef, shadowLight: null, group, time: 0,
     update(dt){ this.time += dt; },
