@@ -38,6 +38,36 @@ const SHAFT = { x1: 38.5, y1: 0.7, x2: 40.9, y2: 3.0 };
 const STAIR = { x1: 38.7, y1: 6.2, x2: 41.3, y2: 11.8 };
 const STAIR_RISE = 3.4, STAIR_RUN = 5.6, STAIR_STEPS = 17;
 
+/* الكورات: أسانسير + سلم — من المخطط المعتمد.
+   entry = ناحية دخول الكور من الممر (n = الشمال، s = الجنوب) */
+const CORES = [
+  { key: 'main', ar: 'مصاعد و سلم', en: 'LIFTS + STAIR', entry: 'n',
+    doorA: 38.3, doorB: 41.7,
+    core: { x1: 38, y1: 0, x2: 42, y2: 12.6 },
+    shaft: { x1: 38.5, y1: 0.7, x2: 40.9, y2: 3.0 },
+    stair: { x1: 38.7, y1: 6.2, x2: 41.3, y2: 11.8 }, rise: 3.4, steps: 17, dir: -1 },
+  { key: 'west', ar: 'أسانسير و سلم غربي', en: 'WEST LIFT + STAIR', entry: 's',
+    doorA: 12.6, doorB: 15.2,
+    core: { x1: 11.6, y1: 16, x2: 20, y2: 22 },
+    shaft: { x1: 17.2, y1: 19.6, x2: 19.6, y2: 21.7 },
+    stair: { x1: 12.0, y1: 17.4, x2: 14.6, y2: 21.2 }, rise: 3.4, steps: 18, dir: 1 },
+  { key: 'east', ar: 'أسانسير و سلم شرقي', en: 'EAST LIFT + STAIR', entry: 's',
+    doorA: 44.8, doorB: 47.4,
+    core: { x1: 44, y1: 16, x2: 52.4, y2: 22 },
+    shaft: { x1: 49.6, y1: 19.6, x2: 52.0, y2: 21.7 },
+    stair: { x1: 44.6, y1: 17.4, x2: 47.2, y2: 21.2 }, rise: 3.4, steps: 18, dir: 1 },
+];
+
+/* سلالم الطوارئ في الركنين الشماليين: قلبة واحدة + بَسطة عند أعلى القلبة */
+const ESCAPES = [
+  { key: 'escW', ar: 'سلم طوارئ غربي', en: 'WEST FIRE STAIR', entry: 'e',
+    flight: { x1: 1.6, y1: 41.4, x2: 4.6, y2: 43.0 }, dir: -1, rise: 3.4, steps: 15,
+    lobby: { x1: 5, y1: 41, x2: 8.6, y2: 46 }, doorY: [41.6, 42.9] },
+  { key: 'escE', ar: 'سلم طوارئ شرقي', en: 'EAST FIRE STAIR', entry: 'w',
+    flight: { x1: 59.4, y1: 41.4, x2: 62.4, y2: 43.0 }, dir: 1, rise: 3.4, steps: 15,
+    lobby: { x1: 55.4, y1: 41, x2: 59, y2: 46 }, doorY: [41.6, 42.9] },
+];
+
 /* أوض كل دور: [x1,y1,x2,y2, عربي, إنجليزي, مفتاح أوضة العرض أو null] */
 const ROOMS = {
   basement: [
@@ -336,6 +366,27 @@ export async function buildBuilding({ scene, quality, renderer }) {
         add(floorMat, g);
       }
     };
+    // قطع مستطيل إلى ألواح مع خرم (شبكة على حدود الخرم)
+    const slabMinus = (R, holes) => {
+      const cuts = holes.filter(h => h.x2 > R.x1 && h.x1 < R.x2 && h.y2 > R.y1 && h.y1 < R.y2);
+      const ys = [R.y1, R.y2];
+      for (const h of cuts) { ys.push(Math.max(R.y1, h.y1), Math.min(R.y2, h.y2)); }
+      const us = [...new Set(ys)].sort((a, b) => a - b);
+      for (let i = 0; i < us.length - 1; i++) {
+        const a = us[i], b = us[i + 1];
+        if (b - a < 0.02) continue;
+        const spans = cuts.filter(h => h.y1 < b - 0.001 && h.y2 > a + 0.001)
+          .map(h => [Math.max(R.x1, h.x1), Math.min(R.x2, h.x2)])
+          .filter(sp => sp[1] - sp[0] > 0.01)
+          .sort((p2, q2) => p2[0] - q2[0]);
+        let cur = R.x1;
+        for (const [hx1, hx2] of spans) {
+          if (hx1 > cur + 0.01) slab(cur, a, hx1, b);
+          cur = Math.max(cur, hx2);
+        }
+        if (cur < R.x2 - 0.01) slab(cur, a, R.x2, b);
+      }
+    };
     if (isBase) {
       slab(0, 0, 64, 46);
       return;
@@ -346,9 +397,16 @@ export async function buildBuilding({ scene, quality, renderer }) {
     slab(38, 0, 42, SHAFT.y1 - 0.05);
     slab(38, SHAFT.y2 + 0.05, 42, STAIR.y1 - 0.05);
     slab(38, STAIR.y2 + 0.05, 42, 16);
-    // الغرب و الشرق و الشمال (الفناء مفتوح)
-    slab(0, 16, 20, 46);
-    slab(44, 16, 64, 46);
+    // الغرب و الشرق و الشمال (الفناء مفتوح) — مع خرم الكورات و قلبات سلالم الطوارئ
+    const holes = [];
+    for (const c of CORES) {
+      if (c.key === 'main') continue;
+      holes.push({ x1: c.shaft.x1, y1: c.shaft.y1, x2: c.shaft.x2, y2: c.shaft.y2 });
+      holes.push({ x1: c.stair.x1, y1: c.stair.y1, x2: c.stair.x2, y2: c.stair.y2 });
+    }
+    for (const e of ESCAPES) holes.push({ x1: e.flight.x1, y1: e.flight.y1, x2: e.flight.x2, y2: e.flight.y2 });
+    slabMinus({ x1: 0, y1: 16, x2: 20, y2: 46 }, holes);
+    slabMinus({ x1: 44, y1: 16, x2: 64, y2: 46 }, holes);
     slab(20, 34, 44, 46);
   };
 
@@ -459,6 +517,10 @@ export async function buildBuilding({ scene, quality, renderer }) {
   /* ---------- لوحات اللافتات: أطلس واحد لكل دور ---------- */
   const makeSignAtlas = (doors, lv) => {
     const items = [{ ar: lv.ar, en: lv.en, head: true }].concat(doors.map(d => ({ ar: d.ar, en: d.en })));
+    const liftIdx = items.length;
+    items.push({ ar: 'أسانسير و سلم', en: 'LIFT + STAIR' });
+    const fireIdx = items.length;
+    items.push({ ar: 'مخرج طوارئ', en: 'FIRE EXIT' });
     const per = 8, cellW = 512, cellH = 128;
     const rows = Math.ceil(items.length / per);
     const c = document.createElement('canvas');
@@ -483,7 +545,7 @@ export async function buildBuilding({ scene, quality, renderer }) {
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.16 });
-    return { tex: t, per, rows, count: items.length, mat };
+    return { tex: t, per, rows, count: items.length, mat, liftIdx, fireIdx };
   };
 
   const addSign = (atlas, idx, px, py, y, rotY, w = 1.15, h = 0.29, mat = null) => {
@@ -515,15 +577,19 @@ export async function buildBuilding({ scene, quality, renderer }) {
     const mainSouthOps = southDoors.concat([{ a: CORE.x1, b: CORE.x2, h: 2.4 }]);
     const mainNorthOps = northDoors.concat([
       { a: 8.6, b: 11.6, h: 2.4 }, { a: 52.4, b: 55.4, h: 2.4 },
+      { a: CORES[1].doorA, b: CORES[1].doorB, h: 2.4 },
+      { a: CORES[2].doorA, b: CORES[2].doorB, h: 2.4 },
     ]);
+    const escWestOps = [{ a: 41.6, b: 42.9, h: 2.2 }];
+    const escEastOps = [{ a: 41.6, b: 42.9, h: 2.2 }];
     wallWithOpenings(0, 12.6, 64, 12.6, lv.y, mainSouthOps);
     wallWithOpenings(0, 15.6, 64, 15.6, lv.y, mainNorthOps);
 
     // حواف ممرات الأجنحة
-    wallWithOpenings(8.6, 15.6, 8.6, 46, lv.y, doorOpenings(lv, 'e'));
+    wallWithOpenings(8.6, 15.6, 8.6, 46, lv.y, doorOpenings(lv, 'e').concat(escWestOps));
     wallWithOpenings(11.6, 15.6, 11.6, 46, lv.y, doorOpenings(lv, 'w'));
     wallWithOpenings(52.4, 15.6, 52.4, 46, lv.y, doorOpenings(lv, 'w'));
-    wallWithOpenings(55.4, 15.6, 55.4, 46, lv.y, doorOpenings(lv, 'e'));
+    wallWithOpenings(55.4, 15.6, 55.4, 46, lv.y, doorOpenings(lv, 'e').concat(escEastOps));
 
     // الممر الشمالي
     wallWithOpenings(20, 43, 44, 43, lv.y, []);
@@ -612,17 +678,42 @@ export async function buildBuilding({ scene, quality, renderer }) {
     wallWithOpenings(0, 46, 20, 46, lv.y, []);
     wallWithOpenings(44, 46, 64, 46, lv.y, []);
 
-    // الكور المركزي: حياط المصعد و السلم
-    wallWithOpenings(38, 0, 38, 12.6, lv.y, []);
-    wallWithOpenings(42, 0, 42, 12.6, lv.y, []);
-    wallWithOpenings(38, SHAFT.y2, 42, SHAFT.y2, lv.y, [{ a: 39.15, b: 40.25, h: 2.2 }]);   // باب المصعد
-    // درابزين حوالين بئر السلم
-    if (!isBase) {
-      const railY = lv.y + 0.55;
-      box(metalMat, STAIR.x1, railY, (STAIR.y1 + STAIR.y2) / 2, 0.06, 1.1, STAIR.y2 - STAIR.y1);
-      box(metalMat, STAIR.x2, railY, (STAIR.y1 + STAIR.y2) / 2, 0.06, 1.1, STAIR.y2 - STAIR.y1);
-      coll(STAIR.x1 - 0.1, STAIR.y1, STAIR.x1 + 0.1, STAIR.y2, lv.y, lv.y + 2);
-      coll(STAIR.x2 - 0.1, STAIR.y1, STAIR.x2 + 0.1, STAIR.y2, lv.y, lv.y + 2);
+    // الكورات الثلاثة: حياط + باب المصعد + درابزين حوالين بئر السلم
+    for (const c of CORES) {
+      const C = c.core, S = c.shaft, R = c.stair;
+      const cxm = (S.x1 + S.x2) / 2;
+      const liftFace = c.entry === 'n' ? S.y2 : S.y1;
+      if (c.entry !== 'n') wallWithOpenings(C.x1, C.y1, C.x2, C.y1, lv.y, [{ a: c.doorA, b: c.doorB, h: 2.4 }]);
+      else wallWithOpenings(C.x1, C.y2, C.x2, C.y2, lv.y, [{ a: c.doorA, b: c.doorB, h: 2.4 }]);
+      wallWithOpenings(C.x1, C.y1, C.x1, C.y2, lv.y, []);
+      wallWithOpenings(C.x2, C.y1, C.x2, C.y2, lv.y, []);
+      // حيطة المصعد بفتحة باب
+      wallWithOpenings(S.x1, liftFace, S.x2, liftFace, lv.y, [{ a: cxm - 0.55, b: cxm + 0.55, h: 2.2 }]);
+      // درابزين حوالين بئر السلم
+      if (!isBase) {
+        const railY = lv.y + 0.55;
+        for (const side of [R.x1, R.x2]) {
+          box(metalMat, side, railY, (R.y1 + R.y2) / 2, 0.06, 1.1, R.y2 - R.y1);
+          coll(side - 0.1, R.y1, side + 0.1, R.y2, lv.y, lv.y + 2);
+        }
+      }
+      // لافتة الكور عند الباب
+      const sgnIdx = atlas.liftIdx;
+      const sy = c.entry === 'n' ? C.y2 + 0.09 : C.y1 - 0.09;
+      const srot = c.entry === 'n' ? 0 : Math.PI;
+      addSign(atlas, sgnIdx, (c.doorA + c.doorB) / 2, sy, lv.y + 2.58, srot, 1.7, 0.4, atlas.mat);
+    }
+
+    // سلالم الطوارئ: حياط + بَسطة + باب
+    for (const e of ESCAPES) {
+      const F = e.flight, L = e.lobby;
+      if (e.entry === 'e') wallWithOpenings(5, L.y1, 5, L.y2, lv.y, [{ a: e.doorY[0], b: e.doorY[1], h: 2.2 }]);
+      else wallWithOpenings(59, L.y1, 59, L.y2, lv.y, [{ a: e.doorY[0], b: e.doorY[1], h: 2.2 }]);
+      wallWithOpenings(L.x1, L.y1, L.x2, L.y1, lv.y, []);
+      const sgnIdx = atlas.fireIdx;
+      const dx = e.entry === 'e' ? 5.09 : 58.91;
+      const drot = e.entry === 'e' ? Math.PI / 2 : -Math.PI / 2;
+      addSign(atlas, sgnIdx, dx, (e.doorY[0] + e.doorY[1]) / 2, lv.y + 2.42, drot, 0.9, 0.22, atlas.mat);
     }
 
     // دادة (شريط لون أسفل الحيطة) — بتتقطع عند الأبواب عشان الباب و الكيك بليت يبانوا
@@ -725,25 +816,24 @@ export async function buildBuilding({ scene, quality, renderer }) {
     box(trimMat, 64.02, ry - 0.18, 23, T + 0.14, 0.22, 46.5);
   }
 
-  /* ---------- السلم: بئر واحد بيوصل كل الأدوار ---------- */
-  const stepRise = STAIR_RISE / STAIR_STEPS, stepRun = STAIR_RUN / STAIR_STEPS;
-  LEVELS.forEach((lv, i) => {
-    if (lv.key === 'roof') return;
-    const base = lv.y;
-    for (let s = 0; s < STAIR_STEPS; s++) {
-      const py = STAIR.y2 - stepRun * (s + 0.5);
+  /* ---------- السلالم: قلبة لكل كور + قلبات سلالم الطوارئ ---------- */
+  const stairFlight = (R, base, rise, steps, dir) => {
+    const stepRise = rise / steps;
+    const stepRun = (R.y2 - R.y1) / steps;
+    for (let s = 0; s < steps; s++) {
+      const py = dir > 0 ? R.y1 + stepRun * (s + 0.5) : R.y2 - stepRun * (s + 0.5);
       const top = base + stepRise * (s + 1);
-      box(concMat, (STAIR.x1 + STAIR.x2) / 2, base + stepRise * (s + 0.5), py, STAIR.x2 - STAIR.x1, stepRise, stepRun + 0.01);
-      // نوزنج داكن على حرف الدرجة
-      box(darkMat, (STAIR.x1 + STAIR.x2) / 2, top - 0.012, py - stepRun / 2 + 0.03, STAIR.x2 - STAIR.x1 - 0.02, 0.024, 0.06);
+      // درجة صلدة من منسوب القلبة لحد النائمة (من غير فراغ تحتها)
+      const hh = stepRise * (s + 1);
+      box(concMat, (R.x1 + R.x2) / 2, base + hh / 2, py, R.x2 - R.x1, hh, stepRun + 0.01);
+      box(darkMat, (R.x1 + R.x2) / 2, top - 0.012, py - dir * stepRun / 2 + dir * 0.03, R.x2 - R.x1 - 0.02, 0.024, 0.06);
     }
-    // درابزين حقيقي: قوائم + درابزين مائل + دعامة على الحيطة
-    for (const side of [STAIR.x1 + 0.09, STAIR.x2 - 0.09]) {
+    for (const side of [R.x1 + 0.09, R.x2 - 0.09]) {
       let prev = null;
-      for (let s = 0; s <= STAIR_STEPS; s++) {
-        const py = STAIR.y2 - stepRun * s;
+      for (let s = 0; s <= steps; s++) {
+        const py = dir > 0 ? R.y1 + stepRun * s : R.y2 - stepRun * s;
         const top = base + stepRise * s;
-        if (s % 2 === 0 || s === STAIR_STEPS) box(steelMat, side, top + 0.5, py, 0.05, 1.0, 0.05);
+        if (s % 2 === 0 || s === steps) box(steelMat, side, top + 0.5, py, 0.05, 1.0, 0.05);
         if (prev) {
           const dy = top - prev.top, dz = py - prev.py;
           const L = Math.hypot(dy, dz);
@@ -754,60 +844,102 @@ export async function buildBuilding({ scene, quality, renderer }) {
         prev = { py, top };
       }
     }
-    // إضاءة السلم: وحدة إضاءة على حيطة الكور + لوحة رقم الدور
-    box(lampMat, STAIR.x2 + 0.5, base + 2.55, STAIR.y2 - 0.6, 0.5, 0.1, 0.14);
-    box(darkMat, STAIR.x2 + 0.42, base + 2.55, STAIR.y2 - 0.6, 0.06, 0.2, 0.3);
-    box(trimMat, STAIR.x1 + 0.34, base + 1.62, STAIR.y2 - 0.04, 0.56, 0.3, 0.05);
-    box(darkMat, STAIR.x1 + 0.34, base + 1.62, STAIR.y2 + 0.02, 0.44, 0.2, 0.02);
-  });
-
-  /* ---------- المصعد ---------- */
-  const carGroup = new THREE.Group();
-  root.add(carGroup);
-  const carW = SHAFT.x2 - SHAFT.x1 - 0.18, carD = SHAFT.y2 - SHAFT.y1 - 0.18;
-  const carCX = (SHAFT.x1 + SHAFT.x2) / 2, carCY = (SHAFT.y1 + SHAFT.y2) / 2;
-  {
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(carW, 0.08, carD), new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.7, metalness: 0.2 }));
-    floor.position.set(X(carCX), -0.04, Z(carCY)); floor.receiveShadow = true; carGroup.add(floor);
-    const wallM = new THREE.MeshStandardMaterial({ color: 0xc6ccd0, roughness: 0.45, metalness: 0.35 });
-    const back = new THREE.Mesh(new THREE.BoxGeometry(carW, 2.2, 0.06), wallM);
-    back.position.set(X(carCX), 1.1, Z(SHAFT.y1 + 0.06)); carGroup.add(back);
-    for (const sx of [-1, 1]) {
-      const side = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, carD), wallM);
-      side.position.set(X(carCX + sx * carW / 2), 1.1, Z(carCY)); carGroup.add(side);
-    }
-    const ceil = new THREE.Mesh(new THREE.BoxGeometry(carW, 0.06, carD), wallM);
-    ceil.position.set(X(carCX), 2.23, Z(carCY)); carGroup.add(ceil);
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.5), new THREE.MeshStandardMaterial({ color: 0x596166, roughness: 0.6 }));
-    panel.position.set(X(carCX + carW / 2 - 0.05), 1.25, Z(SHAFT.y2 - 0.5));
-    panel.rotation.y = -Math.PI / 2; carGroup.add(panel);
-    const lamp = new THREE.PointLight(0xfff2dc, 1.6, 5, 2);
-    lamp.position.set(X(carCX), 2.05, Z(carCY)); carGroup.add(lamp); lights.push(lamp);
-    const carPanelLight = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.3), lampMat);
-    carPanelLight.position.set(X(carCX), 2.2, Z(carCY)); carGroup.add(carPanelLight);
-  }
-
-  const state = {
-    carY: 0, targetY: 0, moving: false, level: 1,
-    shaftBlock: null,
+    // إضاءة السلم على حيطة الكور
+    box(lampMat, R.x2 + 0.5, base + 2.55, dir > 0 ? R.y1 + 0.7 : R.y2 - 0.7, 0.5, 0.1, 0.14);
+    box(darkMat, R.x2 + 0.42, base + 2.55, dir > 0 ? R.y1 + 0.7 : R.y2 - 0.7, 0.06, 0.2, 0.3);
   };
 
-  // كولايدر باب المصعد لما العربية تكون في دور تاني
-  const shaftBlock = { x1: X(39.15), z1: Z(SHAFT.y2) - 0.12, x2: X(40.25), z2: Z(SHAFT.y2) + 0.12, y1: -100, y2: 100, off: true };
-  colliders.push(shaftBlock);
+  /* قلبة أفقية على محور x — سلالم الطوارئ */
+  const escapeFlight = (e, base) => {
+    const F = e.flight, steps = e.steps, stepRise = e.rise / steps;
+    const stepRun = (F.x2 - F.x1) / steps;
+    for (let s = 0; s < steps; s++) {
+      const px = e.dir > 0 ? F.x1 + stepRun * (s + 0.5) : F.x2 - stepRun * (s + 0.5);
+      const top = base + stepRise * (s + 1);
+      const hh2 = stepRise * (s + 1);
+      box(concMat, px, base + hh2 / 2, (F.y1 + F.y2) / 2, stepRun + 0.01, hh2, F.y2 - F.y1);
+      box(darkMat, px + e.dir * (stepRun / 2 - 0.03), top - 0.012, (F.y1 + F.y2) / 2, 0.06, 0.024, F.y2 - F.y1 - 0.02);
+    }
+    for (const side of [F.y1 + 0.08, F.y2 - 0.08]) {
+      let prev = null;
+      for (let s = 0; s <= steps; s++) {
+        const px = e.dir > 0 ? F.x1 + stepRun * s : F.x2 - stepRun * s;
+        const top = base + stepRise * s;
+        if (s % 2 === 0 || s === steps) box(steelMat, px, top + 0.5, side, 0.05, 1.0, 0.05);
+        if (prev) {
+          const dy = top - prev.top, dx = px - prev.px;
+          const L = Math.hypot(dy, dx);
+          const th = Math.atan2(dy, dx);
+          const g1 = new THREE.BoxGeometry(L + 0.02, 0.05, 0.05);
+          g1.rotateZ(th); g1.translate(X((px + prev.px) / 2), (top + prev.top) / 2 + 0.97, Z(side));
+          add(steelMat, g1);
+          const g2 = new THREE.BoxGeometry(L, 0.03, 0.03);
+          g2.rotateZ(th); g2.translate(X((px + prev.px) / 2), (top + prev.top) / 2 + 0.55, Z(side));
+          add(steelMat, g2);
+        }
+        prev = { px, top };
+      }
+    }
+    box(lampMat, (F.x1 + F.x2) / 2, base + 2.6, F.y1 - 0.4, 0.5, 0.1, 0.14);
+  };
 
-  // أزرار المصعد: جوه العربية و في كل دور
-  interactables.push({
-    kind: 'custom', id: 'lift-in', label: 'اطلع دور', car: true,
-    pos: { x: X(carCX + carW / 2 - 0.35), z: Z(SHAFT.y2 - 0.55) }, radius: 2.0, enabled: true,
-  });
   LEVELS.forEach((lv) => {
     if (lv.key === 'roof') return;
-    interactables.push({
-      kind: 'custom', id: 'lift-call', level: lv.y, label: 'نادي المصعد — ' + lv.ar,
-      pos: { x: X(40.9), y: lv.y, z: Z(SHAFT.y2 + 0.45) }, radius: 2.4, enabled: true,
-    });
+    for (const c of CORES) stairFlight(c.stair, lv.y, c.rise, c.steps, c.dir);
+    for (const e of ESCAPES) escapeFlight(e, lv.y);
   });
+
+  /* ---------- المصاعد: عربية لكل كور ---------- */
+  const lifts = CORES.map((c) => {
+    const S = c.shaft;
+    const carGroup = new THREE.Group();
+    root.add(carGroup);
+    const carW = S.x2 - S.x1 - 0.18, carD = S.y2 - S.y1 - 0.18;
+    const cxm = (S.x1 + S.x2) / 2, cym = (S.y1 + S.y2) / 2;
+    const floorM = new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.7, metalness: 0.2 });
+    const wallM = new THREE.MeshStandardMaterial({ color: 0xc6ccd0, roughness: 0.45, metalness: 0.35 });
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(carW, 0.08, carD), floorM);
+    floor.position.set(X(cxm), -0.04, Z(cym)); floor.receiveShadow = true; carGroup.add(floor);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(carW, 2.2, 0.06), wallM);
+    back.position.set(X(cxm), 1.1, Z(S.y1 + 0.06)); carGroup.add(back);
+    for (const sx of [-1, 1]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, carD), wallM);
+      side.position.set(X(cxm + sx * carW / 2), 1.1, Z(cym)); carGroup.add(side);
+    }
+    const ceil = new THREE.Mesh(new THREE.BoxGeometry(carW, 0.06, carD), wallM);
+    ceil.position.set(X(cxm), 2.23, Z(cym)); carGroup.add(ceil);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.5), new THREE.MeshStandardMaterial({ color: 0x596166, roughness: 0.6 }));
+    panel.position.set(X(cxm + carW / 2 - 0.05), 1.25, Z(S.y2 - 0.5));
+    panel.rotation.y = -Math.PI / 2; carGroup.add(panel);
+    const lamp = new THREE.PointLight(0xfff2dc, 1.6, 5, 2);
+    lamp.position.set(X(cxm), 2.05, Z(cym)); carGroup.add(lamp); lights.push(lamp);
+    const carPanelLight = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.3), lampMat);
+    carPanelLight.position.set(X(cxm), 2.2, Z(cym)); carGroup.add(carPanelLight);
+
+    // كولايدر باب المصعد لما العربية تكون في دور تاني
+    const liftFace = c.entry === 'n' ? S.y2 : S.y1;
+    const block = { x1: X(cxm - 0.55), z1: Z(liftFace) - 0.12, x2: X(cxm + 0.55), z2: Z(liftFace) + 0.12, y1: -100, y2: 100, off: true };
+    colliders.push(block);
+
+    const st = { key: c.key, carY: 0, targetY: 0, moving: false, carGroup, block, S, cxm, cym, carW, carD, liftFace };
+
+    // زر جوه العربية
+    interactables.push({
+      kind: 'custom', id: 'lift-in', coreKey: c.key, label: 'اطلع دور', car: true,
+      pos: { x: X(cxm + carW / 2 - 0.35), z: Z(liftFace === S.y2 ? S.y2 - 0.55 : S.y1 + 0.55) }, radius: 2.0, enabled: true,
+    });
+    // أزرار النداء في كل دور
+    LEVELS.forEach((lv) => {
+      if (lv.key === 'roof') return;
+      const out = c.entry === 'n' ? 0.5 : -0.5;
+      interactables.push({
+        kind: 'custom', id: 'lift-call', coreKey: c.key, level: lv.y, label: 'نادي المصعد — ' + lv.ar,
+        pos: { x: X(cxm + 1.1), y: lv.y, z: Z(liftFace + out) }, radius: 2.2, enabled: true,
+      });
+    });
+    return st;
+  });
+  const liftByKey = (k) => lifts.find(l => l.key === k) || lifts[0];
 
   /* ---------- الخارج: أرضية و مدخل ---------- */
   {
@@ -947,29 +1079,47 @@ export async function buildBuilding({ scene, quality, renderer }) {
   };
   const inRect = (r, px, py) => px > r.x1 && px < r.x2 && py > r.y1 && py < r.y2;
 
+  // منسوب السلم عند نقطة: نختار القلبة اللي منسوبها أقرب لمنسوب اللاعب
+  const stairHeight = (R, px, py, cur, rise, dir) => {
+    const span = R.y2 - R.y1;
+    const t = Math.min(1, Math.max(0, dir > 0 ? (py - R.y1) / span : (R.y2 - py) / span));
+    let base = LEVELS[0].y, bestD = Infinity;
+    for (const lv of LEVELS) {
+      const h = lv.y + rise * t;
+      const d = Math.abs(h - cur);
+      if (d < bestD) { bestD = d; base = lv.y; }
+    }
+    return base + rise * t;
+  };
   const groundAt = (wx, wz, curY) => {
     const px = wx + 32, py = wz + 23;
-    if (inRect(SHAFT, px, py)) return state.carY;
-    if (inRect(STAIR, px, py)) {
-      const cur = (curY == null ? 0 : curY);
-      const t = Math.min(1, Math.max(0, (STAIR.y2 - py) / STAIR_RUN));
-      // نختار قلبة السلم اللي منسوبها عند النقطة دي أقرب لمنسوب اللاعب
-      let base = LEVELS[0].y, bestD = Infinity;
-      for (const lv of LEVELS) {
-        const h = lv.y + STAIR_RISE * t;
-        const d = Math.abs(h - cur);
-        if (d < bestD) { bestD = d; base = lv.y; }
+    const cur = (curY == null ? 0 : curY);
+    for (const c of CORES) {
+      if (inRect(c.shaft, px, py)) return liftByKey(c.key).carY;
+      if (inRect(c.stair, px, py)) return stairHeight(c.stair, px, py, cur, c.rise, c.dir);
+    }
+    for (const e of ESCAPES) {
+      const F = e.flight;
+      if (px > F.x1 && px < F.x2 && py > F.y1 && py < F.y2) {
+        const span = F.x2 - F.x1;
+        const t = Math.min(1, Math.max(0, e.dir > 0 ? (px - F.x1) / span : (F.x2 - px) / span));
+        let base = LEVELS[0].y, bestD = Infinity;
+        for (const lv of LEVELS) {
+          const h = lv.y + e.rise * t;
+          const d = Math.abs(h - cur);
+          if (d < bestD) { bestD = d; base = lv.y; }
+        }
+        return base + e.rise * t;
       }
-      return base + STAIR_RISE * t;
     }
     if (px < 0 || px > W || py < 0 || py > D) return 0;   // بره المبنى
-    return levelFor(curY == null ? 0 : curY).y;
+    return levelFor(cur).y;
   };
 
-  const moveCarTo = (lv) => {
-    if (state.moving) return;
-    if (Math.abs(lv.y - state.carY) < 0.02) return;
-    state.targetY = lv.y; state.moving = true;
+  const moveCarTo = (lift, lv) => {
+    if (!lift || lift.moving) return;
+    if (Math.abs(lv.y - lift.carY) < 0.02) return;
+    lift.targetY = lv.y; lift.moving = true;
   };
 
   const onInteract = (it, game) => {
@@ -979,39 +1129,44 @@ export async function buildBuilding({ scene, quality, renderer }) {
       return;
     }
     if (it.id === 'lift-in') {
-      const cur = levelFor(state.carY);
+      const lift = liftByKey(it.coreKey);
+      const cur = levelFor(lift.carY);
       const idx = LEVELS.findIndex(l => l.key === cur.key);
       const next = LEVELS[Math.min(LEVELS.length - 1, idx + 1)];
-      moveCarTo(next);
+      moveCarTo(lift, next);
       if (game.say) game.say('المصعد', 'الطالع على ' + next.ar, 1800);
       return;
     }
     if (it.id === 'lift-call') {
+      const lift = liftByKey(it.coreKey);
       const lv = LEVELS.find(l => Math.abs(l.y - it.level) < 0.05);
-      if (lv) { moveCarTo(lv); if (game.say) game.say('المصعد', 'المصعد جاي على ' + lv.ar, 1800); }
+      if (lv) { moveCarTo(lift, lv); if (game.say) game.say('المصعد', 'المصعد جاي على ' + lv.ar, 1800); }
     }
   };
 
   let t = 0;
   const update = (dt, player) => {
     t += dt;
-    // حركة المصعد
-    if (state.moving) {
-      const dir = Math.sign(state.targetY - state.carY);
-      state.carY += dir * Math.min(Math.abs(state.targetY - state.carY), 1.25 * dt);
-      if (Math.abs(state.targetY - state.carY) < 0.005) { state.carY = state.targetY; state.moving = false; }
+    // حركة المصاعد
+    for (const lift of lifts) {
+      if (lift.moving) {
+        const dir = Math.sign(lift.targetY - lift.carY);
+        lift.carY += dir * Math.min(Math.abs(lift.targetY - lift.carY), 1.25 * dt);
+        if (Math.abs(lift.targetY - lift.carY) < 0.005) { lift.carY = lift.targetY; lift.moving = false; }
+      }
+      lift.carGroup.position.y = lift.carY;
     }
-    carGroup.position.y = state.carY;
-    // بوابة المصعد تتقفل لو العربية مش في الدور
     if (player) {
       const lvl = levelFor(player.pos.y);
-      const carHere = Math.abs(state.carY - lvl.y) < 0.25;
-      shaftBlock.off = carHere;
-      // لو اللاعب جوه العربية يمشي معاها
       const px = player.pos.x + 32, py = player.pos.z + 23;
-      if (inRect(SHAFT, px, py)) {
-        player.pos.y = state.carY;
-        player.grounded = true;
+      for (const lift of lifts) {
+        const carHere = Math.abs(lift.carY - lvl.y) < 0.25;
+        lift.block.off = carHere;
+        // لو اللاعب جوه العربية يمشي معاها
+        if (inRect(lift.S, px, py)) {
+          player.pos.y = lift.carY;
+          player.grounded = true;
+        }
       }
       // إضاءة تتبع اللاعب: ٤ لمبات في دور اللاعب
       const ly = lvl.y;
@@ -1049,7 +1204,7 @@ export async function buildBuilding({ scene, quality, renderer }) {
     def: { ...BUILDING_DEF, spawn: BUILDING_DEF.spawn },
     colliders, interactables, lights, dispose, update, groundAt, onInteract,
     bg: new THREE.Color(0xcdd8e2),
-    building: state, LEVELS,
+    building: { lifts, cores: CORES, escapes: ESCAPES }, LEVELS,
     get info() {
       let tris = 0, calls = 0;
       root.traverse(o => { if (o.isMesh) { calls++; const p = o.geometry.attributes.position; tris += (o.geometry.index ? o.geometry.index.count : p.count) / 3; } });
