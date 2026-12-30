@@ -6786,6 +6786,8 @@ async function buildBoardroom({ scene, quality, roomDef }){
     p.position.set(x, y, z); p.rotation.y = ry === undefined ? Math.PI : ry; group.add(p);
   };
   sign('غرفة الاجتماعات', 'BOARDROOM', EX, 2.52, Z + 0.03, 1.70, '#7a5c3a', 0);
+  /* نفس اللوحة من جوّه الأوضة، فوق الباب */
+  sign('غرفة الاجتماعات', 'BOARDROOM', EX, 2.50, Z - 0.12, 1.55, '#7a5c3a', Math.PI);
   /* حيطة مميزة خلف الشاشة */
   box(4.20, 2.30, 0.05, wallAcc, 0, 1.55, -Z + 0.115, false);
 
