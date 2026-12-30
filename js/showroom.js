@@ -6023,7 +6023,7 @@ async function buildTechnical({ scene, quality, roomDef }){
   const amb = new THREE.AmbientLight(0xdfe6ea, 0.42); scene.add(amb); lights.push(amb);
 
   return {
-    def: { id: roomDef.id, room: 'technical', cleanScene: true, fog: { color: 0xa9aeb4, density: 0 }, spawn: { x: -4.0, z: 4.2, yaw: -1.249, pitch: -0.02 } },
+    def: { id: roomDef.id, room: 'technical', cleanScene: true, fog: { color: 0xa9aeb4, density: 0 }, spawn: { x: -4.35, z: 0.55, yaw: 0.72, pitch: -0.03 } },
     colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
     bedTops: [], showroomItems: [], room: 'technical', roomDef, shadowLight: null, group, time: 0,
     update(dt){ this.time += dt; },
