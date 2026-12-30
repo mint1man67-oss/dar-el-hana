@@ -147,6 +147,7 @@ export const ROOMS = {
   clinic:    { id: 'showroom-clinic', title: 'العيادة الخارجية', sub: 'عيادة ١٢ × ٩ م — استقبال، صالة انتظار، غرفة كشف، غرفة استشارة' },
   er:        { id: 'showroom-er', title: 'الطوارئ', sub: 'طوارئ و إنعاش ١١ × ٨ م — سريرين، عربة طوارئ، ديفبريليتور، منطقة تحضير، باب مزدوج' },
   laundry:   { id: 'showroom-laundry', title: 'المغسلة و النفايات', sub: 'مغسلة و مخزن نفايات طبية ١٤ × ٩ م — ٤ غسالات، ٣ نشافات، فرز، مخزن نفايات منفصل، ممر خدمة' },
+  technical: { id: 'showroom-technical', title: 'القسم التقني', sub: 'كهربا + مولد + سيرفرات ١٦ × ١٠ م — خزائن توزيع، مولد احتياطي، صفّين رفوف، ممر خدمة' },
 };
 
 /* ---------- أوضة عرض الخارجي: المبنى و نوعين شجر للمقارنة ---------- */
@@ -5538,6 +5539,457 @@ async function buildLaundry({ scene, quality, roomDef }){
   };
 }
 
+/* ============ #20 القسم التقني: كهربا + مولد + سيرفرات ============ */
+async function buildTechnical({ scene, quality, roomDef }){
+  const group = new THREE.Group(); scene.add(group);
+  scene.background = new THREE.Color(0xb9c4cc);
+  scene.fog = null;
+  const colliders = [], lights = [];
+  const W = 16, D = 10, H = 3.1, T = 0.20;
+  const X = W / 2, Z = D / 2;                 // 8 , 5
+  const CZ = 2.6;                             // حائط الكوريدور
+  const rnd = (() => { let s = 7703; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+
+  const box = (w, h, d, mat, x, y, z, solid = false) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.receiveShadow = true; group.add(m);
+    if (solid) colliders.push({ x1: x - w/2, z1: z - d/2, x2: x + w/2, z2: z + d/2 });
+    return m;
+  };
+  const cyl = (rt, rb, h, seg, mat, x, y, z, axis) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+    m.position.set(x, y, z);
+    if (axis === 'x') m.rotation.z = Math.PI / 2;
+    if (axis === 'z') m.rotation.x = Math.PI / 2;
+    m.receiveShadow = true; group.add(m);
+    return m;
+  };
+
+  const floorTex = (() => {
+    const N = 4, PX = 256, S = N * PX, G = 4;
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    g.fillStyle = '#b9bec1'; g.fillRect(0, 0, S, S);
+    for (let iy = 0; iy < N; iy++) for (let ix = 0; ix < N; ix++){
+      const v = 206 + (rnd() - 0.5) * 8;
+      g.fillStyle = 'rgb(' + Math.round(v) + ',' + Math.round(v + 3) + ',' + Math.round(v + 5) + ')';
+      g.fillRect(ix*PX + G, iy*PX + G, PX - G*2, PX - G*2);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(W / 2.4, D / 2.4);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  })();
+
+  const wallMat  = new THREE.MeshStandardMaterial({ color: 0xeef1f2, roughness: 0.94 });
+  const ceilMat  = new THREE.MeshStandardMaterial({ color: 0xf7f9fa, roughness: 0.95, side: THREE.DoubleSide, emissive: 0x2f3437, emissiveIntensity: 1 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.35, metalness: 0.03, envMapIntensity: 0.7 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfbfcfc, roughness: 0.4 });
+  const chromeMat= new THREE.MeshStandardMaterial({ color: 0xe8eef1, metalness: 0.7, roughness: 0.2 });
+  const aluMat   = new THREE.MeshStandardMaterial({ color: 0xc8ced2, metalness: 0.6, roughness: 0.35 });
+  const blueMat  = new THREE.MeshStandardMaterial({ color: 0x8fb6c9, roughness: 0.7 });
+  const darkMat  = new THREE.MeshStandardMaterial({ color: 0x2b3134, roughness: 0.5 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0xdfe4e6, metalness: 0.35, roughness: 0.45 });
+  const redMat   = new THREE.MeshStandardMaterial({ color: 0xa83c3c, roughness: 0.7 });
+  const cabMat   = new THREE.MeshStandardMaterial({ color: 0xc3cbd0, metalness: 0.35, roughness: 0.5 });
+  const rackMat  = new THREE.MeshStandardMaterial({ color: 0x272d31, metalness: 0.3, roughness: 0.55 });
+  const greenL   = new THREE.MeshStandardMaterial({ color: 0x4fd08a, emissive: 0x2f9e63, emissiveIntensity: 1.1 });
+  const amberL   = new THREE.MeshStandardMaterial({ color: 0xe8c46a, emissive: 0xa8842c, emissiveIntensity: 1.0 });
+
+  const plateMat = (cw, ch, draw) => {
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'); draw(g, cw, ch);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 });
+  };
+  const fitText = (g, txt, px, y, col, maxW, cx) => {
+    let f = px; const fam = '"Tahoma","Segoe UI","DejaVu Sans",sans-serif';
+    g.font = 'bold ' + f + 'px ' + fam;
+    const w0 = g.measureText(txt).width;
+    if (w0 > maxW){ f = Math.max(10, Math.floor(f * maxW / w0)); g.font = 'bold ' + f + 'px ' + fam; }
+    g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, cx, y);
+  };
+  const plate = (ar, en, w, h, accent) => plateMat(512, 160, (g, cw, ch) => {
+    g.fillStyle = '#eef2f3'; g.fillRect(0, 0, cw, ch);
+    g.strokeStyle = '#8d979b'; g.lineWidth = 6; g.strokeRect(3, 3, cw - 6, ch - 6);
+    g.fillStyle = accent || '#2f6f6a'; g.fillRect(0, 0, cw, 9);
+    fitText(g, ar, 60, 62, '#1d2a31', cw - 40, cw / 2);
+    fitText(g, en, 38, 118, '#4d5c63', cw - 40, cw / 2);
+  });
+
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
+  fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; group.add(fl);
+  const ce = new THREE.Mesh(new THREE.PlaneGeometry(W, D), ceilMat);
+  ce.rotation.x = Math.PI / 2; ce.position.y = H; group.add(ce);
+
+  /* ---- الحيطة الجنوبية: باب مزدوج + باقي الحياط ---- */
+  const DOOR_W = 1.9, DOOR_H = 2.20, ENTRY_X = -4.0;
+  {
+    const a0 = -X, a1 = ENTRY_X - DOOR_W/2, b0 = ENTRY_X + DOOR_W/2, b1 = X;
+    box(a1 - a0, H, T, wallMat, (a0 + a1)/2, H/2, Z + T/2, false);
+    box(b1 - b0, H, T, wallMat, (b0 + b1)/2, H/2, Z + T/2, false);
+    box(DOOR_W, H - DOOR_H, T, wallMat, ENTRY_X, DOOR_H + (H - DOOR_H)/2, Z + T/2, false);
+    colliders.push({ x1: -X, z1: Z, x2: ENTRY_X - DOOR_W/2, z2: Z + 0.4 });
+    colliders.push({ x1: ENTRY_X + DOOR_W/2, z1: Z, x2: X, z2: Z + 0.4 });
+    for (const sgn of [-1, 1]){
+      const dx = ENTRY_X + sgn * DOOR_W/4;
+      box(DOOR_W/2 - 0.04, DOOR_H, 0.06, new THREE.MeshStandardMaterial({ color: 0xdcecf4, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.18, depthWrite: false }), dx, DOOR_H/2, Z + 0.06, false);
+      box(DOOR_W/2 - 0.02, 0.10, 0.10, aluMat, dx, DOOR_H - 0.05, Z + 0.06, false);
+      box(DOOR_W/2 - 0.02, 0.16, 0.10, aluMat, dx, 0.08, Z + 0.06, false);
+      box(0.06, DOOR_H, 0.10, aluMat, dx - sgn * (DOOR_W/4 - 0.02), DOOR_H/2, Z + 0.06, false);
+    }
+    box(DOOR_W + 0.2, 0.08, 0.16, aluMat, ENTRY_X, DOOR_H + 0.04, Z + 0.02, false);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.6), plate('القسم التقني', 'TECHNICAL', 2.8, 0.6));
+    p.position.set(ENTRY_X, DOOR_H + 0.52, Z - 0.02); p.rotation.y = Math.PI; group.add(p);
+  }
+  box(W, H, T, wallMat, 0, H/2, -Z - T/2, false);
+  box(T, H, D, wallMat, -X - T/2, H/2, 0, false);
+  box(T, H, D, wallMat,  X + T/2, H/2, 0, false);
+  colliders.push({ x1: -X, z1: -Z - 0.4, x2: X, z2: -Z });
+  colliders.push({ x1: -X - 0.4, z1: -Z, x2: -X, z2: Z });
+  colliders.push({ x1:  X, z1: -Z, x2: X + 0.4, z2: Z });
+
+  /* ---- حوائط فاصلة: كهربا | مولد | سيرفر + حائط الكوريدور ---- */
+  const WALL_A = -1.2, WALL_B = 3.6;
+  const wallAlongZ = (wx, z0, z1) => {
+    box(T, H, z1 - z0, wallMat, wx, H/2, (z0 + z1)/2, false);
+    colliders.push({ x1: wx - T/2, z1: z0, x2: wx + T/2, z2: z1 });
+  };
+  wallAlongZ(WALL_A, -Z, CZ);
+  wallAlongZ(WALL_B, -Z, CZ);
+  const wallWithDoor = (x0, x1, doorX, doorW, label, accent) => {
+    const g1 = doorX - doorW/2, h0 = doorX + doorW/2;
+    box(g1 - x0, H, T, wallMat, (x0 + g1)/2, H/2, CZ, false);
+    box(x1 - h0, H, T, wallMat, (h0 + x1)/2, H/2, CZ, false);
+    box(doorW, H - 2.15, T, wallMat, doorX, 2.15 + (H - 2.15)/2, CZ, false);
+    colliders.push({ x1: x0, z1: CZ - T/2, x2: g1, z2: CZ + T/2 });
+    colliders.push({ x1: h0, z1: CZ - T/2, x2: x1, z2: CZ + T/2 });
+    /* إطار معدني */
+    for (const sx of [-1, 1]) box(0.08, 2.16, 0.14, aluMat, doorX + sx * (doorW/2 + 0.01), 1.08, CZ, false);
+    box(doorW + 0.20, 0.09, 0.14, aluMat, doorX, 2.19, CZ, false);
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.30, 0.34), plate(label[0], label[1], 1.3, 0.34, accent));
+    pl.position.set(doorX, 2.44, CZ + 0.13); group.add(pl);
+  };
+  wallWithDoor(-X, WALL_A - T/2, -5.0, 1.05, ['قسم الكهرباء', 'ELECTRICAL'], '#b8862f');
+  wallWithDoor(WALL_A + T/2, WALL_B - T/2, 1.2, 1.05, ['المولد', 'GENERATOR'], '#8d3b3b');
+  wallWithDoor(WALL_B + T/2, X, 6.2, 1.05, ['غرفة السيرفرات', 'SERVER ROOM'], '#2f6f6a');
+
+  /* ================= قسم الكهرباء ================= */
+  {
+    const x0 = -X, x1 = WALL_A - T/2;
+    /* خزائن توزيع من الأرض للسقف على الحيطة الغربية */
+    for (let k = 0; k < 6; k++){
+      const cz2 = -4.2 + k * 1.15, cx2 = x0 + 0.38;
+      box(0.62, 2.30, 1.05, cabMat, cx2, 1.15, cz2, true);
+      box(0.04, 2.16, 0.92, new THREE.MeshStandardMaterial({ color: 0xdfe5e8, metalness: 0.1, roughness: 0.6 }), cx2 + 0.33, 1.15, cz2, false);
+      /* شباك قواطع غاطس */
+      box(0.05, 0.62, 0.66, new THREE.MeshStandardMaterial({ color: 0x30383c, roughness: 0.65 }), cx2 + 0.35, 1.15, cz2, false);
+      for (let rr = 0; rr < 4; rr++) for (let cc = 0; cc < 3; cc++)
+        box(0.03, 0.09, 0.14, new THREE.MeshStandardMaterial({ color: rr === 0 ? 0x8d979b : 0xb9c1c5, roughness: 0.6 }), cx2 + 0.38, 0.94 + rr * 0.14, cz2 - 0.20 + cc * 0.20, false);
+      box(0.05, 0.30, 0.04, chromeMat, cx2 + 0.36, 1.62, cz2 + 0.40, false);
+      for (let j = 0; j < 3; j++) box(0.03, 0.05, 0.05, j === 2 ? redMat : greenL, cx2 + 0.36, 2.02, cz2 - 0.34 + j * 0.15, false);
+      const lb = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.17), plateMat(320, 105, (g, cw, ch) => {
+        g.fillStyle = '#f2f5f6'; g.fillRect(0, 0, cw, ch);
+        g.strokeStyle = '#b3bcc0'; g.lineWidth = 5; g.strokeRect(2, 2, cw - 4, ch - 4);
+        fitText(g, 'توزيع', 62, ch/2, '#1d2a31', cw - 22, cw/2);
+      }));
+      lb.position.set(cx2 + 0.36, 1.90, cz2); lb.rotation.y = Math.PI/2; group.add(lb);
+    }
+    /* لوحة التوزيع الرئيسية على الحيطة الشمالية */
+    box(2.60, 1.90, 0.55, cabMat, -5.2, 1.10, -Z + 0.34, true);
+    for (let k = 0; k < 3; k++) box(0.80, 1.74, 0.03, new THREE.MeshStandardMaterial({ color: 0xd6dde1, metalness: 0.3, roughness: 0.5 }), -6.05 + k * 0.85, 1.10, -Z + 0.63, false);
+    for (let k = 0; k < 3; k++) box(0.06, 0.22, 0.05, chromeMat, -6.05 + k * 0.85 + 0.32, 1.10, -Z + 0.66, false);
+    /* صفوف قواطع */
+    box(2.24, 1.06, 0.03, new THREE.MeshStandardMaterial({ color: 0x2f373b, roughness: 0.7 }), -5.16, 0.85, -Z + 0.655, false);
+    for (let r = 0; r < 4; r++){
+      box(2.18, 0.02, 0.02, new THREE.MeshStandardMaterial({ color: 0x8a9499, roughness: 0.7 }), -5.16, 0.44 + r * 0.22, -Z + 0.672, false);
+      for (let c = 0; c < 9; c++)
+        box(0.12, 0.12, 0.05, new THREE.MeshStandardMaterial({ color: 0xc6ced2, roughness: 0.55 }), -6.10 + c * 0.235, 0.55 + r * 0.22, -Z + 0.68, false);
+    }
+    /* بانل تحكم بشاشة */
+    box(0.90, 0.70, 0.30, new THREE.MeshStandardMaterial({ color: 0x3a444a, roughness: 0.5 }), -3.4, 1.55, -Z + 0.20, false);
+    box(0.56, 0.34, 0.02, new THREE.MeshStandardMaterial({ color: 0x14202a, emissive: 0x2a4a5e, emissiveIntensity: 0.9 }), -3.4, 1.60, -Z + 0.37, false);
+    for (let k = 0; k < 3; k++) cyl(0.035, 0.035, 0.04, 10, k === 0 ? redMat : greenL, -3.62 + k * 0.22, 1.36, -Z + 0.37, 'z');
+    /* أدراج كابلات على السقف */
+    const trayMat = new THREE.MeshStandardMaterial({ color: 0xb4bcc0, metalness: 0.12, roughness: 0.62 });
+    for (const tx of [-6.4, -4.6, -2.8]){
+      box(0.26, 0.05, 7.0, trayMat, tx, H - 0.40, -1.3, false);
+      for (const e of [-0.11, 0.11]) box(0.03, 0.07, 7.0, trayMat, tx + e, H - 0.44, -1.3, false);
+      for (let k = 0; k < 9; k++) box(0.26, 0.035, 0.025, trayMat, tx, H - 0.44, -4.4 + k * 0.80, false);
+      for (let k = 0; k < 4; k++) box(0.022, 0.42, 0.022, new THREE.MeshStandardMaterial({ color: 0x9aa2a6, roughness: 0.7 }), tx, H - 0.21, -4.4 + k * 2.2, false);
+    }
+    /* طربيزة صيانة + أدوات */
+    box(1.80, 0.06, 0.70, steelMat, -3.2, 0.94, 1.2, false);
+    for (const px of [-0.82, 0.82]) for (const pz of [-0.28, 0.28]) box(0.05, 0.92, 0.05, aluMat, -3.2 + px, 0.47, 1.2 + pz, false);
+    box(0.34, 0.22, 0.24, new THREE.MeshStandardMaterial({ color: 0x3a444a, roughness: 0.6 }), -3.7, 1.08, 1.2, false);
+    box(0.18, 0.10, 0.12, amberL, -3.7, 1.22, 1.2, false);
+    box(0.42, 0.10, 0.30, redMat, -2.6, 1.02, 1.2, false);
+    box(0.20, 0.06, 0.14, darkMat, -3.2, 1.00, 1.32, false);
+    colliders.push({ x1: -4.10, z1: 0.85, x2: -2.30, z2: 1.55 });
+    /* خزانة عدد */
+    box(0.90, 1.60, 0.55, cabMat, -1.9, 0.80, 1.6, true);
+    for (let k = 0; k < 4; k++) box(0.84, 0.03, 0.02, aluMat, -1.9, 0.28 + k * 0.36, 1.88, false);
+    /* إضاءة طوارئ + لوحة خطر */
+    box(0.36, 0.16, 0.12, whiteMat, -7.6, 2.55, 2.2, false);
+    box(0.30, 0.10, 0.04, new THREE.MeshStandardMaterial({ color: 0xd8f0d0, emissive: 0x8ed07a, emissiveIntensity: 1.2 }), -7.6, 2.52, 2.28, false);
+    const hv = new THREE.Mesh(new THREE.PlaneGeometry(1.30, 0.36), plateMat(512, 150, (g, cw, ch) => {
+      g.fillStyle = '#f4e9c8'; g.fillRect(0, 0, cw, ch);
+      g.fillStyle = '#b8862f'; g.fillRect(0, 0, cw, 12); g.fillRect(0, ch - 12, cw, 12);
+      g.strokeStyle = '#a8823a'; g.lineWidth = 6; g.strokeRect(4, 4, cw - 8, ch - 8);
+      fitText(g, 'خطر جهد عالي', 54, 58, '#3a2f14', cw - 40, cw/2);
+      fitText(g, 'HIGH VOLTAGE', 34, 110, '#5c4a22', cw - 40, cw/2);
+    }));
+    hv.position.set(-2.6, 2.10, CZ - 0.02); hv.rotation.y = Math.PI; group.add(hv);
+    /* خط تحذير على الأرض */
+    const yl = new THREE.Mesh(new THREE.PlaneGeometry(0.10, 6.6), new THREE.MeshStandardMaterial({ color: 0xd8c27a, roughness: 0.8 }));
+    yl.rotation.x = -Math.PI/2; yl.position.set(-7.25, 0.013, -1.0); group.add(yl);
+  }
+
+  /* ================= المولد ================= */
+  {
+    const gx = 0.9, gz = -2.6;
+    /* جسم المولد + غلاف */
+    /* قاعدة + جسم + غطاء */
+    box(2.80, 0.16, 1.72, new THREE.MeshStandardMaterial({ color: 0x3f484d, metalness: 0.4, roughness: 0.6 }), gx, 0.08, gz, false);
+    box(2.60, 1.20, 1.55, new THREE.MeshStandardMaterial({ color: 0x939da1, metalness: 0.12, roughness: 0.5 }), gx, 0.76, gz, true);
+    box(2.66, 0.14, 1.60, new THREE.MeshStandardMaterial({ color: 0x6f797e, metalness: 0.12, roughness: 0.5 }), gx, 1.42, gz, false);
+    /* مشعاع + مروحة على الطرف الشرقي */
+    box(0.10, 1.10, 1.40, new THREE.MeshStandardMaterial({ color: 0x5f696e, metalness: 0.12, roughness: 0.55 }), gx + 1.33, 0.78, gz, false);
+    cyl(0.42, 0.42, 0.08, 20, new THREE.MeshStandardMaterial({ color: 0x8d979b, metalness: 0.5, roughness: 0.4 }), gx + 1.40, 0.80, gz, 'x');
+    for (let k = 0; k < 5; k++) box(0.04, 0.80, 0.05, darkMat, gx + 1.42, 0.80, gz - 0.30 + k * 0.15, false);
+    /* لوحة اسم */
+    box(0.60, 0.16, 0.02, new THREE.MeshStandardMaterial({ color: 0xe8edef, metalness: 0.05, roughness: 0.5 }), gx - 0.55, 1.10, gz + 0.79, false);
+    /* شبكات تهوية جانبية */
+    for (let k = 0; k < 7; k++) box(2.30, 0.04, 0.03, darkMat, gx, 0.35 + k * 0.10, gz + 0.79, false);
+    for (let k = 0; k < 6; k++) box(0.03, 0.04, 1.20, darkMat, gx + 1.32, 0.55 + k * 0.13, gz, false);
+    /* بانل تحكم */
+    box(0.46, 0.42, 0.06, new THREE.MeshStandardMaterial({ color: 0x2c3439, roughness: 0.5 }), gx - 0.80, 1.20, gz + 0.80, false);
+    box(0.30, 0.18, 0.02, new THREE.MeshStandardMaterial({ color: 0x14202a, emissive: 0x2a4a5e, emissiveIntensity: 0.9 }), gx - 0.80, 1.24, gz + 0.84, false);
+    cyl(0.045, 0.045, 0.03, 12, redMat, gx - 0.62, 1.10, gz + 0.84, 'z');
+    /* أبواب صيانة */
+    for (const ox of [-0.60, 0.60]) box(0.90, 1.10, 0.03, new THREE.MeshStandardMaterial({ color: 0x60696f, metalness: 0.35, roughness: 0.5 }), gx + ox, 0.80, gz + 0.79, false);
+    /* خزان وقود */
+    box(1.30, 0.95, 0.85, new THREE.MeshStandardMaterial({ color: 0xb0b8bc, metalness: 0.35, roughness: 0.55 }), gx - 1.85, 0.50, gz - 0.15, true);
+    box(1.34, 0.06, 0.89, steelMat, gx - 1.85, 0.99, gz - 0.15, false);
+    cyl(0.05, 0.05, 0.20, 8, chromeMat, gx - 1.85, 1.12, gz - 0.15);
+    box(0.30, 0.10, 0.02, amberL, gx - 1.85, 0.75, gz + 0.29, false);
+    for (let k = 0; k < 3; k++) box(0.90, 0.02, 0.02, aluMat, gx - 1.85, 0.35 + k * 0.22, gz + 0.30, false);
+    /* عادم للأعلى و للمخرج */
+    cyl(0.13, 0.13, 2.10, 12, new THREE.MeshStandardMaterial({ color: 0x9aa2a6, metalness: 0.12, roughness: 0.5 }), gx + 1.10, 1.85, gz + 0.40);
+    box(0.30, 0.26, 1.90, new THREE.MeshStandardMaterial({ color: 0x9aa2a6, metalness: 0.12, roughness: 0.5 }), gx + 1.10, H - 0.30, gz + 0.40, false);
+    /* بانلات عزل صوتي على الحيطة */
+    const insMat = new THREE.MeshStandardMaterial({ color: 0x9aa3a8, roughness: 0.9 });
+    for (let k = 0; k < 4; k++) box(0.92, 1.60, 0.06, insMat, -0.95 + k * 0.98, 1.30, -Z + 0.05, false);
+    /* لمبة خدمة معلقة */
+    cyl(0.02, 0.02, 0.50, 8, aluMat, gx, H - 0.25, gz + 1.4);
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.14, 14), whiteMat);
+    lamp.position.set(gx, H - 0.52, gz + 1.4); group.add(lamp);
+    /* طفاية + لوحة صيانة */
+    cyl(0.09, 0.09, 0.46, 12, redMat, WALL_B - 0.16, 1.20, -4.2);
+    box(0.06, 0.12, 0.06, darkMat, WALL_B - 0.16, 1.50, -4.2, false);
+    const mb = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), plateMat(400, 250, (g, cw, ch) => {
+      g.fillStyle = '#eef2f3'; g.fillRect(0, 0, cw, ch);
+      g.strokeStyle = '#8d979b'; g.lineWidth = 6; g.strokeRect(3, 3, cw - 6, ch - 6);
+      g.fillStyle = '#4d5c63'; g.fillRect(0, 0, cw, 34);
+      fitText(g, 'صيانة المولد', 28, 17, '#eef2f3', cw - 30, cw/2);
+      for (let k = 0; k < 4; k++){ g.strokeStyle = '#c3cbcf'; g.lineWidth = 3; g.beginPath(); g.moveTo(26, 66 + k * 40); g.lineTo(cw - 26, 66 + k * 40); g.stroke(); }
+    }));
+    mb.position.set(WALL_A + 0.14, 1.80, -3.0); mb.rotation.y = Math.PI/2; group.add(mb);
+    /* لوحة المولد فوق الباب من جوّه */
+    const gp = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.32), plate('المولد الاحتياطي', 'STANDBY GENERATOR', 1.2, 0.32, '#8d3b3b'));
+    gp.position.set(gx, 2.30, CZ - 0.02); gp.rotation.y = Math.PI; group.add(gp);
+  }
+
+  /* ================= غرفة السيرفرات ================= */
+  {
+    const sx0 = WALL_B + T/2, sx1 = X;
+    /* أرضية مرفوعة */
+    const rf = new THREE.Mesh(new THREE.PlaneGeometry(sx1 - sx0 - 0.1, CZ + Z - 0.1), new THREE.MeshStandardMaterial({ color: 0x9aa3a8, roughness: 0.6 }));
+    rf.rotation.x = -Math.PI/2; rf.position.set((sx0 + sx1)/2, 0.014, (CZ - Z)/2); group.add(rf);
+    /* صفّين رفوف */
+    const rackFaceMat = new THREE.MeshStandardMaterial({ color: 0x1e2428, roughness: 0.62 });
+    const unitMat = new THREE.MeshStandardMaterial({ color: 0x39434a, roughness: 0.7 });
+    const blankMat = new THREE.MeshStandardMaterial({ color: 0x2b3339, roughness: 0.75 });
+    const cableCols = [0x4a90c2, 0xd8b64a, 0x5aa87a, 0xc26a6a, 0x8a7ac2, 0xc2a86a];
+    const rack = (rx, rz, w, idx) => {
+      const hgt = idx % 3 === 1 ? 1.85 : 2.05;                 // ارتفاعات مختلفة
+      const base = 1.03 - (2.05 - hgt) / 2;
+      box(w, hgt, 1.00, rackMat, rx, base, rz, true);
+      box(w - 0.06, hgt - 0.15, 0.03, rackFaceMat, rx, base, rz + 0.52, false);
+      /* وحدات مختلفة لكل رف */
+      let y = 0.24;
+      const seed = (idx * 37) % 11;
+      while (y < base + hgt/2 - 0.22){
+        const tall = (seed + Math.round(y * 10)) % 4 === 0;
+        const uh = tall ? 0.26 : 0.13;
+        box(w - 0.16, uh - 0.02, 0.02, (y * 10) % 3 < 1 ? blankMat : unitMat, rx, y + uh/2, rz + 0.545, false);
+        if ((seed + Math.round(y * 10)) % 3 === 0){
+          const n = 2 + ((idx + Math.round(y * 7)) % 3);
+          for (let k = 0; k < n; k++) box(0.028, 0.028, 0.02, k % 2 ? amberL : greenL, rx - w/2 + 0.12 + k * 0.09, y + uh/2, rz + 0.558, false);
+        }
+        y += uh + 0.015;
+      }
+      /* بانل باتش ملوّن على رفوف مختارة */
+      if (idx % 3 !== 2){
+        box(w - 0.18, 0.07, 0.02, new THREE.MeshStandardMaterial({ color: 0x151b1f, roughness: 0.7 }), rx, base + hgt/2 - 0.30, rz + 0.548, false);
+        for (let k = 0; k < 4; k++)
+          box(0.018, 0.22, 0.018, new THREE.MeshStandardMaterial({ color: cableCols[(idx + k) % 6], roughness: 0.7 }), rx - w/2 + 0.16 + k * 0.09, base + hgt/2 - 0.19, rz + 0.56, false);
+      }
+      box(w - 0.10, 0.05, 0.05, aluMat, rx, base + hgt/2 - 0.02, rz + 0.52, false);
+      /* رقم الرف */
+      const num = String(idx + 1).padStart(2, '0');
+      const lb = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.09), plateMat(256, 80, (g, cw, ch) => {
+        g.fillStyle = '#e9edef'; g.fillRect(0, 0, cw, ch);
+        fitText(g, 'RACK ' + num, 40, ch/2, '#1d2a31', cw - 14, cw/2);
+      }));
+      lb.position.set(rx, base + hgt/2 - 0.24, rz + 0.556); group.add(lb);
+    };
+    const rowZ1 = -4.35, rowZ2 = -2.35;
+    for (let k = 0; k < 5; k++) rack(4.35 + k * 0.72, rowZ1, 0.66, k);
+    for (let k = 0; k < 5; k++) rack(4.35 + k * 0.72, rowZ2, 0.66, k + 5);
+    /* أدراج كابلات فوق الصفّين */
+    const trayMat2 = new THREE.MeshStandardMaterial({ color: 0xb4bcc0, metalness: 0.12, roughness: 0.62 });
+    for (const tz of [rowZ1, rowZ2]){
+      box(3.6, 0.05, 0.26, trayMat2, 5.80, H - 0.46, tz, false);
+      for (const e of [-0.11, 0.11]) box(3.6, 0.07, 0.03, trayMat2, 5.80, H - 0.50, tz + e, false);
+      for (let k = 0; k < 7; k++) box(0.025, 0.035, 0.26, trayMat2, 4.20 + k * 0.53, H - 0.50, tz, false);
+      for (let k = 0; k < 3; k++) box(0.022, 0.44, 0.022, new THREE.MeshStandardMaterial({ color: 0x9aa2a6, roughness: 0.7 }), 4.4 + k * 1.4, H - 0.23, tz, false);
+    }
+    /* وحدتين تكييف على الحيطة الشرقية */
+    for (const az of [-4.0, -1.4]){
+      box(0.42, 1.90, 0.95, new THREE.MeshStandardMaterial({ color: 0xe6ebed, roughness: 0.6 }), X - 0.24, 1.00, az, false);
+      /* شبكة غاطسة بشريطات عريضة */
+      box(0.04, 1.16, 0.76, new THREE.MeshStandardMaterial({ color: 0x8d979b, roughness: 0.7 }), X - 0.44, 0.86, az, false);
+      for (let k = 0; k < 7; k++)
+        box(0.05, 0.11, 0.74, new THREE.MeshStandardMaterial({ color: 0xcfd6d9, roughness: 0.55 }), X - 0.45, 0.36 + k * 0.165, az, false);
+      box(0.20, 0.12, 0.30, new THREE.MeshStandardMaterial({ color: 0x2c3439, roughness: 0.5 }), X - 0.46, 1.72, az, false);
+    }
+    /* شاشة حرارة و رطوبة */
+    box(0.44, 0.30, 0.05, new THREE.MeshStandardMaterial({ color: 0x1b2125, roughness: 0.5 }), X - 0.10, 2.30, 0.6, false);
+    box(0.36, 0.20, 0.02, new THREE.MeshStandardMaterial({ color: 0x0e1a22, emissive: 0x2e6b8a, emissiveIntensity: 0.9 }), X - 0.14, 2.30, 0.6, false);
+    /* شاشة حالة الشبكة */
+    box(0.90, 0.56, 0.06, new THREE.MeshStandardMaterial({ color: 0x1b2125, roughness: 0.5 }), 4.10, 1.95, CZ - 0.03, false);
+    box(0.80, 0.46, 0.02, new THREE.MeshStandardMaterial({ color: 0x101d26, emissive: 0x2a4a5e, emissiveIntensity: 0.8 }), 4.10, 1.95, CZ - 0.06, false);
+    /* مكتب مراقبة بشاشتين */
+    const dx2 = 6.0, dz2 = 1.5;
+    box(2.40, 0.06, 0.80, whiteMat, dx2, 0.96, dz2, false);
+    for (const px of [-1.10, 1.10]) for (const pz of [-0.32, 0.32])
+      box(0.07, 0.94, 0.07, new THREE.MeshStandardMaterial({ color: 0x9aa3a8, metalness: 0.2, roughness: 0.5 }), dx2 + px, 0.47, dz2 + pz, false);
+    box(2.16, 0.52, 0.04, new THREE.MeshStandardMaterial({ color: 0xd7dde0, roughness: 0.6 }), dx2, 0.66, dz2 + 0.34, false);
+    box(0.34, 0.30, 0.26, new THREE.MeshStandardMaterial({ color: 0x2c3439, roughness: 0.55 }), dx2 + 0.95, 0.17, dz2 + 0.10, false);
+    box(0.24, 0.10, 0.02, new THREE.MeshStandardMaterial({ color: 0x14202a, emissive: 0x2a4a5e, emissiveIntensity: 0.9 }), dx2 + 0.95, 0.22, dz2 - 0.04, false);
+    for (const px of [-0.42, 0.42]){
+      box(0.62, 0.40, 0.04, darkMat, dx2 + px, 1.28, dz2 + 0.14, false);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.34), plateMat(320, 200, (g, cw, ch) => {
+        g.fillStyle = '#0d1b24'; g.fillRect(0, 0, cw, ch);
+        g.fillStyle = '#1c3b4c'; g.fillRect(0, 0, cw, 22);
+        for (let r = 0; r < 4; r++){
+          g.fillStyle = '#8fb6c9'; g.fillRect(14, 40 + r * 34, 90, 8);
+          g.fillStyle = r % 2 ? '#4fd08a' : '#d8b64a'; g.fillRect(14, 52 + r * 34, 150 + (r * 37) % 110, 10);
+        }
+        g.strokeStyle = '#2f6f6a'; g.lineWidth = 2; g.strokeRect(1, 1, cw - 2, ch - 2);
+      }));
+      scr.position.set(dx2 + px, 1.28, dz2 + 0.095); scr.rotation.y = Math.PI; group.add(scr);
+      box(0.06, 0.10, 0.06, aluMat, dx2 + px, 1.06, dz2 + 0.14, false);
+    }
+    box(0.50, 0.02, 0.16, new THREE.MeshStandardMaterial({ color: 0xd9dee0, roughness: 0.6 }), dx2, 1.00, dz2 - 0.10, false);
+    box(0.06, 0.02, 0.10, darkMat, dx2 + 0.34, 1.00, dz2 - 0.10, false);
+    box(0.18, 0.07, 0.22, darkMat, dx2 - 0.85, 1.02, dz2 - 0.12, false);
+    /* كرسي دوّار بقاعدة خمسة */
+    const chMat = new THREE.MeshStandardMaterial({ color: 0x39434a, roughness: 0.8 });
+    cyl(0.22, 0.24, 0.09, 16, chMat, dx2, 0.47, dz2 - 0.78);
+    box(0.42, 0.44, 0.07, chMat, dx2, 0.74, dz2 - 0.99, false);
+    cyl(0.035, 0.035, 0.30, 10, aluMat, dx2, 0.29, dz2 - 0.78);
+    for (let k = 0; k < 5; k++){
+      const a = k * Math.PI * 2 / 5;
+      box(0.05, 0.04, 0.26, new THREE.MeshStandardMaterial({ color: 0x2b3339, roughness: 0.7 }), dx2 + Math.sin(a) * 0.14, 0.11, dz2 - 0.78 + Math.cos(a) * 0.14, false);
+      cyl(0.03, 0.03, 0.05, 8, darkMat, dx2 + Math.sin(a) * 0.25, 0.05, dz2 - 0.78 + Math.cos(a) * 0.25);
+    }
+    colliders.push({ x1: dx2 - 1.25, z1: dz2 - 0.45, x2: dx2 + 1.25, z2: dz2 + 0.45 });
+    /* لوحة مخطط الشبكة على الحيطة الشرقية + رف ملفات + طفاية + ساعة */
+    const nm = new THREE.Mesh(new THREE.PlaneGeometry(1.70, 0.95), plateMat(520, 290, (g, cw, ch) => {
+      g.fillStyle = '#f4f7f8'; g.fillRect(0, 0, cw, ch);
+      g.strokeStyle = '#9aa4a9'; g.lineWidth = 6; g.strokeRect(3, 3, cw - 6, ch - 6);
+      g.fillStyle = '#2f6f6a'; g.fillRect(0, 0, cw, 40);
+      fitText(g, 'مخطط الشبكة', 30, 20, '#eef2f3', cw - 40, cw/2);
+      g.strokeStyle = '#7f8c92'; g.lineWidth = 3;
+      for (let r = 0; r < 3; r++){ g.beginPath(); g.moveTo(60, 90 + r * 62); g.lineTo(cw - 60, 90 + r * 62); g.stroke(); }
+      g.fillStyle = '#c3cbcf';
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) g.fillRect(70 + c * 100, 72 + r * 62, 54, 36);
+      g.fillStyle = '#4fd08a';
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) g.fillRect(74 + c * 100, 78 + r * 62, 8, 8);
+    }));
+    nm.position.set(X - 0.03, 1.80, 1.55); nm.rotation.y = -Math.PI/2; group.add(nm);
+    /* رف ملفات */
+    for (let k = 0; k < 2; k++) box(0.28, 0.04, 1.00, steelMat, X - 0.16, 1.55 + k * 0.34, 3.3, false);
+    for (const bz of [2.95, 3.25, 3.60]) box(0.20, 0.26, 0.06, new THREE.MeshStandardMaterial({ color: 0x3a444a, roughness: 0.7 }), X - 0.17, 1.70, bz, false);
+    cyl(0.09, 0.09, 0.46, 12, redMat, X - 0.14, 0.75, 2.15);
+    cyl(0.06, 0.06, 0.12, 10, darkMat, X - 0.14, 1.02, 2.15);
+    /* ساعة حائط */
+    cyl(0.22, 0.22, 0.05, 20, whiteMat, X - 0.06, 2.45, 3.3, 'x');
+    cyl(0.19, 0.19, 0.02, 20, new THREE.MeshStandardMaterial({ color: 0xe9edef, roughness: 0.6 }), X - 0.09, 2.45, 3.3, 'x');
+    /* خزانة توثيق + كشاف دخان */
+    box(0.90, 1.50, 0.45, cabMat, 7.40, 0.75, 2.0, true);
+    for (let k = 0; k < 3; k++) box(0.84, 0.03, 0.02, aluMat, 7.40, 0.30 + k * 0.42, 2.24, false);
+    cyl(0.10, 0.10, 0.05, 14, whiteMat, 6.0, H - 0.05, -1.0);
+    cyl(0.04, 0.04, 0.03, 10, new THREE.MeshStandardMaterial({ color: 0xd94b4b, emissive: 0x7a1f1f, emissiveIntensity: 0.8 }), 6.0, H - 0.08, -1.0);
+    /* قارئ كارت عند الباب */
+    box(0.12, 0.20, 0.05, new THREE.MeshStandardMaterial({ color: 0x2c3439, roughness: 0.5 }), 6.2 + 0.75, 1.35, CZ - 0.10, false);
+    box(0.06, 0.06, 0.02, greenL, 6.2 + 0.75, 1.40, CZ - 0.13, false);
+  }
+
+  /* ================= الكوريدور ================= */
+  {
+    /* مواسير و بريز و لوحات */
+    cyl(0.06, 0.06, W - 0.6, 10, new THREE.MeshStandardMaterial({ color: 0xa9b2b7, metalness: 0.4, roughness: 0.5 }), 0, H - 0.22, CZ + 0.30, 'x');
+    cyl(0.045, 0.045, W - 0.6, 10, new THREE.MeshStandardMaterial({ color: 0xb8c0c5, metalness: 0.4, roughness: 0.5 }), 0, H - 0.36, CZ + 0.30, 'x');
+    box(0.30, 0.24, W - 1.0, new THREE.MeshStandardMaterial({ color: 0xc4ccd0, metalness: 0.3, roughness: 0.5 }), 0, H - 0.16, CZ + 0.55, false);
+    for (const vz of [-5.0, 0.5, 5.5]) box(0.60, 0.22, 0.06, new THREE.MeshStandardMaterial({ color: 0xe4eaec, roughness: 0.7 }), vz, 2.55, Z - 0.04, false);
+    /* لوحة تعليمات السلامة */
+    const si = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.70), plateMat(420, 270, (g, cw, ch) => {
+      g.fillStyle = '#eef2f3'; g.fillRect(0, 0, cw, ch);
+      g.strokeStyle = '#8d979b'; g.lineWidth = 6; g.strokeRect(3, 3, cw - 6, ch - 6);
+      g.fillStyle = '#8d3b3b'; g.fillRect(0, 0, cw, 36);
+      fitText(g, 'تعليمات السلامة', 26, 18, '#eef2f3', cw - 30, cw/2);
+      for (let k = 0; k < 5; k++){ g.strokeStyle = '#c3cbcf'; g.lineWidth = 3; g.beginPath(); g.moveTo(24, 66 + k * 38); g.lineTo(cw - 24, 66 + k * 38); g.stroke(); }
+    }));
+    si.position.set(-1.0, 1.85, Z - 0.03); si.rotation.y = Math.PI; group.add(si);
+    /* إضاءة خروج */
+    for (const ex of [-6.5, 0.5, 6.5]){
+      box(0.40, 0.16, 0.10, whiteMat, ex, 2.50, Z - 0.10, false);
+      box(0.34, 0.10, 0.04, new THREE.MeshStandardMaterial({ color: 0xd8f0d0, emissive: 0x8ed07a, emissiveIntensity: 1.3 }), ex, 2.50, Z - 0.16, false);
+    }
+    /* لوحة القسم التقني على الحيطة الشمالية للكوريدور */
+    const tp = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.34), plate('القسم التقني', 'TECHNICAL DEPARTMENT', 1.5, 0.34));
+    tp.position.set(-4.0, 2.35, CZ - 0.02); tp.rotation.y = Math.PI; group.add(tp);
+  }
+
+  /* ---- إضاءة ---- */
+  const panelMat = new THREE.MeshStandardMaterial({ color: 0xf8fcff, emissive: 0xf2f8ff, emissiveIntensity: 0.8, roughness: 0.5 });
+  for (let ix = 0; ix < 5; ix++) for (let iz = 0; iz < 2; iz++)
+    box(1.20, 0.04, 0.55, panelMat, -6.4 + ix * 3.2, H - 0.05, -3.0 + iz * 4.6, false);
+  for (let ix = 0; ix < 4; ix++) box(1.20, 0.04, 0.55, panelMat, -6.0 + ix * 4.0, H - 0.05, Z - 1.2, false);
+  const l1 = new THREE.PointLight(0xfff3e2, 0.50, 12, 1.9); l1.position.set(-5.0, H - 0.45, -1.0); scene.add(l1); lights.push(l1);
+  const l2 = new THREE.PointLight(0xfff3e2, 0.45, 11, 1.9); l2.position.set(-6.6, H - 0.45, 1.4); scene.add(l2); lights.push(l2);
+  const l3 = new THREE.PointLight(0xfff3e2, 0.45, 11, 1.9); l3.position.set(1.0, H - 0.45, -1.2); scene.add(l3); lights.push(l3);
+  const l4 = new THREE.PointLight(0xeaf2ff, 0.50, 10, 1.9); l4.position.set(5.8, H - 0.45, -3.2); scene.add(l4); lights.push(l4);
+  const l5 = new THREE.PointLight(0xeaf2ff, 0.40, 9, 1.9); l5.position.set(6.0, H - 0.45, 1.6); scene.add(l5); lights.push(l5);
+  const l6 = new THREE.PointLight(0xfff3e2, 0.35, 10, 1.9); l6.position.set(-1.0, H - 0.45, Z - 1.2); scene.add(l6); lights.push(l6);
+  const amb = new THREE.AmbientLight(0xdfe6ea, 0.42); scene.add(amb); lights.push(amb);
+
+  return {
+    colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
+    bedTops: [], showroomItems: [], room: 'technical', roomDef, shadowLight: null, group, time: 0,
+    update(dt){ this.time += dt; },
+    dispose(){
+      scene.remove(group); scene.remove(amb);
+      for (const l of lights) scene.remove(l);
+      scene.background = null;
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+    },
+  };
+}
+
 export async function buildShowroom({ scene, quality, room = 'furniture', renderer }){
   const roomDef = ROOMS[room] || ROOMS.furniture;
   if (room === 'exterior') return await buildExterior({ scene, quality, roomDef, renderer });
@@ -5554,6 +6006,7 @@ export async function buildShowroom({ scene, quality, room = 'furniture', render
   if (room === 'clinic') return await buildClinic({ scene, quality, roomDef });
   if (room === 'er') return await buildER({ scene, quality, roomDef });
   if (room === 'laundry') return await buildLaundry({ scene, quality, roomDef });
+  if (room === 'technical') return await buildTechnical({ scene, quality, roomDef });
   const group = new THREE.Group();
   scene.add(group);
 
