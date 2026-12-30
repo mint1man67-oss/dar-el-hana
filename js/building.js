@@ -239,6 +239,40 @@ export async function buildBuilding({ scene, quality, renderer }) {
   const sillMat   = new THREE.MeshStandardMaterial({ color: 0xded6c4, roughness: 0.8, envMapIntensity: 0.24 });
   const steelMat  = new THREE.MeshStandardMaterial({ color: 0x9aa3a8, metalness: 0.62, roughness: 0.34, envMapIntensity: 0.6 });
 
+  /* أرض الموقع: أسفلت + رصيف + خطوط + شجر */
+  const asphaltTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#4b4f52'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) {
+      const v = 60 + Math.random() * 45;
+      g.fillStyle = 'rgba(' + (v | 0) + ',' + ((v + 3) | 0) + ',' + ((v + 5) | 0) + ',' + (0.25 + Math.random() * 0.5) + ')';
+      g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(28, 18);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const asphaltMat = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.95, envMapIntensity: 0.12 });
+  const paveTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#b9b7ae'; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = 'rgba(120,118,110,.55)'; g.lineWidth = 3;
+    for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(24, 3);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const paveMat  = new THREE.MeshStandardMaterial({ map: paveTex, roughness: 0.9, envMapIntensity: 0.16 });
+  const curbMat  = new THREE.MeshStandardMaterial({ color: 0xd7d2c4, roughness: 0.85 });
+  const paintMat = new THREE.MeshStandardMaterial({ color: 0xe8e6de, roughness: 0.8 });
+  const leafMat  = new THREE.MeshStandardMaterial({ color: 0x4d6b41, roughness: 0.95 });
+  const leaf2Mat = new THREE.MeshStandardMaterial({ color: 0x5d7a4b, roughness: 0.95 });
+  const barkMat  = new THREE.MeshStandardMaterial({ color: 0x5b4736, roughness: 0.95 });
+
   const box = (mat, px, py, pz, sx, sy, sz, rotY = 0) => {
     const g = new THREE.BoxGeometry(sx, sy, sz);
     if (rotY) g.rotateY(rotY);
@@ -749,10 +783,56 @@ export async function buildBuilding({ scene, quality, renderer }) {
 
   /* ---------- الخارج: أرضية و مدخل ---------- */
   {
-    const g = new THREE.PlaneGeometry(140, 90);
+    const g = new THREE.PlaneGeometry(150, 110);
     g.rotateX(-Math.PI / 2);
-    g.translate(X(32), -0.02, Z(6));
-    add(groundMat, g);
+    g.translate(X(32), -0.03, Z(6));
+    add(asphaltMat, g);
+
+    // رصيف مرفوع حوالين المبنى (٣ جهات) + حد فاصل
+    const pave = (px, py, sx, sz) => {
+      box(paveMat, px, 0.075, py, sx, 0.15, sz);
+    };
+    pave(32, -2.4, 70, 4.6);          // الرصيف الجنوبي قدام المدخل
+    pave(-2.6, 23, 5.4, 50);          // الرصيف الغربي
+    pave(66.6, 23, 5.4, 50);          // الرصيف الشرقي
+    // حد الرصيف (كيرب) على الحرف الجنوبي
+    box(curbMat, 32, 0.09, -4.72, 70, 0.18, 0.22);
+    box(curbMat, -5.32, 0.09, 23, 0.22, 0.18, 50);
+    box(curbMat, 69.32, 0.09, 23, 0.22, 0.18, 50);
+
+    // خطوط الأسفلت: خط متقطع في نص الطريق + ممر مشاه عند المدخل
+    for (let x = -30; x < 94; x += 6) box(paintMat, x, 0.005, -26, 3.0, 0.01, 0.16);
+    for (let i = 0; i < 7; i++) box(paintMat, 27 + i * 1.7, 0.005, -6.4, 0.9, 0.01, 2.6);
+    box(paintMat, 32, 0.005, -5.4, 11.0, 0.01, 0.14);
+
+    // أعمدة إضاءة على الرصيف
+    for (const px of [-3.0, 14, 32, 50, 67.0]) {
+      box(steelMat, px, 2.0, -4.4, 0.14, 4.0, 0.14);
+      box(darkMat, px, 4.02, -4.4, 0.5, 0.12, 0.9);
+      box(lampMat, px, 3.94, -4.4, 0.4, 0.05, 0.7);
+    }
+
+    // شجر بسيط: جذع + تاج من ٣ كرات — كله مدموج فمفيش تكلفة رسم زيادة
+    const tree = (px, py, s2 = 1) => {
+      const cyl = new THREE.CylinderGeometry(0.16 * s2, 0.22 * s2, 2.4 * s2, 6);
+      cyl.translate(X(px), 0.15 + 1.2 * s2, Z(py));
+      add(barkMat, cyl);
+      const crown = (y, r, mat) => {
+        const sp = new THREE.SphereGeometry(r * s2, 8, 6);
+        sp.scale(1, 0.85, 1);
+        sp.translate(X(px), y * s2 + 0.15, Z(py));
+        add(mat, sp);
+      };
+      crown(2.9, 1.25, leafMat);
+      crown(3.6, 0.95, leaf2Mat);
+      crown(4.2, 0.6, leafMat);
+    };
+    for (const [px, py] of [[-4.6, -8], [-4.6, 4], [0.4, -6.5], [8, -6.5], [56, -6.5], [63.6, -6.5], [68.6, 2], [68.6, 14], [-4.6, 18], [8, -1.2], [56, -1.2]]) tree(px, py, 0.9 + ((px + py) % 3) * 0.08);
+    // شجيرات قصيرة على حرف الرصيف
+    for (let x = -2; x < 68; x += 5.4) {
+      if (x > 24 && x < 41) continue;
+      box(leafMat, x, 0.55, -3.6, 2.2, 0.8, 0.9);
+    }
     // بورتيكو المدخل: عمودين حجر + مظلة عريضة + كورنيشة
     for (const px of [25.6, 38.4]) {
       box(plinthMat, px, 0.16, -4.3, 1.0, 0.32, 1.0);
@@ -771,8 +851,8 @@ export async function buildBuilding({ scene, quality, renderer }) {
     }
     // سلم خارجي قصير عند الباب
     box(concMat, 32, 0.02, -1.1, 13.0, 0.14, 1.4);
-    // ممر مشي من الشارع للمدخل
-    box(concMat, 32, 0.06, -9, 12, 0.12, 18);
+    // ممر مشي مبلط من الشارع للمدخل
+    box(paveMat, 32, 0.06, -9, 8.0, 0.12, 18);
     for (const px of [-1, 1]) {
       box(metalMat, 32 + px * 6, 0.9, -9, 0.08, 0.08, 18);
       for (let zz = -18; zz <= -1; zz += 3) box(metalMat, 32 + px * 6, 0.45, zz, 0.08, 0.9, 0.08);
@@ -790,18 +870,22 @@ export async function buildBuilding({ scene, quality, renderer }) {
     for (const px of [30.15, 33.85]) { box(steelMat, px, 1.05, -0.12, 0.05, 0.7, 0.05); }  // مقابض
     box(trimMat, 32, 2.52, -0.02, 6.4, 0.14, T + 0.14);       // عتب علوي
     // سور و لافتة المبنى
-    const plate = document.createElement('canvas'); plate.width = 1024; plate.height = 256;
+    const plate = document.createElement('canvas'); plate.width = 2048; plate.height = 512;
     const pg = plate.getContext('2d');
-    pg.fillStyle = '#e8e2d2'; pg.fillRect(0, 0, 1024, 256);
-    pg.fillStyle = '#26313a'; pg.textAlign = 'center'; pg.textBaseline = 'middle';
-    pg.font = '700 120px Tahoma, DejaVu Sans, sans-serif';
-    pg.fillText('دار الهنا', 512, 108);
-    pg.font = '600 44px Segoe UI, DejaVu Sans, sans-serif';
-    pg.fillText('DAR EL HANA HOSPITAL', 512, 196);
+    pg.fillStyle = '#22303a'; pg.fillRect(0, 0, 2048, 512);
+    pg.strokeStyle = '#d9cfb6'; pg.lineWidth = 10; pg.strokeRect(14, 14, 2020, 484);
+    pg.fillStyle = '#f4ecdc'; pg.textAlign = 'center'; pg.textBaseline = 'middle';
+    pg.font = '700 190px Tahoma, DejaVu Sans, sans-serif';
+    pg.fillText('دار الهنا', 1024, 176);
+    pg.fillStyle = '#c9d6de';
+    pg.font = '600 86px Segoe UI, DejaVu Sans, sans-serif';
+    pg.fillText('DAR EL HANA HOSPITAL', 1024, 366);
     const pt = new THREE.CanvasTexture(plate); pt.colorSpace = THREE.SRGBColorSpace;
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.3), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.8 }));
-    sign.position.set(X(32), 4.28, Z(-5.25)); sign.rotation.y = Math.PI; root.add(sign);
-    sign.scale.set(1.05, 1.05, 1);
+    // لوحة كبيرة على وش المظلة
+    box(darkMat, 32, 4.52, -5.06, 9.0, 1.45, 0.16);
+    box(trimMat, 32, 5.28, -5.06, 9.2, 0.12, 0.26);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 2.15), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.75, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0.18 }));
+    sign.position.set(X(32), 4.52, Z(-5.16)); sign.rotation.y = Math.PI; root.add(sign);
   }
 
   /* ---------- دمج ---------- */
