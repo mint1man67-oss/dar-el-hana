@@ -9577,7 +9577,7 @@ async function buildWard1({ scene, quality, roomDef }){
     g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
     return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
   })();
-  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x9c9382, roughness: 0.68, emissive: 0x000000, emissiveIntensity: 0 });
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x6a6255, roughness: 0.75, emissive: 0x000000, emissiveIntensity: 0 });
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xf7f8f5, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfbfcf9, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xa9bcc6, roughness: 0.95 });
@@ -9972,13 +9972,15 @@ async function buildWard1({ scene, quality, roomDef }){
   P(0xfff8ee, 0.60, 14, 3.0, 2.70, 0.0);
   P(0xfff8ee, 0.50, 12, -8.0, 2.70, 2.50);
   P(0xfff8ee, 0.50, 12, 7.5, 2.70, 0.0);
-  const amb = new THREE.AmbientLight(0xf4f1e9, 0.14); scene.add(amb); lights.push(amb);
+  const amb = new THREE.AmbientLight(0xf4f1e9, 0.30); scene.add(amb); lights.push(amb);
+  /* ضوء سماوي/أرضي — يرفع الأرضية و السقف من غير بقع مولّعة */
+  { const hemi = new THREE.HemisphereLight(0xf3f7f9, 0xb8bfc4, 0.40); scene.add(hemi); lights.push(hemi); }
 
   /* ---- دمج ---- */
   /* البيئة العامة (IBL) كانت بترفع كل الأسطح لدرجة مسح الضل — نقللها في أوضة العرض */
   { const seen = new Set();
     group.traverse(o => { if (o.isMesh && o.material && !seen.has(o.material)){ seen.add(o.material);
-      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.18; } }); }
+      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.30; } }); }
   const mergeAll = () => {
     const byMat = new Map(); const all = [];
     group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type !== 'PlaneGeometry') all.push(o); });
@@ -10085,7 +10087,7 @@ async function buildWard2({ scene, quality, roomDef }){
     g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
     return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
   })();
-  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x9c9382, roughness: 0.68, emissive: 0x000000, emissiveIntensity: 0 });
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x6a6255, roughness: 0.75, emissive: 0x000000, emissiveIntensity: 0 });
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xf7f8f5, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfbfcf9, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xb3c6b6, roughness: 0.95 });
@@ -10534,13 +10536,15 @@ async function buildWard2({ scene, quality, roomDef }){
   P(0xfff8ee, 0.58, 15, 2.6, 2.70, -3.0);
   P(0xfff8ee, 0.58, 15, 2.6, 2.70, 3.0);
   P(0xfff8ee, 0.40, 10, -7.4, 2.60, 0.0);
-  const amb = new THREE.AmbientLight(0xf4f1e9, 0.14); scene.add(amb); lights.push(amb);
+  const amb = new THREE.AmbientLight(0xf4f1e9, 0.30); scene.add(amb); lights.push(amb);
+  /* ضوء سماوي/أرضي — يرفع الأرضية و السقف من غير بقع مولّعة */
+  { const hemi = new THREE.HemisphereLight(0xf3f7f9, 0xb8bfc4, 0.40); scene.add(hemi); lights.push(hemi); }
 
   /* ---- دمج ---- */
   /* البيئة العامة (IBL) كانت بترفع كل الأسطح لدرجة مسح الضل — نقللها في أوضة العرض */
   { const seen = new Set();
     group.traverse(o => { if (o.isMesh && o.material && !seen.has(o.material)){ seen.add(o.material);
-      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.18; } }); }
+      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.30; } }); }
   const mergeAll = () => {
     const byMat = new Map(); const all = [];
     group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type !== 'PlaneGeometry') all.push(o); });
@@ -10647,7 +10651,7 @@ async function buildWard5({ scene, quality, roomDef }){
     g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
     return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
   })();
-  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x9c9382, roughness: 0.68, emissive: 0x000000, emissiveIntensity: 0 });
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x6a6255, roughness: 0.75, emissive: 0x000000, emissiveIntensity: 0 });
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xe6e1d3, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xeae5d8, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xd2b096, roughness: 0.95 });
@@ -11027,13 +11031,14 @@ async function buildWard5({ scene, quality, roomDef }){
   P(0xfff2e2, 0.56, 15, 3.4, 2.70, 3.0);
   P(0xfff2e2, 0.46, 11, -7.4, 2.65, -4.4);
   P(0xfff2e2, 0.40, 10, 6.60, 2.60, 4.40);
-  const amb = new THREE.AmbientLight(0xf6efe3, 0.14); scene.add(amb); lights.push(amb);
+  const amb = new THREE.AmbientLight(0xf6efe3, 0.30); scene.add(amb); lights.push(amb);
+  { const hemi = new THREE.HemisphereLight(0xf7f4ee, 0xbfbcb4, 0.40); scene.add(hemi); lights.push(hemi); }
 
   /* ---- دمج ---- */
   /* البيئة العامة (IBL) كانت بترفع كل الأسطح لدرجة مسح الضل — نقللها في أوضة العرض */
   { const seen = new Set();
     group.traverse(o => { if (o.isMesh && o.material && !seen.has(o.material)){ seen.add(o.material);
-      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.18; } }); }
+      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.30; } }); }
   const mergeAll = () => {
     const byMat = new Map(); const all = [];
     group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type !== 'PlaneGeometry') all.push(o); });
@@ -11143,7 +11148,7 @@ async function buildWard6({ scene, quality, roomDef }){
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xe6e1d3, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xeae5d8, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xd2b096, roughness: 0.95 });
-  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x9c9382, roughness: 0.68, emissive: 0x000000, emissiveIntensity: 0 });
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x6a6255, roughness: 0.75, emissive: 0x000000, emissiveIntensity: 0 });
   const woodMat   = new THREE.MeshStandardMaterial({ color: 0xe0cfb4, roughness: 0.72 });
   const woodDk    = new THREE.MeshStandardMaterial({ color: 0xbfa88a, roughness: 0.75 });
   const paperMat  = new THREE.MeshStandardMaterial({ color: 0xfdfbf6, roughness: 0.95 });
@@ -11548,13 +11553,14 @@ async function buildWard6({ scene, quality, roomDef }){
   P(0xfff0dc, 0.42, 9, -8.00, 2.60, -0.80);
   P(0xfff2e2, 0.46, 11, -7.4, 2.65, -4.4);
   P(0xfff2e2, 0.40, 10, 6.60, 2.60, 4.40);
-  const amb = new THREE.AmbientLight(0xf6efe3, 0.14); scene.add(amb); lights.push(amb);
+  const amb = new THREE.AmbientLight(0xf6efe3, 0.30); scene.add(amb); lights.push(amb);
+  { const hemi = new THREE.HemisphereLight(0xf7f4ee, 0xbfbcb4, 0.40); scene.add(hemi); lights.push(hemi); }
 
   /* ---- دمج ---- */
   /* البيئة العامة (IBL) كانت بترفع كل الأسطح لدرجة مسح الضل — نقللها في أوضة العرض */
   { const seen = new Set();
     group.traverse(o => { if (o.isMesh && o.material && !seen.has(o.material)){ seen.add(o.material);
-      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.18; } }); }
+      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.30; } }); }
   const mergeAll = () => {
     const byMat = new Map(); const all = [];
     group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type !== 'PlaneGeometry') all.push(o); });
@@ -11647,7 +11653,7 @@ async function buildWard3({ scene, quality, roomDef }){
   /* ---- مواد دافية (جناح نسائي) ---- */
   const wallWhite = new THREE.MeshStandardMaterial({ color: 0xc3cfd6, roughness: 0.95 });
   const sandMat   = new THREE.MeshStandardMaterial({ color: 0x5d7181, roughness: 0.93 });
-  const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xc2ccd2, roughness: 0.98 });
+  const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xd5dde1, roughness: 0.98 });
   const steelMat  = new THREE.MeshStandardMaterial({ color: 0xc9cdcf, metalness: 0.12, roughness: 0.45 });
   const steelBr   = new THREE.MeshStandardMaterial({ color: 0xe2e6e8, metalness: 0.15, roughness: 0.38 });
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeceff0, metalness: 0.2, roughness: 0.28 });
@@ -11665,7 +11671,7 @@ async function buildWard3({ scene, quality, roomDef }){
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xe6e1d3, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xeae5d8, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0x8fa3b3, roughness: 0.95 });
-  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x9c9382, roughness: 0.68, emissive: 0x000000, emissiveIntensity: 0 });
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x6a6255, roughness: 0.75, emissive: 0x000000, emissiveIntensity: 0 });
   const woodMat   = new THREE.MeshStandardMaterial({ color: 0xadb9bf, roughness: 0.72 });
   const woodDk    = new THREE.MeshStandardMaterial({ color: 0x8894a0, roughness: 0.75 });
   const paperMat  = new THREE.MeshStandardMaterial({ color: 0xfdfbf6, roughness: 0.95 });
@@ -11720,7 +11726,7 @@ async function buildWard3({ scene, quality, roomDef }){
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
   };
-  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex(), color: 0xa7b5bf, roughness: 0.62, metalness: 0.02 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex(), color: 0xe4eaee, roughness: 0.62, metalness: 0.02 });
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
   fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; group.add(fl);
   const ce = new THREE.Mesh(new THREE.PlaneGeometry(W, D), ceilMat);
@@ -12057,13 +12063,14 @@ async function buildWard3({ scene, quality, roomDef }){
   P(0xf2f7ff, 0.34, 9, -8.00, 2.60, 0.60);
   P(0xfff2e2, 0.46, 11, -7.4, 2.65, -4.4);
   P(0xfff2e2, 0.40, 10, 6.60, 2.60, 4.40);
-  const amb = new THREE.AmbientLight(0xf6efe3, 0.14); scene.add(amb); lights.push(amb);
+  const amb = new THREE.AmbientLight(0xf6efe3, 0.30); scene.add(amb); lights.push(amb);
+  { const hemi = new THREE.HemisphereLight(0xf7f4ee, 0xbfbcb4, 0.40); scene.add(hemi); lights.push(hemi); }
 
   /* ---- دمج ---- */
   /* البيئة العامة (IBL) كانت بترفع كل الأسطح لدرجة مسح الضل — نقللها في أوضة العرض */
   { const seen = new Set();
     group.traverse(o => { if (o.isMesh && o.material && !seen.has(o.material)){ seen.add(o.material);
-      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.18; } }); }
+      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.30; } }); }
   const mergeAll = () => {
     const byMat = new Map(); const all = [];
     group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type !== 'PlaneGeometry') all.push(o); });
@@ -12156,7 +12163,7 @@ async function buildWard4({ scene, quality, roomDef }){
   /* ---- مواد دافية (جناح نسائي) ---- */
   const wallWhite = new THREE.MeshStandardMaterial({ color: 0xc3cfd6, roughness: 0.95 });
   const sandMat   = new THREE.MeshStandardMaterial({ color: 0x5d7181, roughness: 0.93 });
-  const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xc2ccd2, roughness: 0.98 });
+  const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xd5dde1, roughness: 0.98 });
   const steelMat  = new THREE.MeshStandardMaterial({ color: 0xc9cdcf, metalness: 0.12, roughness: 0.45 });
   const steelBr   = new THREE.MeshStandardMaterial({ color: 0xe2e6e8, metalness: 0.15, roughness: 0.38 });
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeceff0, metalness: 0.2, roughness: 0.28 });
@@ -12174,7 +12181,7 @@ async function buildWard4({ scene, quality, roomDef }){
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xe6e1d3, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xeae5d8, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0x8fa3b3, roughness: 0.95 });
-  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x9c9382, roughness: 0.68, emissive: 0x000000, emissiveIntensity: 0 });
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x6a6255, roughness: 0.75, emissive: 0x000000, emissiveIntensity: 0 });
   const woodMat   = new THREE.MeshStandardMaterial({ color: 0xadb9bf, roughness: 0.72 });
   const woodDk    = new THREE.MeshStandardMaterial({ color: 0x8894a0, roughness: 0.75 });
   const paperMat  = new THREE.MeshStandardMaterial({ color: 0xfdfbf6, roughness: 0.95 });
@@ -12229,7 +12236,7 @@ async function buildWard4({ scene, quality, roomDef }){
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
   };
-  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex(), color: 0xa7b5bf, roughness: 0.62, metalness: 0.02 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex(), color: 0xe4eaee, roughness: 0.62, metalness: 0.02 });
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
   fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; group.add(fl);
   const ce = new THREE.Mesh(new THREE.PlaneGeometry(W, D), ceilMat);
@@ -12562,13 +12569,14 @@ async function buildWard4({ scene, quality, roomDef }){
   P(0xf2f7ff, 0.34, 9, -8.00, 2.60, 0.60);
   P(0xfff2e2, 0.46, 11, -7.4, 2.65, -4.4);
   P(0xfff2e2, 0.40, 10, 6.60, 2.60, 4.40);
-  const amb = new THREE.AmbientLight(0xf6efe3, 0.14); scene.add(amb); lights.push(amb);
+  const amb = new THREE.AmbientLight(0xf6efe3, 0.30); scene.add(amb); lights.push(amb);
+  { const hemi = new THREE.HemisphereLight(0xf7f4ee, 0xbfbcb4, 0.40); scene.add(hemi); lights.push(hemi); }
 
   /* ---- دمج ---- */
   /* البيئة العامة (IBL) كانت بترفع كل الأسطح لدرجة مسح الضل — نقللها في أوضة العرض */
   { const seen = new Set();
     group.traverse(o => { if (o.isMesh && o.material && !seen.has(o.material)){ seen.add(o.material);
-      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.18; } }); }
+      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.30; } }); }
   const mergeAll = () => {
     const byMat = new Map(); const all = [];
     group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type !== 'PlaneGeometry') all.push(o); });
