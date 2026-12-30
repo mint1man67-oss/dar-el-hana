@@ -6111,6 +6111,41 @@ async function buildOncall({ scene, quality, roomDef }){
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
   };
+  const mergeAll = () => {
+    const byMat = new Map(); const all = [];
+    group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type === 'BoxGeometry') all.push(o); });
+    for (const o of all){
+      o.updateWorldMatrix(true, false);
+      const k = o.material.uuid;
+      if (!byMat.has(k)) byMat.set(k, { mat: o.material, geos: [] });
+      byMat.get(k).geos.push(o.geometry.clone().applyMatrix4(o.matrixWorld));
+    }
+    for (const o of all){ o.parent && o.parent.remove(o); o.geometry.dispose(); }
+    for (const { mat, geos } of byMat.values()){
+      let vc = 0, ic = 0;
+      for (const g of geos){ vc += g.attributes.position.count; ic += g.index ? g.index.count : g.attributes.position.count; }
+      const pos = new Float32Array(vc * 3), nor = new Float32Array(vc * 3), uv = new Float32Array(vc * 2);
+      const idx = vc > 65535 ? new Uint32Array(ic) : new Uint16Array(ic);
+      let vo = 0, io = 0;
+      for (const g of geos){
+        pos.set(g.attributes.position.array, vo * 3);
+        nor.set(g.attributes.normal.array, vo * 3);
+        if (g.attributes.uv) uv.set(g.attributes.uv.array, vo * 2);
+        const gi = g.index ? g.index.array : null;
+        const n = g.attributes.position.count;
+        if (gi){ for (let i = 0; i < gi.length; i++) idx[io + i] = gi[i] + vo; io += gi.length; }
+        else { for (let i = 0; i < n; i++) idx[io + i] = i + vo; io += n; }
+        vo += n; g.dispose();
+      }
+      const out = new THREE.BufferGeometry();
+      out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      out.setIndex(new THREE.BufferAttribute(idx, 1));
+      const m = new THREE.Mesh(out, mat);
+      m.receiveShadow = true; group.add(m);
+    }
+  };
   const floorTex  = gridTex([216, 208, 192], '#b9b2a4', 3, [W / 1.7, D / 1.7]);
   const bathTex   = gridTex([208, 212, 214], '#9aa1a5', 4, [6, 6]);
   const wallTileTex = gridTex([236, 240, 242], '#cbd2d6', 4, [16, 6]);
@@ -6489,11 +6524,31 @@ async function buildOncall({ scene, quality, roomDef }){
     for (let k = 0; k < 4; k++) bAdd(darkMat, 0.16, 0.012, 0.015, x, 0.02, z - 0.06 + k * 0.04);
   };
 
+  /* حيطة داخلية تفصل مخزن خدمة خلفي */
+  const SRB = -3.60;
+  wallSeg(PB, 3.20 - 0.45, SRB, tileMat);
+  wallSeg(3.65, 7.00 - 0.45, SRB, tileMat);
+  wallSeg(7.45, X, SRB, tileMat);
+  lintel(3.20, SRB, 0.90, tileMat);
+  lintel(7.00, SRB, 0.90, tileMat);
+  doorFrame(3.20, SRB, 0.90, steelMat);
+  doorFrame(7.00, SRB, 0.90, steelMat);
+  leaf(3.20 - 0.45, SRB - 0.05, 0.84, -Math.PI * 0.44, whiteMat);
+  leaf(7.00 - 0.45, SRB - 0.05, 0.84, -Math.PI * 0.44, whiteMat);
+  sign('مخزن نظافة', 'JANITOR', 3.20, 2.30, SRB + 0.11, 0.95, '#2f6f6a');
+  sign('مخزن نظافة', 'JANITOR', 7.00, 2.30, SRB + 0.11, 0.95, '#2f6f6a');
+  for (const sx of [3.0, 6.8]) for (let k = 0; k < 3; k++) box(1.30, 0.04, 0.45, steelMat, sx, 0.60 + k * 0.45, -5.70, false);
+  for (let k = 0; k < 6; k++) bAdd(whiteMat, 0.26, 0.30, 0.34, 2.55 + k * 0.30, 0.78, -5.70);
+  box(0.55, 0.85, 0.55, steelMat, 5.00, 0.42, -5.55, false);
+  cyl(0.03, 0.03, 0.30, 8, chromeMat, 5.00, 0.95, -5.75);
+  box(0.60, 0.90, 0.45, new THREE.MeshStandardMaterial({ color: 0x8fa0a8, roughness: 0.6 }), 8.40, 0.45, -5.50, false);
+  for (let k = 0; k < 3; k++) bAdd(steelMat, 0.04, 0.70, 0.04, 8.40 + (k - 1) * 0.22, 0.35, -5.50);
+
   /* --- حمام الرجال --- */
-  cubicleRow(2.68, 3, 0.95, -6.0, 1.50, 2.00, 0.60);
+  cubicleRow(2.68, 3, 0.95, -3.55, 1.50, 2.00, 0.60);
   /* كابينة مجهزة */
   box(0.04, 2.00, 1.90, partitionMat, 2.68, 1.00, 1.75, false);
-  box(0.04, 2.00, 1.90, partitionMat, 4.42, 1.00, 1.75, false);
+  box(0.04, 2.00, 1.90, partitionMat, 4.28, 1.00, 1.75, false);
   box(1.78, 2.00, 0.04, partitionMat, 3.55, 1.00, 0.80, false);
   box(0.55, 1.84, 0.035, partitionMat, 4.02, 1.00, 2.70, false);
   box(0.60, 1.84, 0.035, partitionMat, 2.98, 1.00, 2.70, false);
@@ -6507,7 +6562,7 @@ async function buildOncall({ scene, quality, roomDef }){
   box(0.05, 0.12, 0.05, redL, 4.10, 0.66, 1.30, false);
   sign('دورة مياه مجهزة', 'ACCESSIBLE', 3.55, 2.14, 2.66, 1.05, '#2f6f6a');
   /* مباول + أحواض + مجفف */
-  for (const uz of [-2.60, -3.40]){
+  for (const uz of [-1.00, -1.75]){
     box(0.34, 0.50, 0.30, ceramic, PB + 0.18, 1.02, uz, false);
     box(0.36, 0.06, 0.32, whiteMat, PB + 0.18, 1.30, uz, false);
     cyl(0.05, 0.05, 0.10, 10, chromeMat, PB + 0.18, 1.36, uz);
@@ -6519,8 +6574,8 @@ async function buildOncall({ scene, quality, roomDef }){
   ventFan(4.05, -1.00); drain(4.60, 1.00); drain(3.00, -3.00);
 
   /* --- حمام النساء --- */
-  cubicleRow(5.70, 4, 0.82, -6.0, 1.50, 2.00, 0.55);
-  for (let i = 0; i < 4; i++) box(0.20, 0.36, 0.16, new THREE.MeshStandardMaterial({ color: 0xc9b0b0, roughness: 0.7 }), 5.70 + i * 0.82 + 0.41, 0.22, -5.60, false);
+  cubicleRow(5.70, 4, 0.82, -3.55, 1.50, 2.00, 0.55);
+  for (let i = 0; i < 4; i++) bAdd(new THREE.MeshStandardMaterial({ color: 0xc9b0b0, roughness: 0.7 }), 0.20, 0.36, 0.16, 5.70 + i * 0.82 + 0.41, 0.22, -3.15);
   for (const bz of [-1.40, -0.50, 0.40]) basin(X - 0.02, bz, -Math.PI/2);
   box(0.16, 0.30, 0.22, steelMat, X - 0.10, 1.30, 1.15, false);
   box(0.20, 0.36, 0.16, new THREE.MeshStandardMaterial({ color: 0xc9b0b0, roughness: 0.7 }), 8.40, 0.22, 2.30, false);
@@ -6549,6 +6604,7 @@ async function buildOncall({ scene, quality, roomDef }){
   for (let x = -X + 0.6; x < X - 0.4; x += 1.2) bAdd(woodDark, 1.18, 0.09, 0.02, x, 0.05, CZ + 0.11);
 
   bFlush();
+  mergeAll();
 
   /* ---- إضاءة ---- */
   const panelMat = new THREE.MeshStandardMaterial({ color: 0xfdfaf3, emissive: 0xfbf2e2, emissiveIntensity: 0.75, roughness: 0.5 });
