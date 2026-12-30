@@ -207,6 +207,9 @@ export async function buildBuilding({ scene, quality, renderer }) {
   const concMat  = new THREE.MeshStandardMaterial({ color: 0xbfc3c6, roughness: 0.9, envMapIntensity: 0.2 });
   const metalMat = new THREE.MeshStandardMaterial({ color: 0xb6c0c6, metalness: 0.35, roughness: 0.4, envMapIntensity: 0.5 });
   const doorMat  = new THREE.MeshStandardMaterial({ color: 0xa98c6b, roughness: 0.62, envMapIntensity: 0.3 });
+  const doorFrameMat = new THREE.MeshStandardMaterial({ color: 0x7d7469, roughness: 0.72, envMapIntensity: 0.25 });
+  const steelLite = new THREE.MeshStandardMaterial({ color: 0xc3ccd1, metalness: 0.22, roughness: 0.42, envMapIntensity: 0.45 });
+  const visionMat = new THREE.MeshStandardMaterial({ color: 0x54646d, roughness: 0.55, envMapIntensity: 0.3 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0xcfe3ea, transparent: true, opacity: 0.32, roughness: 0.08, metalness: 0.1, envMapIntensity: 0.6, side: THREE.DoubleSide });
   const lampMat  = new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0xfff2dc, emissiveIntensity: 1.1, roughness: 0.5 });
   const darkMat  = new THREE.MeshStandardMaterial({ color: 0x2b3236, roughness: 0.85 });
@@ -622,15 +625,28 @@ export async function buildBuilding({ scene, quality, renderer }) {
       coll(STAIR.x2 - 0.1, STAIR.y1, STAIR.x2 + 0.1, STAIR.y2, lv.y, lv.y + 2);
     }
 
-    // دادة (شريط لون أسفل الحيطة)
-    const dado = (x1, y1, x2, y2) => {
+    // دادة (شريط لون أسفل الحيطة) — بتتقطع عند الأبواب عشان الباب و الكيك بليت يبانوا
+    const dado = (x1, y1, x2, y2, edge) => {
       const horiz = Math.abs(y2 - y1) < 0.01;
-      if (horiz) box(dadoMat, (x1 + x2) / 2, lv.y + 0.55, y1, Math.abs(x2 - x1), 1.1, T + 0.02);
-      else box(dadoMat, x1, lv.y + 0.55, (y1 + y2) / 2, T + 0.02, 1.1, Math.abs(y2 - y1));
+      const a = horiz ? Math.min(x1, x2) : Math.min(y1, y2);
+      const b = horiz ? Math.max(x1, x2) : Math.max(y1, y2);
+      const ops = doorOpenings(lv, edge).slice().sort((p2, q2) => p2.a - q2.a);
+      const seg = (s2, e2) => {
+        if (e2 - s2 < 0.05) return;
+        if (horiz) box(dadoMat, (s2 + e2) / 2, lv.y + 0.55, y1, e2 - s2, 1.1, T + 0.02);
+        else box(dadoMat, x1, lv.y + 0.55, (s2 + e2) / 2, T + 0.02, 1.1, e2 - s2);
+      };
+      let cur = a;
+      for (const op of ops) {
+        const s2 = Math.max(a, op.a), e2 = Math.min(b, op.b);
+        if (e2 <= s2) continue;
+        seg(cur, s2); cur = e2;
+      }
+      seg(cur, b);
     };
-    dado(0, 12.6, 64, 12.6); dado(0, 15.6, 64, 15.6);
-    dado(8.6, 15.6, 8.6, 46); dado(11.6, 15.6, 11.6, 46);
-    dado(52.4, 15.6, 52.4, 46); dado(55.4, 15.6, 55.4, 46);
+    dado(0, 12.6, 64, 12.6, 'n'); dado(0, 15.6, 64, 15.6, 's');
+    dado(8.6, 15.6, 8.6, 46, 'e'); dado(11.6, 15.6, 11.6, 46, 'w');
+    dado(52.4, 15.6, 52.4, 46, 'e'); dado(55.4, 15.6, 55.4, 46, 'w');
 
     // ألواح إضاءة في السقف (شكل بس، من غير إضاءة حقيقية)
     if (!isRoof) {
@@ -643,30 +659,42 @@ export async function buildBuilding({ scene, quality, renderer }) {
       box(lampMat, 40, lv.y + 3.05, 4.4, 1.0, 0.08, 0.34);
     }
 
-    // الأبواب + اللافتات
+    // الأبواب + اللافتات — باب مستشفى حقيقي
     doors.forEach((d, i) => {
-      const rotY = (d.side === 'n' || d.side === 's') ? 0 : Math.PI / 2;
-      const nx = d.side === 'n' ? 0 : d.side === 's' ? 0 : (d.side === 'e' ? -1 : 1);
-      const nz = d.side === 'n' ? -1 : d.side === 's' ? 1 : 0;
-      // ورقة الباب
-      box(doorMat, d.px + nx * 0.09, lv.y + 1.06, d.py + nz * 0.09, rotY ? 0.07 : 1.08, 2.1, rotY ? 1.08 : 0.07);
-      // حلق الباب (كاسينج) على وش الممر
-      const fr = (dx2, dy2, sx2, sy2) => box(trimMat, d.px + nx * 0.11 + dx2, lv.y + dy2, d.py + nz * 0.11 + dy2 * 0, rotY ? 0.09 : sx2, sy2, rotY ? sy2 : 0.09);
-      if (rotY) {
-        box(trimMat, d.px + nx * 0.11, lv.y + 1.07, d.py + nz * 0.11 - 0.62, 0.09, 2.18, 0.1);
-        box(trimMat, d.px + nx * 0.11, lv.y + 1.07, d.py + nz * 0.11 + 0.62, 0.09, 2.18, 0.1);
-        box(trimMat, d.px + nx * 0.11, lv.y + 2.2, d.py + nz * 0.11, 0.09, 0.1, 1.34);
-        box(darkMat, d.px + nx * 0.14, lv.y + 0.16, d.py + nz * 0.14, 0.03, 0.3, 1.0);
-        box(steelMat, d.px + nx * 0.18, lv.y + 1.02, d.py + nz * 0.18 - 0.42, 0.05, 0.05, 0.2);
-      } else {
-        box(trimMat, d.px + nx * 0.11 - 0.62, lv.y + 1.07, d.py + nz * 0.11, 0.1, 2.18, 0.09);
-        box(trimMat, d.px + nx * 0.11 + 0.62, lv.y + 1.07, d.py + nz * 0.11, 0.1, 2.18, 0.09);
-        box(trimMat, d.px + nx * 0.11, lv.y + 2.2, d.py + nz * 0.11, 1.34, 0.1, 0.09);
-        box(darkMat, d.px + nx * 0.14, lv.y + 0.16, d.py + nz * 0.14, 1.0, 0.3, 0.03);
-        box(steelMat, d.px + nx * 0.18 - 0.42, lv.y + 1.02, d.py + nz * 0.18, 0.2, 0.05, 0.05);
-      }
-      // لوحة فوق الباب على جهة الممر
-      addSign(atlas, i + 1, d.px + nx * 0.18, d.py + nz * 0.18, lv.y + 2.42, rotY ? (d.side === 'e' ? -Math.PI / 2 : Math.PI / 2) : (d.side === 'n' ? Math.PI : 0), 1.25, 0.3, atlas.mat);
+      // side = ضلع الأوضة اللي عليه الباب، فالاتجاه للخارج (ناحية الممر):
+      //   n (y2) → +y  |  s (y1) → -y  |  e (x2) → +x  |  w (x1) → -x
+      const alongX = (d.side === 'n' || d.side === 's');
+      const nx = d.side === 'e' ? 1 : d.side === 'w' ? -1 : 0;
+      const nz = d.side === 'n' ? 1 : d.side === 's' ? -1 : 0;
+      const faceRot = d.side === 'n' ? 0 : d.side === 's' ? Math.PI : d.side === 'e' ? Math.PI / 2 : -Math.PI / 2;
+      const put = (mat, out, along, yy, thickOut, wAlong, h) => {
+        if (alongX) box(mat, d.px + nx * out + along, lv.y + yy, d.py + nz * out, wAlong, h, thickOut);
+        else box(mat, d.px + nx * out, lv.y + yy, d.py + nz * out + along, thickOut, h, wAlong);
+      };
+      // حلق داخلي على جوانب الفتحة (عمق ظاهر)
+      put(doorFrameMat, 0.015, -0.585, 1.07, 0.15, 0.035, 2.14);
+      put(doorFrameMat, 0.015, 0.585, 1.07, 0.15, 0.035, 2.14);
+      put(doorFrameMat, 0.015, 0, 2.125, 0.15, 1.21, 0.035);
+      // ورقة الباب — مغروزة ٨ سم جوه الحيطة
+      put(doorMat, -0.035, 0, 1.05, 0.05, 1.14, 2.08);
+      // شرحة رؤية بزجاج في نص الورقة
+      put(visionMat, 0.0, 0, 1.52, 0.02, 0.33, 0.67);
+      put(glassMat, 0.014, 0, 1.52, 0.012, 0.27, 0.59);
+      // كيك بليت ستيل
+      put(steelLite, 0.0, 0, 0.26, 0.024, 1.06, 0.30);
+      // مقبض ليفر: بلاك + ذراع بارز ٩ سم + قبضة
+      put(steelLite, 0.014, -0.40, 1.03, 0.03, 0.085, 0.26);
+      put(steelLite, 0.058, -0.335, 1.06, 0.095, 0.21, 0.045);
+      put(steelLite, 0.103, -0.255, 1.06, 0.024, 0.04, 0.115);
+      // حلق بارز على وش الممر — ٦ سم بروز
+      put(doorFrameMat, 0.105, -0.685, 1.15, 0.06, 0.15, 2.30);
+      put(doorFrameMat, 0.105, 0.685, 1.15, 0.06, 0.15, 2.30);
+      put(doorFrameMat, 0.105, 0, 2.255, 0.06, 1.52, 0.15);
+      // لوحة اسم/رقم الأوضة على الحيطة جنب الباب
+      const sideOff = alongX ? [0.99, 0] : [0, 0.99];
+      addSign(atlas, i + 1, d.px + nx * 0.09 + sideOff[0], d.py + nz * 0.09 + sideOff[1], lv.y + 1.46, faceRot, 0.44, 0.11, atlas.mat);
+      // لافتة كبيرة فوق الباب على جهة الممر
+      addSign(atlas, i + 1, d.px + nx * 0.145, d.py + nz * 0.145, lv.y + 2.46, faceRot, 1.25, 0.3, atlas.mat);
       if (d.show) {
         interactables.push({
           kind: 'custom', id: 'door', roomKey: d.show, label: 'افتح ' + d.ar + ' — ' + lv.ar,
