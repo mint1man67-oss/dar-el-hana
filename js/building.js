@@ -562,6 +562,77 @@ export async function buildBuilding({ scene, quality, renderer }) {
     add(mat || atlas.mat, g);
   };
 
+  /* ---------- لافتات بنص عربي فوق و إنجليزي تحته (تكستشر مستقل لكل نوع) ---------- */
+  const makeLabelMat = (ar, en, w = 1024, h = 320) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.fillStyle = '#f7f4ec'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#b9b3a4'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#20282c';
+    let fs = 116;
+    g.font = `700 ${fs}px Tahoma, DejaVu Sans, sans-serif`;
+    while (g.measureText(ar).width > w - 60 && fs > 40) { fs -= 6; g.font = `700 ${fs}px Tahoma, DejaVu Sans, sans-serif`; }
+    g.fillText(ar, w / 2, h * 0.36);
+    g.fillStyle = '#5a6569';
+    g.font = '600 60px Segoe UI, DejaVu Sans, sans-serif';
+    g.fillText(en, w / 2, h * 0.77);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.16 });
+  };
+  const matLiftSign = makeLabelMat('أسانسير و سلم', 'LIFT + STAIR');
+  const matFireSign = makeLabelMat('مخرج طوارئ', 'FIRE EXIT');
+  const signQuad = (mat, px, py, y, rot, w, h) => {
+    const g = new THREE.PlaneGeometry(w, h);
+    g.rotateY(rot); g.translate(X(px), y, Z(py));
+    add(mat, g);
+  };
+
+  /* لوحة إرشاد الدور: خريطة مبسطة + «أنت هنا» + أقسام الدور */
+  const makeDirBoard = (lv) => {
+    const w = 1024, h = 700;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.fillStyle = '#eef1ef'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#7e8c8f'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = '#1f3a44'; g.fillRect(0, 0, w, 96);
+    g.fillStyle = '#f2f5f3'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '700 52px Tahoma, DejaVu Sans, sans-serif';
+    g.fillText('دليل الدور', w / 2, 40);
+    g.font = '600 26px Segoe UI, DejaVu Sans, sans-serif';
+    g.fillText('FLOOR DIRECTORY', w / 2, 76);
+    // مخطط مبسط: مستطيل المبنى + الممر + الكورات
+    const bx = 70, by = 150, bw = 470, bh = 470;
+    g.strokeStyle = '#3c545c'; g.lineWidth = 8; g.strokeRect(bx, by, bw, bh);
+    g.fillStyle = '#c9d6d3';
+    g.fillRect(bx + 8, by + bh * 0.44, bw - 16, bh * 0.12);          // الممر الرئيسي
+    g.fillRect(bx + bw * 0.13, by + bh * 0.44, bw * 0.05, bh * 0.56); // ممر غربي
+    g.fillRect(bx + bw * 0.82, by + bh * 0.44, bw * 0.05, bh * 0.56); // ممر شرقي
+    g.fillStyle = '#9fb3ae';
+    g.fillRect(bx + bw * 0.58, by + 8, bw * 0.06, bh * 0.42);         // كور رئيسي
+    g.fillRect(bx + bw * 0.16, by + bh * 0.44, bw * 0.1, bh * 0.1);   // كور غربي
+    g.fillRect(bx + bw * 0.74, by + bh * 0.44, bw * 0.1, bh * 0.1);   // كور شرقي
+    g.fillStyle = '#c0392b';
+    g.beginPath(); g.arc(bx + bw * 0.21, by + bh * 0.5, 13, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1f3a44'; g.font = '700 24px Tahoma, DejaVu Sans, sans-serif';
+    g.fillText('أنت هنا', bx + bw * 0.21, by + bh * 0.5 + 40);
+    // قائمة الأقسام
+    const rows = (ROOMS[lv.key] || []).slice(0, 7).map(r => r[4]);
+    g.textAlign = 'right'; g.fillStyle = '#1f3a44';
+    g.font = '700 34px Tahoma, DejaVu Sans, sans-serif';
+    rows.forEach((t, i) => {
+      const yy = 180 + i * 62;
+      g.fillStyle = i % 2 ? '#dde5e2' : '#e7ecea';
+      g.fillRect(590, yy - 26, 390, 50);
+      g.fillStyle = '#1f3a44';
+      g.fillText(t, 960, yy);
+    });
+    const tx = new THREE.CanvasTexture(c);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tx, roughness: 0.9, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.12 });
+  };
+
   /* ---------- الدور: ألواح + حياط + أبواب ---------- */
   LEVELS.forEach((lv, li) => {
     const isBase = lv.key === 'basement';
@@ -698,10 +769,9 @@ export async function buildBuilding({ scene, quality, renderer }) {
         }
       }
       // لافتة الكور عند الباب
-      const sgnIdx = atlas.liftIdx;
       const sy = c.entry === 'n' ? C.y2 + 0.09 : C.y1 - 0.09;
       const srot = c.entry === 'n' ? 0 : Math.PI;
-      addSign(atlas, sgnIdx, (c.doorA + c.doorB) / 2, sy, lv.y + 2.58, srot, 1.7, 0.4, atlas.mat);
+      signQuad(matLiftSign, (c.doorA + c.doorB) / 2, sy, lv.y + 2.66, srot, 1.75, 0.55);
     }
 
     // سلالم الطوارئ: حياط + بَسطة + باب
@@ -710,10 +780,33 @@ export async function buildBuilding({ scene, quality, renderer }) {
       if (e.entry === 'e') wallWithOpenings(5, L.y1, 5, L.y2, lv.y, [{ a: e.doorY[0], b: e.doorY[1], h: 2.2 }]);
       else wallWithOpenings(59, L.y1, 59, L.y2, lv.y, [{ a: e.doorY[0], b: e.doorY[1], h: 2.2 }]);
       wallWithOpenings(L.x1, L.y1, L.x2, L.y1, lv.y, []);
-      const sgnIdx = atlas.fireIdx;
       const dx = e.entry === 'e' ? 5.09 : 58.91;
       const drot = e.entry === 'e' ? Math.PI / 2 : -Math.PI / 2;
-      addSign(atlas, sgnIdx, dx, (e.doorY[0] + e.doorY[1]) / 2, lv.y + 2.42, drot, 0.9, 0.22, atlas.mat);
+      signQuad(matFireSign, dx, (e.doorY[0] + e.doorY[1]) / 2, lv.y + 2.46, drot, 0.98, 0.31);
+      // ورقة باب مخرج حقيقية مفتوحة + بار دفع + لوحة إرشاد على حيطة اللوبي
+      {
+        const leafW = 1.24, leafH = 2.06;
+        const hingeY = e.doorY[1];
+        const sgn = e.entry === 'e' ? 1 : -1;              // ناحية فتح الورقة (جوه السلم)
+        const hx = e.entry === 'e' ? 5 : 59;
+        const ang = (e.entry === 'e' ? -Math.PI : 0) + 0.20 * sgn;
+        const dirx = Math.cos(ang) * sgn, diry = -Math.sin(ang) * sgn;
+        const cxp = hx + dirx * leafW / 2, cyp = hingeY + diry * leafW / 2;
+        boxR(doorMat, cxp, lv.y + leafH / 2, cyp, leafW, leafH, 0.05, 0, ang + (e.entry === 'e' ? 0 : Math.PI));
+        // شرحة رؤية صغيرة
+        boxR(darkMat, cxp + diry * 0.03, lv.y + 1.55, cyp - dirx * 0.03, 0.28, 0.5, 0.02, 0, ang + (e.entry === 'e' ? 0 : Math.PI));
+        // بار دفع أفقي على وش الورقة
+        const bxp = cxp - diry * 0.06, byp = cyp + dirx * 0.06;
+        boxR(steelLite, bxp, lv.y + 1.05, byp, 0.92, 0.07, 0.07, 0, ang + (e.entry === 'e' ? 0 : Math.PI));
+        // لوحة إرشاد الدور على حيطة اللوبي
+        const bw = 1.7, bh = 1.16;
+        const lx = e.entry === 'e' ? (L.x1 + L.x2) / 2 + 0.4 : (L.x1 + L.x2) / 2 - 0.4;
+        const g2 = new THREE.PlaneGeometry(bw, bh);
+        g2.rotateY(Math.PI);
+        g2.translate(X(lx), lv.y + 1.75, Z(45.82));
+        add(makeDirBoard(lv), g2);
+        box(doorFrameMat, lx, lv.y + 1.75, 45.90, bw + 0.12, bh + 0.12, 0.05);
+      }
     }
 
     // دادة (شريط لون أسفل الحيطة) — بتتقطع عند الأبواب عشان الباب و الكيك بليت يبانوا
@@ -901,7 +994,8 @@ export async function buildBuilding({ scene, quality, renderer }) {
     const floor = new THREE.Mesh(new THREE.BoxGeometry(carW, 0.08, carD), floorM);
     floor.position.set(X(cxm), -0.04, Z(cym)); floor.receiveShadow = true; carGroup.add(floor);
     const back = new THREE.Mesh(new THREE.BoxGeometry(carW, 2.2, 0.06), wallM);
-    back.position.set(X(cxm), 1.1, Z(S.y1 + 0.06)); carGroup.add(back);
+    const backFace = c.entry === 'n' ? S.y1 + 0.06 : S.y2 - 0.06;
+    back.position.set(X(cxm), 1.1, Z(backFace)); carGroup.add(back);
     for (const sx of [-1, 1]) {
       const side = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, carD), wallM);
       side.position.set(X(cxm + sx * carW / 2), 1.1, Z(cym)); carGroup.add(side);
@@ -921,7 +1015,31 @@ export async function buildBuilding({ scene, quality, renderer }) {
     const block = { x1: X(cxm - 0.55), z1: Z(liftFace) - 0.12, x2: X(cxm + 0.55), z2: Z(liftFace) + 0.12, y1: -100, y2: 100, off: true };
     colliders.push(block);
 
-    const st = { key: c.key, carY: 0, targetY: 0, moving: false, carGroup, block, S, cxm, cym, carW, carD, liftFace };
+    // أبواب المصعد: حلق + وشّين بيتفتحوا لما العربية تكون في الدور
+    const drY = c.entry === 'n' ? liftFace + 0.07 : liftFace - 0.07;
+    const doorGroup = new THREE.Group();
+    root.add(doorGroup);
+    const steelDoorMat = new THREE.MeshStandardMaterial({ color: 0xaab4ba, metalness: 0.32, roughness: 0.4 });
+    const frameMatD = new THREE.MeshStandardMaterial({ color: 0x6f7a80, metalness: 0.35, roughness: 0.45 });
+    const addDM = (geo, px2, py2, pz2, mat) => { const m = new THREE.Mesh(geo, mat); m.position.set(X(px2), py2, Z(pz2)); doorGroup.add(m); return m; };
+    addDM(new THREE.BoxGeometry(0.09, 2.36, 0.13), cxm - 0.63, 1.18, drY, frameMatD);
+    addDM(new THREE.BoxGeometry(0.09, 2.36, 0.13), cxm + 0.63, 1.18, drY, frameMatD);
+    addDM(new THREE.BoxGeometry(1.35, 0.1, 0.13), cxm, 2.31, drY, frameMatD);
+    for (const s2 of [-1, 1]) addDM(new THREE.BoxGeometry(0.56, 2.22, 0.05), cxm + s2 * 0.283, 1.11, drY, steelDoorMat);
+    // لوحة الأزرار جنب الباب + مؤشر الدور فوقه
+    const panY = c.entry === 'n' ? drY + 0.07 : drY - 0.07;
+    addDM(new THREE.BoxGeometry(0.17, 0.36, 0.025), cxm + 0.95, 1.3, panY, frameMatD);
+    for (const s3 of [-1, 1]) {
+      const btn = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.02), lampMat);
+      btn.position.set(X(cxm + 0.95), 1.3 + s3 * 0.085, Z(panY + (c.entry === 'n' ? 0.014 : -0.014)));
+      doorGroup.add(btn);
+    }
+    addDM(new THREE.BoxGeometry(0.42, 0.18, 0.07), cxm, 2.46, drY, frameMatD);
+    const ind = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.02), lampMat);
+    ind.position.set(X(cxm), 2.46, Z(drY + (c.entry === 'n' ? 0.04 : -0.04)));
+    doorGroup.add(ind);
+
+    const st = { key: c.key, carY: 0, targetY: 0, moving: false, carGroup, block, S, cxm, cym, carW, carD, liftFace, doorGroup };
 
     // زر جوه العربية
     interactables.push({
@@ -1162,6 +1280,7 @@ export async function buildBuilding({ scene, quality, renderer }) {
       for (const lift of lifts) {
         const carHere = Math.abs(lift.carY - lvl.y) < 0.25;
         lift.block.off = carHere;
+        lift.doorGroup.visible = !carHere;
         // لو اللاعب جوه العربية يمشي معاها
         if (inRect(lift.S, px, py)) {
           player.pos.y = lift.carY;
