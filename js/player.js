@@ -45,7 +45,7 @@ export class Player {
   }
 
   reset(spawn){
-    this.pos.set(spawn.x, 0, spawn.z);
+    this.pos.set(spawn.x, spawn.y || 0, spawn.z);
     this.yaw = spawn.yaw || 0;
     this.pitch = spawn.pitch || 0;
     this.vel.set(0, 0, 0);
@@ -84,13 +84,16 @@ export class Player {
   collides(x, z, colliders){
     const r = PLAYER_R;
     for (const c of colliders){
+      if (c.off) continue;
+      // كولايدر بيخص دور تاني؟ اتجاهله (الأدوار فوق بعض)
+      if (c.y2 !== undefined && (c.y2 < this.pos.y + 0.12 || c.y1 > this.pos.y + 1.75)) continue;
       if (c.doorRef && !c.doorRef.blocked) continue;
       if (x + r > c.x1 && x - r < c.x2 && z + r > c.z1 && z - r < c.z2) return true;
     }
     return false;
   }
 
-  update(dt, input, colliders){
+  update(dt, input, colliders, world){
     if (this.sitting){
       // قاعد: مفيش حركة و لا نطة، بس بص حوالين
       this.vel.set(0, 0, 0);
@@ -121,6 +124,24 @@ export class Player {
     if (!this.collides(nx, this.pos.z, colliders)) this.pos.x = nx; else this.vel.x *= 0.2;
     const nz = this.pos.z + this.vel.z * dt;
     if (!this.collides(this.pos.x, nz, colliders)) this.pos.z = nz; else this.vel.z *= 0.2;
+
+    // منسوب الأرض تحت اللاعب: أدوار و سلالم و مصعد
+    if (world && world.groundAt){
+      const gy = world.groundAt(this.pos.x, this.pos.z, this.pos.y);
+      if (this.grounded){
+        if (gy > this.pos.y - 0.02) this.pos.y = gy;          // طلوع درجة سلم أو رصيف
+        else { this.grounded = false; this.vy = 0; }          // نزل من على حافة
+      }
+      if (!this.grounded && this.jumpY <= 0.001){
+        this.vy -= 22 * dt;
+        this.pos.y += this.vy * dt;
+        if (this.pos.y <= gy){
+          const impact = -this.vy;
+          this.pos.y = gy; this.vy = 0; this.grounded = true;
+          if (impact > 3.0){ this.landDip = Math.min(0.11, impact * 0.018); }
+        }
+      }
+    }
 
     // نطة: طلوع ~٠.٣٥ ثانية، قمة ~٠.٩٢ م، و هبوط بجاذبية أعلى ١.٥ مرة
     const G_UP = 15, G_DOWN = 27, V_TAP = 4.9, V_MAX = 5.4;
@@ -203,7 +224,7 @@ export class Player {
       shy = (Math.random() - 0.5) * this.shake * 0.06;
     }
     // الكاميرا بتلحق الجسم بنعومة بدل ما تبقى مربوطة بمسامير
-    const targetY = this.eye + bobY + swayY + this.jumpY - this.landDip + shy;
+    const targetY = this.pos.y + this.eye + bobY + swayY + this.jumpY - this.landDip + shy;
     const targetX = this.pos.x + bobX + swayX + shx;
     if (this.camY == null){ this.camY = targetY; this.camX = targetX; this.camZ = this.pos.z; }
     const k = Math.min(1, dt * 16);

@@ -4,6 +4,7 @@ import { AudioSys, SFX } from './audio.js';
 import { Kit } from './props.js';
 import { buildWorld, WALL_H } from './world.js';
 import { buildShowroom, ROOMS } from './showroom.js';
+import { buildBuilding, BUILDING_DEF } from './building.js';
 import { Player } from './player.js';
 import { Monster } from './monsters.js';
 import { LEVELS, LEVEL_BY_ID } from './levels.js';
@@ -371,6 +372,7 @@ class Game {
         this.audio.resume();
         this.startLevel((ROOMS[key] || ROOMS.furniture).id, true);
       }
+      else if (act === 'building'){ this.audio.resume(); this.buildingReturn = null; this.startLevel('building', true); }
       else if (act === 'settings'){ $('menu').classList.add('hidden'); $('settings').classList.remove('hidden'); }
       else if (act === 'help'){ $('menu').classList.add('hidden'); $('help').classList.remove('hidden'); }
     };
@@ -392,6 +394,7 @@ class Game {
       this.keyDown[e.code] = true;
       if (this.state === 'playing' || this.state === 'paused'){
         if (e.code === 'KeyE') { this.interact(); }
+        if (e.code === 'KeyB' && this.buildingReturn && this.levelId !== 'building') { this.backToBuilding(); }
         if (e.code === 'KeyF') { this.toggleLight(); }
         if (e.code === 'KeyJ') { this.state === 'playing' ? this.openJournal() : null; }
         if (e.code === 'Escape') { this.state === 'playing' ? this.pause() : this.resume(); }
@@ -426,7 +429,8 @@ class Game {
     ['menu','dead','ending','pause','paper','journal','settings','help','credits'].forEach(k => $(k).classList.add('hidden'));
     this.keys = []; this.flags = {}; this.triggersDone = {};
     if (reset){ this.readNotes = []; this.readTapes = []; }
-    const def = LEVEL_BY_ID(id);
+    const isBuilding = (id === 'building');
+    const def = isBuilding ? BUILDING_DEF : LEVEL_BY_ID(id);
     // نظّف العالم القديم
     if (this.world){ this.world.dispose(); this.world = null; }
     this.monsters.forEach(m => m.dispose()); this.monsters = [];
@@ -435,7 +439,9 @@ class Game {
     this.audio.stopAllLoops();
 
     // كارت المرحلة
-    const st = LEVELS_STORY[id] || LEVELS_STORY.showroom;
+    const st = isBuilding
+      ? { num: '—', title: 'دار الهنا — المبنى', sub: 'تجميع المبنى: ٦ أدوار + السطح، سلالم و مصاعد' }
+      : (LEVELS_STORY[id] || LEVELS_STORY.showroom);
     $('lc-num').textContent = st.num;
     $('lc-name').textContent = st.title;
     $('lc-sub').textContent = st.sub;
@@ -458,15 +464,23 @@ class Game {
     await new Promise(r => setTimeout(r, 60));
     const isShowroom = String(id).startsWith('showroom');
     const roomKey = (id === 'showroom') ? 'furniture' : String(id).replace('showroom-', '');
-    this.world = isShowroom
-      ? await buildShowroom({ scene: this.scene, quality: this.quality, room: roomKey, renderer: this.renderer })
-      : await buildWorld({ scene: this.scene, kit: this.kit, def, quality: this.quality, audio: this.audio });
+    this.world = isBuilding
+      ? await buildBuilding({ scene: this.scene, quality: this.quality, renderer: this.renderer })
+      : (isShowroom
+        ? await buildShowroom({ scene: this.scene, quality: this.quality, room: roomKey, renderer: this.renderer })
+        : await buildWorld({ scene: this.scene, kit: this.kit, def, quality: this.quality, audio: this.audio }));
 
     if (!this.player){
       this.player = new Player(this.camera, this.audio);
     }
-    this.player.reset((isShowroom && this.world && this.world.def && this.world.def.spawn) ? this.world.def.spawn : def.spawn);
+    const spawnDef = (isBuilding && this.buildingSpawn)
+      ? this.buildingSpawn
+      : ((isShowroom && this.world && this.world.def && this.world.def.spawn) ? this.world.def.spawn : def.spawn);
+    this.buildingSpawn = null;
+    this.player.reset(spawnDef);
     this.player.speedMul = isShowroom ? 2.6 : 1;
+    // المبنى مضاء: الكشاف بيولّع حيطة بيضا و يبوّظ المنظر
+    if (isBuilding && this.player.lightOn) this.player.toggleLight();
     this.player.surface = (def.variant === 'clean' || def.variant === 'ward7') ? 'tile' : 'concrete';
     this.camera.layers.enable(0);
 
@@ -505,6 +519,19 @@ class Game {
     if (id === 2) setTimeout(() => { this.say('منى', 'محمود… أنت جوه؟ خلاص… أنا مستنياك.', 3800); this.audio.playVoice('mona_2', { vol: 0.9, echo: 0.5, lowpass: 1600 }); }, 2200);
     if (id === 3) setTimeout(() => this.say('—', 'الممر مش هو الممر. الأبواب مقفولة من جوه.', 3400), 1800);
     if (id === 4) setTimeout(() => this.say('—', 'الجراج كله بيهز. متوقفش.', 3000), 1800);
+  }
+
+  /* من المبنى لأوضة معتمدة و رجوع لنفس المكان */
+  enterRoomFromBuilding(key){
+    this.buildingReturn = { x: this.player.pos.x, y: this.player.pos.y, z: this.player.pos.z, yaw: this.player.yaw };
+    this.startLevel((ROOMS[key] || ROOMS.furniture).id, true);
+    setTimeout(() => { this.say('دار الهنا', 'اضغط B ترجع للمبنى في نفس المكان', 4200); }, 2400);
+  }
+
+  backToBuilding(){
+    if (!this.buildingReturn) return;
+    this.buildingSpawn = { ...this.buildingReturn };
+    this.startLevel('building', true);
   }
 
   toMenu(){
@@ -655,6 +682,7 @@ class Game {
     else if (it.kind === 'tape') this.playTape(it);
     else if (it.kind === 'key') this.takeKey(it);
     else if (it.kind === 'hide') this.hide(it);
+    else if (it.kind === 'custom' && this.world && this.world.onInteract) this.world.onInteract(it, this);
   }
 
   sitDown(it){
@@ -1059,7 +1087,7 @@ class Game {
       let steps = 0;
       if (!this.player.hidden){
         while (this.acc >= STEP && steps < 5){
-          this.player.update(STEP, this.input, this.world.colliders);
+          this.player.update(STEP, this.input, this.world.colliders, this.world);
           this.world.update(STEP, this.player);
           for (const m of this.monsters) m.update(STEP, this.player, this);
           this.acc -= STEP; steps++;

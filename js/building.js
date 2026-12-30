@@ -1,0 +1,697 @@
+// building.js — تجميع المبنى: ٦ أدوار (بدروم + أرضي + ٣ أدوار) + السطح، ممرات و سلالم و مصاعد
+// التخطيط كله من /workspace/plans/layout.py المعتمد. إحداثيات الخطة: x شرق ٠..٦٤، y شمال ٠..٤٦.
+// في اللعبة: world.x = plan.x - 32 ، world.z = plan.y - 23 ، world.y = منسوب الدور.
+import * as THREE from './vendor/three.module.js';
+
+export const BUILDING_DEF = {
+  id: 'building',
+  variant: 'clean',
+  cleanScene: true,
+  fog: { color: 0x8fa3b0, density: 0.0075 },
+  spawn: { x: 0, y: 0, z: -41, yaw: Math.PI },
+};
+
+const W = 64, D = 46, FH = 3.4, WALL_H = 3.2, T = 0.16;
+const X = (px) => px - 32;
+const Z = (py) => py - 23;
+
+export const LEVELS = [
+  { key: 'basement', ar: 'البدروم',       en: 'BASEMENT',    y: -3.4 },
+  { key: 'ground',   ar: 'الدور الأرضي',  en: 'GROUND',      y: 0    },
+  { key: 'first',    ar: 'الدور الأول',   en: 'FIRST FLOOR', y: 3.4  },
+  { key: 'second',   ar: 'الدور التاني',  en: 'SECOND FLOOR',y: 6.6  },
+  { key: 'third',    ar: 'الدور التالت',  en: 'THIRD FLOOR', y: 9.8  },
+  { key: 'roof',     ar: 'السطح',         en: 'ROOFTOP',     y: 13.0 },
+];
+
+/* الممرات (نفسها في كل دور) */
+const CORR = [
+  { x1: 0,    y1: 12.6, x2: 64,   y2: 15.6 },  // الممر الرئيسي
+  { x1: 8.6,  y1: 15.6, x2: 11.6, y2: 46   },  // ممر الجناح الغربي
+  { x1: 52.4, y1: 15.6, x2: 55.4, y2: 46   },  // ممر الجناح الشرقي
+  { x1: 20,   y1: 43,   x2: 44,   y2: 46   },  // الممر الشمالي
+];
+
+/* الكور (مصاعد + سلالم) — المركزي هو اللي شغّال دلوقتي */
+const CORE = { x1: 38, y1: 0, x2: 42, y2: 12.6 };
+const SHAFT = { x1: 38.5, y1: 0.7, x2: 40.9, y2: 3.0 };
+const STAIR = { x1: 38.7, y1: 6.2, x2: 41.3, y2: 11.8 };
+const STAIR_RISE = 3.4, STAIR_RUN = 5.6, STAIR_STEPS = 17;
+
+/* أوض كل دور: [x1,y1,x2,y2, عربي, إنجليزي, مفتاح أوضة العرض أو null] */
+const ROOMS = {
+  basement: [
+    [0,0,30,16,'الجراج — الزوار','PARKING','garage'],
+    [30,0,46,16,'الجراج — الموظفين','PARKING STAFF',null],
+    [46,0,56,16,'جراج الإسعاف','AMBULANCE',null],
+    [56,0,64,16,'البرامب','RAMP',null],
+    [0,16,8.6,30,'المغسلة و البياض','LAUNDRY','laundry'],
+    [0,30,8.6,41,'النفايات الطبية','MED WASTE',null],
+    [11.6,22,20,34,'مخزن الخدمة','SERVICE STORE',null],
+    [11.6,34,20,41,'غرفة المضخات','PUMPS',null],
+    [44,22,52.4,34,'الكهرباء الرئيسية','ELECTRICAL','technical'],
+    [55.4,16,64,26,'المولد و التحويل','GENERATOR',null],
+    [55.4,26,64,34,'غرفة السيرفر','SERVER',null],
+    [20,34,32,43,'مدخل المشاة','PEDESTRIAN',null],
+    [32,34,44,43,'ممر الخدمة','SERVICE',null],
+    [20,16,44,34,'جراج تحت الفناء','PARKING',null],
+  ],
+  ground: [
+    [0,0,12,12.6,'الكافيتريا','CAFETERIA','cafeteria'],
+    [12,0,18,12.6,'تبديل الملابس','LOCKER','locker'],
+    [18,0,22,2.5,'حمام المدير','DIRECTOR BATH','bathmodern'],
+    [18,2.5,22,12.6,'مكتب المدير','DIRECTOR',null],
+    [22,0,26,12.6,'قسم الإدارة','ADMIN',null],
+    [26,0,38,12.6,'لوبي الاستقبال','RECEPTION','lobby'],
+    [42,0,48,12.6,'الحمام العام','PUBLIC WC',null],
+    [48,0,54,12.6,'غرفة الكاميرات','CCTV','cameras'],
+    [54,0,59,12.6,'صالة الموظفين','STAFF LOUNGE','stafflounge'],
+    [59,0,64,12.6,'مدخل الموظفين','STAFF ENTRANCE',null],
+    [0,16,8.6,30,'مخزن اللوكر','LOCKER STORE',null],
+    [0,30,8.6,41,'غرف الخدمة','SERVICE',null],
+    [11.6,22,20,34,'غرفة اجتماعات','MEETING','boardroom'],
+    [11.6,34,20,41,'مخزن الأثاث','FURNITURE',null],
+    [20,34,32,43,'صالة الأنشطة','ACTIVITIES',null],
+    [32,34,44,43,'مخزن الأنشطة','ACT STORE',null],
+    [44,22,52.4,34,'عنبر ٧ — قديم','WARD 7 OLD',null],
+    [55.4,16,64,34,'عنبر ٧','WARD 7','ward7'],
+    [55.4,34,64,41,'ملحق عنبر ٧','WARD 7 ANNEX',null],
+  ],
+  first: [
+    [0,0,16,12.6,'الطوارئ و الإنعاش','EMERGENCY','er'],
+    [16,0,28,12.6,'الأشعة و التحاليل','X-RAY',null],
+    [28,0,30,12.6,'تحكم الأشعة','X-RAY CTRL',null],
+    [30,0,34,12.6,'مخزن الأشعة','X-RAY STORE',null],
+    [34,0,38,6,'أوضة الاستشارة','CONSULT','consult'],
+    [34,6,38,12.6,'أوضة الهدوء','QUIET ROOM',null],
+    [42,0,48,12.6,'استقبال العيادة','OPD RECEPTION',null],
+    [48,0,56,12.6,'عيادات الفحص','EXAM ROOMS','clinic'],
+    [56,0,62,12.6,'الصيدلية','PHARMACY','pharmacy'],
+    [62,0,64,12.6,'مخزن الأدوية','DRUG STORE',null],
+    [0,16,8.6,28,'سكن الأطباء','ON-CALL','oncall'],
+    [0,28,8.6,38,'صالة الأطباء','ON-CALL LOUNGE',null],
+    [0,38,8.6,41,'حمامات الزوار','RESTROOMS',null],
+    [11.6,22,20,34,'مكاتب الأطباء','DOCTORS',null],
+    [11.6,34,20,41,'مخزن طبي','MED STORE',null],
+    [20,34,32,43,'انتظار و ممر','WAITING',null],
+    [32,34,44,43,'غرفة معدات','EQUIPMENT',null],
+    [44,22,52.4,34,'غرف مرضى','PATIENT ROOMS',null],
+    [55.4,16,64,34,'صالات الجناح','WING LOUNGES',null],
+    [55.4,34,64,41,'مخزن الجناح','WING STORE',null],
+  ],
+  second: [
+    [0,16,8.6,30,'عنبر ٥ — سيدات','WARD 5','ward5'],
+    [0,30,8.6,41,'عنبر ٥ — صالة','WARD 5 LOUNGE',null],
+    [11.6,22,20,34,'عنبر ٥ — تمريض','WARD 5 NURSING',null],
+    [11.6,34,20,41,'عنبر ٥ — غرف','WARD 5 BEDS',null],
+    [44,22,52.4,34,'عنبر ١ — ذكور','WARD 1','ward1'],
+    [55.4,16,64,34,'عنبر ١ — تمريض','WARD 1 NURSING',null],
+    [55.4,34,64,41,'عنبر ١ — غرف','WARD 1 BEDS',null],
+    [0,0,16,12.6,'عنبر ٦ — سيدات','WARD 6','ward6'],
+    [16,0,30,12.6,'عنبر ٦ — صالة','WARD 6 LOUNGE',null],
+    [30,0,34,12.6,'مخزن البياض','LINEN',null],
+    [34,0,38,12.6,'غرفة نظافة','HOUSEKEEPING',null],
+    [42,0,52,12.6,'عنبر ٢ — ذكور','WARD 2','ward2'],
+    [52,0,64,12.6,'عنبر ٢ — تمريض','WARD 2 NURSING',null],
+  ],
+  third: [
+    [0,0,10,12.6,'جلسات جماعية ١','GROUP 1','groups1'],
+    [10,0,20,12.6,'جلسات جماعية ٢','GROUP 2','groups2'],
+    [20,0,30,12.6,'قاعة الاجتماعات','CONFERENCE',null],
+    [30,0,34,12.6,'مكتب تحضير','PREP',null],
+    [34,0,38,12.6,'انتظار صغير','WAITING',null],
+    [42,0,52,12.6,'ترفيه داخلي','RECREATION',null],
+    [52,0,64,12.6,'حمامات','WCs',null],
+    [0,16,8.6,30,'مكاتب الإدارة الطبية','ADMIN OFFICES',null],
+    [0,30,8.6,41,'غرفة اجتماعات غربية','MEETING',null],
+    [11.6,22,20,34,'مكتبة و أرشيف','LIBRARY',null],
+    [11.6,34,20,41,'أرشيف مقفول','ARCHIVE',null],
+    [44,22,52.4,34,'مكاتب الأطباء','DOCTORS',null],
+    [55.4,16,64,34,'قاعة محاضرات','LECTURE',null],
+    [55.4,34,64,41,'مخزن','STORE',null],
+  ],
+  roof: [
+    [0,0,30,16,'التكييف و التهوية','HVAC',null],
+    [30,0,38,16,'خزانات المياه','WATER TANKS',null],
+    [42,0,46,16,'المضخات','PUMPS',null],
+    [46,0,56,16,'معدات الاتصالات','COMMS',null],
+    [0,16,8.6,30,'ورشة الصيانة','WORKSHOP',null],
+    [0,30,8.6,41,'تراس الموظفين','STAFF TERRACE',null],
+    [11.6,22,20,34,'معدات ميكانيكية','MECHANICAL',null],
+    [11.6,34,20,41,'مخزن السطح','ROOF STORE',null],
+    [44,22,52.4,34,'مداخن و شفاطات','STACKS',null],
+    [55.4,16,64,34,'معدات تبريد','CHILLERS',null],
+    [20,34,44,43,'ممرات الخدمة','WALKWAYS',null],
+  ],
+};
+
+/* ---------------- أدوات ---------------- */
+function gridTex(bg, line, cells, rep) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = line; g.lineWidth = 2;
+  const s = 256 / cells;
+  for (let i = 0; i <= cells; i++) {
+    g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s, 256); g.stroke();
+    g.beginPath(); g.moveTo(0, i * s); g.lineTo(256, i * s); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function mergeList(list) {
+  let vc = 0, ic = 0;
+  for (const g of list) {
+    vc += g.attributes.position.count;
+    ic += g.index ? g.index.count : g.attributes.position.count;
+  }
+  const pos = new Float32Array(vc * 3), nor = new Float32Array(vc * 3), uv = new Float32Array(vc * 2);
+  const idx = vc > 65535 ? new Uint32Array(ic) : new Uint16Array(ic);
+  let vo = 0, io = 0;
+  for (const g of list) {
+    pos.set(g.attributes.position.array, vo * 3);
+    nor.set(g.attributes.normal.array, vo * 3);
+    if (g.attributes.uv) uv.set(g.attributes.uv.array, vo * 2);
+    const gi = g.index ? g.index.array : null;
+    const n = g.attributes.position.count;
+    if (gi) { for (let i = 0; i < gi.length; i++) idx[io + i] = gi[i] + vo; io += gi.length; }
+    else { for (let i = 0; i < n; i++) idx[io + i] = i + vo; io += n; }
+    vo += n;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
+  return out;
+}
+
+/* ---------------- البناء ---------------- */
+export async function buildBuilding({ scene, quality, renderer }) {
+  const root = new THREE.Group(); scene.add(root);
+  const colliders = [];
+  const interactables = [];
+  const lights = [];
+  const geos = new Map();          // مادة → مصفوفة هندسات
+  const add = (mat, g) => { if (!geos.has(mat)) geos.set(mat, []); geos.get(mat).push(g); };
+
+  /* مواد */
+  const floorMat = new THREE.MeshStandardMaterial({ map: gridTex('#cfd4d6', '#b3bcc0', 2, [26, 19]), roughness: 0.72, metalness: 0.02, envMapIntensity: 0.25 });
+  const wallMat  = new THREE.MeshStandardMaterial({ color: 0xe9e4d9, roughness: 0.94, envMapIntensity: 0.22 });
+  const dadoMat  = new THREE.MeshStandardMaterial({ color: 0x9aada8, roughness: 0.9, envMapIntensity: 0.2 });
+  const slabMat  = new THREE.MeshStandardMaterial({ color: 0xd8d5cc, roughness: 0.95, envMapIntensity: 0.18 });
+  const concMat  = new THREE.MeshStandardMaterial({ color: 0xbfc3c6, roughness: 0.9, envMapIntensity: 0.2 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0xb6c0c6, metalness: 0.35, roughness: 0.4, envMapIntensity: 0.5 });
+  const doorMat  = new THREE.MeshStandardMaterial({ color: 0xa98c6b, roughness: 0.62, envMapIntensity: 0.3 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xcfe3ea, transparent: true, opacity: 0.32, roughness: 0.08, metalness: 0.1, envMapIntensity: 0.6, side: THREE.DoubleSide });
+  const lampMat  = new THREE.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0xfff2dc, emissiveIntensity: 1.1, roughness: 0.5 });
+  const darkMat  = new THREE.MeshStandardMaterial({ color: 0x2b3236, roughness: 0.85 });
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0xb9b6ad, roughness: 0.96, envMapIntensity: 0.2 });
+
+  const box = (mat, px, py, pz, sx, sy, sz, rotY = 0) => {
+    const g = new THREE.BoxGeometry(sx, sy, sz);
+    if (rotY) g.rotateY(rotY);
+    g.translate(X(px), py, Z(pz));
+    add(mat, g);
+  };
+  const coll = (px1, py1, px2, py2, y1, y2) => colliders.push({
+    x1: X(Math.min(px1, px2)), z1: Z(Math.min(py1, py2)),
+    x2: X(Math.max(px1, px2)), z2: Z(Math.max(py1, py2)), y1, y2,
+  });
+
+  /* حيطة بفتحات: من (ax,ay) لـ (bx,by) — أفقية أو رأسية */
+  const wallWithOpenings = (ax, ay, bx, by, y, openings, mat = wallMat, h = WALL_H) => {
+    const horiz = Math.abs(by - ay) < 0.01;
+    const a = horiz ? Math.min(ax, bx) : Math.min(ay, by);
+    const b = horiz ? Math.max(ax, bx) : Math.max(ay, by);
+    const ops = (openings || []).slice().sort((p, q) => p.a - q.a);
+    let cur = a;
+    const solid = (s, e) => {
+      if (e - s < 0.02) return;
+      const mid = (s + e) / 2, len = e - s;
+      if (horiz) { box(mat, mid, y + h / 2, ay, len, h, T); coll(s, ay - T / 2, e, ay + T / 2, y, y + h); }
+      else { box(mat, ax, y + h / 2, mid, T, h, len); coll(ax - T / 2, s, ax + T / 2, e, y, y + h); }
+    };
+    for (const op of ops) {
+      const s = Math.max(a, op.a), e = Math.min(b, op.b);
+      if (e <= s) continue;
+      solid(cur, s);
+      // عتب فوق الباب
+      if (op.h && op.h < h) {
+        const mid = (s + e) / 2, len = e - s;
+        if (horiz) box(mat, mid, y + (op.h + h) / 2, ay, len, h - op.h, T);
+        else box(mat, ax, y + (op.h + h) / 2, mid, T, h - op.h, len);
+      }
+      cur = e;
+    }
+    solid(cur, b);
+  };
+
+  /* ---------- ألواح الأدوار ---------- */
+  const slabsFor = (lv, isBase, isRoof) => {
+    const y = lv.y;
+    const slab = (x1, y1, x2, y2) => {
+      box(slabMat, (x1 + x2) / 2, y - 0.1, (y1 + y2) / 2, x2 - x1, 0.2, y2 - y1);
+      if (!isRoof) {
+        // بلاط الأرضية فوق اللوح
+        const g = new THREE.PlaneGeometry(x2 - x1, y2 - y1);
+        g.rotateX(-Math.PI / 2);
+        g.translate(X((x1 + x2) / 2), y + 0.005, Z((y1 + y2) / 2));
+        add(floorMat, g);
+      }
+    };
+    if (isBase) {
+      slab(0, 0, 64, 46);
+      return;
+    }
+    // الجنوب (فيه فتحة المصعد و بئر السلم)
+    slab(0, 0, 38, 16);
+    slab(42, 0, 64, 16);
+    slab(38, 0, 42, SHAFT.y1 - 0.05);
+    slab(38, SHAFT.y2 + 0.05, 42, STAIR.y1 - 0.05);
+    slab(38, STAIR.y2 + 0.05, 42, 16);
+    // الغرب و الشرق و الشمال (الفناء مفتوح)
+    slab(0, 16, 20, 46);
+    slab(44, 16, 64, 46);
+    slab(20, 34, 44, 46);
+  };
+
+  /* ---------- الأبواب: مشتقة من موقع الأوضة ---------- */
+  const doorsFor = (lv) => {
+    const list = [];
+    for (const r of (ROOMS[lv.key] || [])) {
+      const [x1, y1, x2, y2, ar, en, show] = r;
+      const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+      let side = null, px = cx, py = cy;
+      if (Math.abs(y2 - 12.6) < 0.25 && x2 - x1 > 2.2) { side = 'n'; py = 12.6; }
+      else if (Math.abs(y1 - 15.6) < 0.25 && x2 - x1 > 2.2) { side = 's'; py = 15.6; }
+      else if (Math.abs(x2 - 8.6) < 0.25 && y2 - y1 > 2.2) { side = 'e'; px = 8.6; }
+      else if (Math.abs(x1 - 11.6) < 0.25 && y2 - y1 > 2.2) { side = 'w'; px = 11.6; }
+      else if (Math.abs(x1 - 52.4) < 0.25 && y2 - y1 > 2.2) { side = 'w'; px = 52.4; }
+      else if (Math.abs(x2 - 55.4) < 0.25 && y2 - y1 > 2.2) { side = 'e'; px = 55.4; }
+      else if (Math.abs(y2 - 43) < 0.25 && x2 - x1 > 2.2) { side = 'n'; py = 43; }
+      if (!side) continue;
+      list.push({ px, py, side, ar, en, show, r });
+    }
+    return list;
+  };
+
+  const doorOpenings = (lv, edge) => {
+    const ops = [];
+    for (const d of doorsFor(lv)) {
+      if (d.side !== edge) continue;
+      ops.push({ a: (edge === 'n' || edge === 's' ? d.px : d.py) - 0.6, b: (edge === 'n' || edge === 's' ? d.px : d.py) + 0.6, h: 2.15 });
+    }
+    return ops;
+  };
+
+  /* ---------- لوحات اللافتات: أطلس واحد لكل دور ---------- */
+  const makeSignAtlas = (doors, lv) => {
+    const items = [{ ar: lv.ar, en: lv.en, head: true }].concat(doors.map(d => ({ ar: d.ar, en: d.en })));
+    const per = 8, cellW = 512, cellH = 128;
+    const rows = Math.ceil(items.length / per);
+    const c = document.createElement('canvas');
+    c.width = per * cellW; c.height = rows * cellH;
+    const g = c.getContext('2d');
+    g.fillStyle = '#f7f4ec'; g.fillRect(0, 0, c.width, c.height);
+    items.forEach((it, i) => {
+      const cx = (i % per) * cellW, cy = Math.floor(i / per) * cellH;
+      g.fillStyle = it.head ? '#e7e2d4' : '#f7f4ec';
+      g.fillRect(cx, cy, cellW, cellH);
+      g.strokeStyle = '#b9b3a4'; g.lineWidth = 4; g.strokeRect(cx + 2, cy + 2, cellW - 4, cellH - 4);
+      g.fillStyle = '#20282c';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      let fs = 54;
+      g.font = `700 ${fs}px Tahoma, DejaVu Sans, sans-serif`;
+      while (g.measureText(it.ar).width > cellW - 40 && fs > 22) { fs -= 4; g.font = `700 ${fs}px Tahoma, DejaVu Sans, sans-serif`; }
+      g.fillText(it.ar, cx + cellW / 2, cy + cellH * 0.38);
+      g.fillStyle = '#5a6569';
+      g.font = '600 26px Segoe UI, DejaVu Sans, sans-serif';
+      g.fillText(it.en || '', cx + cellW / 2, cy + cellH * 0.74);
+    });
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.16 });
+    return { tex: t, per, rows, count: items.length, mat };
+  };
+
+  const addSign = (atlas, idx, px, py, y, rotY, w = 1.15, h = 0.29, mat = null) => {
+    const g = new THREE.PlaneGeometry(w, h);
+    const col = idx % atlas.per, row = Math.floor(idx / atlas.per);
+    const u0 = col / atlas.per, u1 = (col + 1) / atlas.per;
+    const v1 = 1 - row / atlas.rows, v0 = 1 - (row + 1) / atlas.rows;
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
+    }
+    g.rotateY(rotY);
+    g.translate(X(px), y, Z(py));
+    add(mat || atlas.mat, g);
+  };
+
+  /* ---------- الدور: ألواح + حياط + أبواب ---------- */
+  LEVELS.forEach((lv, li) => {
+    const isBase = lv.key === 'basement';
+    const isRoof = lv.key === 'roof';
+    slabsFor(lv, isBase, isRoof);
+
+    const doors = doorsFor(lv);
+    const atlas = makeSignAtlas(doors, lv);
+
+    // حواف الممر الرئيسي
+    const southDoors = doorOpenings(lv, 'n');      // أبواب الأوض اللي جنوب الممر
+    const northDoors = doorOpenings(lv, 's');      // أبواب الأوض اللي شمال الممر
+    const mainSouthOps = southDoors.concat([{ a: CORE.x1, b: CORE.x2, h: 2.4 }]);
+    const mainNorthOps = northDoors.concat([
+      { a: 8.6, b: 11.6, h: 2.4 }, { a: 52.4, b: 55.4, h: 2.4 },
+    ]);
+    wallWithOpenings(0, 12.6, 64, 12.6, lv.y, mainSouthOps);
+    wallWithOpenings(0, 15.6, 64, 15.6, lv.y, mainNorthOps);
+
+    // حواف ممرات الأجنحة
+    wallWithOpenings(8.6, 15.6, 8.6, 46, lv.y, doorOpenings(lv, 'e'));
+    wallWithOpenings(11.6, 15.6, 11.6, 46, lv.y, doorOpenings(lv, 'w'));
+    wallWithOpenings(52.4, 15.6, 52.4, 46, lv.y, doorOpenings(lv, 'w'));
+    wallWithOpenings(55.4, 15.6, 55.4, 46, lv.y, doorOpenings(lv, 'e'));
+
+    // الممر الشمالي
+    wallWithOpenings(20, 43, 44, 43, lv.y, []);
+    wallWithOpenings(20, 46, 44, 46, lv.y, []);
+
+    // حواف المبنى الخارجية
+    const entrance = (lv.key === 'ground') ? [{ a: 26, b: 38, h: 2.6 }] : [];
+    const noWin = (lv.key === 'basement' || lv.key === 'roof');
+    const winS = [], winW = [], winE = [];
+    if (!noWin) {
+      for (let x = 1.4; x < 62; x += 4.2) {
+        if (lv.key === 'ground' && x > 24 && x < 39) continue;
+        winS.push({ a: x, b: x + 3.0, h: 2.35 });
+      }
+      for (let y2 = 18; y2 < 44; y2 += 4.2) { winW.push({ a: y2, b: y2 + 3.0, h: 2.35 }); winE.push({ a: y2, b: y2 + 3.0, h: 2.35 }); }
+    }
+    wallWithOpenings(0, 0, 64, 0, lv.y, entrance.concat(winS), wallMat);
+    wallWithOpenings(0, 0, 0, 46, lv.y, winW, wallMat);
+    wallWithOpenings(64, 0, 64, 46, lv.y, winE, wallMat);
+    // حشوة تحت الشبابيك + زجاج
+    for (const w of winS) {
+      box(wallMat, (w.a + w.b) / 2, lv.y + 0.45, 0, w.b - w.a, 0.9, T);
+      box(glassMat, (w.a + w.b) / 2, lv.y + 1.62, 0, w.b - w.a, 1.45, 0.05);
+    }
+    for (const w of winW.concat(winE)) {
+      const px = winW.includes(w) ? 0 : 64;
+      box(wallMat, px, lv.y + 0.45, (w.a + w.b) / 2, T, 0.9, w.b - w.a);
+      box(glassMat, px, lv.y + 1.62, (w.a + w.b) / 2, 0.05, 1.45, w.b - w.a);
+    }
+    wallWithOpenings(0, 46, 20, 46, lv.y, []);
+    wallWithOpenings(44, 46, 64, 46, lv.y, []);
+
+    // الكور المركزي: حياط المصعد و السلم
+    wallWithOpenings(38, 0, 38, 12.6, lv.y, []);
+    wallWithOpenings(42, 0, 42, 12.6, lv.y, []);
+    wallWithOpenings(38, SHAFT.y2, 42, SHAFT.y2, lv.y, [{ a: 39.15, b: 40.25, h: 2.2 }]);   // باب المصعد
+    // درابزين حوالين بئر السلم
+    if (!isBase) {
+      const railY = lv.y + 0.55;
+      box(metalMat, STAIR.x1, railY, (STAIR.y1 + STAIR.y2) / 2, 0.06, 1.1, STAIR.y2 - STAIR.y1);
+      box(metalMat, STAIR.x2, railY, (STAIR.y1 + STAIR.y2) / 2, 0.06, 1.1, STAIR.y2 - STAIR.y1);
+      coll(STAIR.x1 - 0.1, STAIR.y1, STAIR.x1 + 0.1, STAIR.y2, lv.y, lv.y + 2);
+      coll(STAIR.x2 - 0.1, STAIR.y1, STAIR.x2 + 0.1, STAIR.y2, lv.y, lv.y + 2);
+    }
+
+    // دادة (شريط لون أسفل الحيطة)
+    const dado = (x1, y1, x2, y2) => {
+      const horiz = Math.abs(y2 - y1) < 0.01;
+      if (horiz) box(dadoMat, (x1 + x2) / 2, lv.y + 0.55, y1, Math.abs(x2 - x1), 1.1, T + 0.02);
+      else box(dadoMat, x1, lv.y + 0.55, (y1 + y2) / 2, T + 0.02, 1.1, Math.abs(y2 - y1));
+    };
+    dado(0, 12.6, 64, 12.6); dado(0, 15.6, 64, 15.6);
+    dado(8.6, 15.6, 8.6, 46); dado(11.6, 15.6, 11.6, 46);
+    dado(52.4, 15.6, 52.4, 46); dado(55.4, 15.6, 55.4, 46);
+
+    // ألواح إضاءة في السقف (شكل بس، من غير إضاءة حقيقية)
+    if (!isRoof) {
+      for (let x = 4; x < 64; x += 8) box(lampMat, x, lv.y + 3.05, 14.1, 2.2, 0.08, 0.34);
+      for (let y2 = 20; y2 < 44; y2 += 8) {
+        box(lampMat, 10.1, lv.y + 3.05, y2, 0.34, 0.08, 2.2);
+        box(lampMat, 53.9, lv.y + 3.05, y2, 0.34, 0.08, 2.2);
+      }
+      box(lampMat, 40, lv.y + 3.05, 9, 1.4, 0.08, 0.34);
+      box(lampMat, 40, lv.y + 3.05, 4.4, 1.0, 0.08, 0.34);
+    }
+
+    // الأبواب + اللافتات
+    doors.forEach((d, i) => {
+      const rotY = (d.side === 'n' || d.side === 's') ? 0 : Math.PI / 2;
+      const nx = d.side === 'n' ? 0 : d.side === 's' ? 0 : (d.side === 'e' ? -1 : 1);
+      const nz = d.side === 'n' ? -1 : d.side === 's' ? 1 : 0;
+      // ورقة الباب
+      box(doorMat, d.px + nx * 0.09, lv.y + 1.06, d.py + nz * 0.09, rotY ? 0.07 : 1.08, 2.1, rotY ? 1.08 : 0.07);
+      // مقبض
+      box(metalMat, d.px + nx * 0.16, lv.y + 1.05, d.py + nz * 0.16, 0.05, 0.05, 0.16);
+      // لوحة فوق الباب على جهة الممر
+      addSign(atlas, i + 1, d.px + nx * 0.18, d.py + nz * 0.18, lv.y + 2.42, rotY ? (d.side === 'e' ? -Math.PI / 2 : Math.PI / 2) : (d.side === 'n' ? Math.PI : 0), 1.25, 0.3, atlas.mat);
+      if (d.show) {
+        interactables.push({
+          kind: 'custom', id: 'door', roomKey: d.show, label: 'افتح ' + d.ar,
+          pos: { x: X(d.px), z: Z(d.py) }, radius: 2.0, enabled: true,
+        });
+      }
+    });
+
+    // لوحة الدور عند مدخل الكور
+    addSign(atlas, 0, 40, 12.35, lv.y + 2.5, Math.PI, 1.6, 0.38, atlas.mat);
+  });
+
+  /* ---------- السلم: بئر واحد بيوصل كل الأدوار ---------- */
+  const stepRise = STAIR_RISE / STAIR_STEPS, stepRun = STAIR_RUN / STAIR_STEPS;
+  LEVELS.forEach((lv, i) => {
+    if (lv.key === 'roof') return;
+    const base = lv.y;
+    for (let s = 0; s < STAIR_STEPS; s++) {
+      const py = STAIR.y2 - stepRun * (s + 0.5);
+      box(concMat, (STAIR.x1 + STAIR.x2) / 2, base + stepRise * (s + 0.5), py, STAIR.x2 - STAIR.x1, stepRise, stepRun + 0.01);
+    }
+    // درابزين السلم
+    box(metalMat, STAIR.x1 + 0.04, base + 1.7, (STAIR.y1 + STAIR.y2) / 2, 0.05, 0.05, STAIR_RUN);
+    box(metalMat, STAIR.x2 - 0.04, base + 1.7, (STAIR.y1 + STAIR.y2) / 2, 0.05, 0.05, STAIR_RUN);
+  });
+
+  /* ---------- المصعد ---------- */
+  const carGroup = new THREE.Group();
+  root.add(carGroup);
+  const carW = SHAFT.x2 - SHAFT.x1 - 0.18, carD = SHAFT.y2 - SHAFT.y1 - 0.18;
+  const carCX = (SHAFT.x1 + SHAFT.x2) / 2, carCY = (SHAFT.y1 + SHAFT.y2) / 2;
+  {
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(carW, 0.08, carD), new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.7, metalness: 0.2 }));
+    floor.position.set(X(carCX), -0.04, Z(carCY)); floor.receiveShadow = true; carGroup.add(floor);
+    const wallM = new THREE.MeshStandardMaterial({ color: 0xc6ccd0, roughness: 0.45, metalness: 0.35 });
+    const back = new THREE.Mesh(new THREE.BoxGeometry(carW, 2.2, 0.06), wallM);
+    back.position.set(X(carCX), 1.1, Z(SHAFT.y1 + 0.06)); carGroup.add(back);
+    for (const sx of [-1, 1]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, carD), wallM);
+      side.position.set(X(carCX + sx * carW / 2), 1.1, Z(carCY)); carGroup.add(side);
+    }
+    const ceil = new THREE.Mesh(new THREE.BoxGeometry(carW, 0.06, carD), wallM);
+    ceil.position.set(X(carCX), 2.23, Z(carCY)); carGroup.add(ceil);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.5), new THREE.MeshStandardMaterial({ color: 0x596166, roughness: 0.6 }));
+    panel.position.set(X(carCX + carW / 2 - 0.05), 1.25, Z(SHAFT.y2 - 0.5));
+    panel.rotation.y = -Math.PI / 2; carGroup.add(panel);
+    const lamp = new THREE.PointLight(0xfff2dc, 1.6, 5, 2);
+    lamp.position.set(X(carCX), 2.05, Z(carCY)); carGroup.add(lamp); lights.push(lamp);
+    const carPanelLight = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.3), lampMat);
+    carPanelLight.position.set(X(carCX), 2.2, Z(carCY)); carGroup.add(carPanelLight);
+  }
+
+  const state = {
+    carY: 0, targetY: 0, moving: false, level: 1,
+    shaftBlock: null,
+  };
+
+  // كولايدر باب المصعد لما العربية تكون في دور تاني
+  const shaftBlock = { x1: X(39.15), z1: Z(SHAFT.y2) - 0.12, x2: X(40.25), z2: Z(SHAFT.y2) + 0.12, y1: -100, y2: 100, off: true };
+  colliders.push(shaftBlock);
+
+  // أزرار المصعد: جوه العربية و في كل دور
+  interactables.push({
+    kind: 'custom', id: 'lift-in', label: 'اطلع دور',
+    pos: { x: X(carCX + carW / 2 - 0.35), z: Z(SHAFT.y2 - 0.55) }, radius: 2.0, enabled: true,
+  });
+  LEVELS.forEach((lv) => {
+    if (lv.key === 'roof') return;
+    interactables.push({
+      kind: 'custom', id: 'lift-call', level: lv.y, label: 'نادي المصعد',
+      pos: { x: X(40.9), z: Z(SHAFT.y2 + 0.45) }, radius: 2.4, enabled: true,
+    });
+  });
+
+  /* ---------- الخارج: أرضية و مدخل ---------- */
+  {
+    const g = new THREE.PlaneGeometry(140, 90);
+    g.rotateX(-Math.PI / 2);
+    g.translate(X(32), -0.02, Z(6));
+    add(groundMat, g);
+    // مظلة المدخل
+    box(concMat, 32, 3.6, -2.2, 14, 0.28, 4.4);
+    for (const px of [26.4, 37.6]) box(metalMat, px, 1.8, -4.1, 0.22, 3.6, 0.22);
+    // ممر مشي من الشارع للمدخل
+    box(concMat, 32, 0.06, -9, 12, 0.12, 18);
+    for (const px of [-1, 1]) {
+      box(metalMat, 32 + px * 6, 0.9, -9, 0.08, 0.08, 18);
+      for (let zz = -18; zz <= -1; zz += 3) box(metalMat, 32 + px * 6, 0.45, zz, 0.08, 0.9, 0.08);
+    }
+    // باب زجاج دوّار (بابين منزلقين)
+    const gd = new THREE.Mesh(new THREE.BoxGeometry(11.4, 2.6, 0.06), glassMat);
+    gd.position.set(X(32), 1.3, Z(0)); root.add(gd);
+    // سور و لافتة المبنى
+    const plate = document.createElement('canvas'); plate.width = 1024; plate.height = 256;
+    const pg = plate.getContext('2d');
+    pg.fillStyle = '#e8e2d2'; pg.fillRect(0, 0, 1024, 256);
+    pg.fillStyle = '#26313a'; pg.textAlign = 'center'; pg.textBaseline = 'middle';
+    pg.font = '700 120px Tahoma, DejaVu Sans, sans-serif';
+    pg.fillText('دار الهنا', 512, 108);
+    pg.font = '600 44px Segoe UI, DejaVu Sans, sans-serif';
+    pg.fillText('DAR EL HANA HOSPITAL', 512, 196);
+    const pt = new THREE.CanvasTexture(plate); pt.colorSpace = THREE.SRGBColorSpace;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.3), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.8 }));
+    sign.position.set(X(32), 3.15, Z(-0.12)); sign.rotation.y = Math.PI; root.add(sign);
+  }
+
+  /* ---------- دمج ---------- */
+  const meshes = [];
+  for (const [mat, list] of geos) {
+    const m = new THREE.Mesh(mergeList(list), mat);
+    m.receiveShadow = false; m.castShadow = false;
+    m.matrixAutoUpdate = false;
+    root.add(m); meshes.push(m);
+  }
+
+  /* ---------- إضاءة ---------- */
+  const amb = new THREE.AmbientLight(0xf2f4f6, 0.42); scene.add(amb); lights.push(amb);
+  const hemi = new THREE.HemisphereLight(0xf4f8fa, 0xa9b0b4, 0.55); scene.add(hemi); lights.push(hemi);
+  const follow = [];
+  for (let i = 0; i < 4; i++) {
+    const L = new THREE.PointLight(0xfff4e4, 0.0, 16, 1.7);
+    scene.add(L); lights.push(L); follow.push(L);
+  }
+
+  /* ---------- منطق الأرضية و المصعد ---------- */
+  const levelFor = (y) => {
+    let best = LEVELS[0];
+    for (const lv of LEVELS) if (lv.y <= y + 0.5) best = lv;
+    return best;
+  };
+  const inRect = (r, px, py) => px > r.x1 && px < r.x2 && py > r.y1 && py < r.y2;
+
+  const groundAt = (wx, wz, curY) => {
+    const px = wx + 32, py = wz + 23;
+    if (inRect(SHAFT, px, py)) return state.carY;
+    if (inRect(STAIR, px, py)) {
+      const cur = (curY == null ? 0 : curY);
+      const t = Math.min(1, Math.max(0, (STAIR.y2 - py) / STAIR_RUN));
+      // نختار قلبة السلم اللي منسوبها عند النقطة دي أقرب لمنسوب اللاعب
+      let base = LEVELS[0].y, bestD = Infinity;
+      for (const lv of LEVELS) {
+        const h = lv.y + STAIR_RISE * t;
+        const d = Math.abs(h - cur);
+        if (d < bestD) { bestD = d; base = lv.y; }
+      }
+      return base + STAIR_RISE * t;
+    }
+    if (px < 0 || px > W || py < 0 || py > D) return 0;   // بره المبنى
+    return levelFor(curY == null ? 0 : curY).y;
+  };
+
+  const moveCarTo = (lv) => {
+    if (state.moving) return;
+    if (Math.abs(lv.y - state.carY) < 0.02) return;
+    state.targetY = lv.y; state.moving = true;
+  };
+
+  const onInteract = (it, game) => {
+    if (!it) return;
+    if (it.id === 'door' && it.roomKey && game.enterRoomFromBuilding) {
+      game.enterRoomFromBuilding(it.roomKey);
+      return;
+    }
+    if (it.id === 'lift-in') {
+      const cur = levelFor(state.carY);
+      const idx = LEVELS.findIndex(l => l.key === cur.key);
+      const next = LEVELS[Math.min(LEVELS.length - 1, idx + 1)];
+      moveCarTo(next);
+      if (game.say) game.say('المصعد', 'الطالع على ' + next.ar, 1800);
+      return;
+    }
+    if (it.id === 'lift-call') {
+      const lv = LEVELS.find(l => Math.abs(l.y - it.level) < 0.05);
+      if (lv) { moveCarTo(lv); if (game.say) game.say('المصعد', 'المصعد جاي على ' + lv.ar, 1800); }
+    }
+  };
+
+  let t = 0;
+  const update = (dt, player) => {
+    t += dt;
+    // حركة المصعد
+    if (state.moving) {
+      const dir = Math.sign(state.targetY - state.carY);
+      state.carY += dir * Math.min(Math.abs(state.targetY - state.carY), 1.25 * dt);
+      if (Math.abs(state.targetY - state.carY) < 0.005) { state.carY = state.targetY; state.moving = false; }
+    }
+    carGroup.position.y = state.carY;
+    // بوابة المصعد تتقفل لو العربية مش في الدور
+    if (player) {
+      const lvl = levelFor(player.pos.y);
+      const carHere = Math.abs(state.carY - lvl.y) < 0.25;
+      shaftBlock.off = carHere;
+      // لو اللاعب جوه العربية يمشي معاها
+      const px = player.pos.x + 32, py = player.pos.z + 23;
+      if (inRect(SHAFT, px, py)) {
+        player.pos.y = state.carY;
+        player.grounded = true;
+      }
+      // إضاءة تتبع اللاعب: ٤ لمبات في دور اللاعب
+      const ly = lvl.y;
+      const spots = [
+        [player.pos.x - 6, ly + 2.9, player.pos.z],
+        [player.pos.x + 6, ly + 2.9, player.pos.z],
+        [player.pos.x, ly + 2.9, player.pos.z - 7],
+        [player.pos.x, ly + 2.9, player.pos.z + 7],
+      ];
+      follow.forEach((L, i) => {
+        L.position.set(spots[i][0], spots[i][1], spots[i][2]);
+        L.intensity = 0.85;
+      });
+    }
+  };
+
+  const dispose = () => {
+    scene.remove(root);
+    root.traverse(o => {
+      if (o.isMesh) {
+        o.geometry && o.geometry.dispose();
+        if (o.material) {
+          if (o.material.map) o.material.map.dispose();
+          o.material.dispose();
+        }
+      }
+    });
+    lights.forEach(l => { if (l.parent) l.parent.remove(l); });
+  };
+
+  scene.background = new THREE.Color(0x9fb3c0);
+  scene.fog = new THREE.Fog(0x9fb3c0, 30, 120);
+
+  return {
+    def: { ...BUILDING_DEF, spawn: BUILDING_DEF.spawn },
+    colliders, interactables, lights, dispose, update, groundAt, onInteract,
+    building: state, LEVELS,
+    get info() {
+      let tris = 0, calls = 0;
+      root.traverse(o => { if (o.isMesh) { calls++; const p = o.geometry.attributes.position; tris += (o.geometry.index ? o.geometry.index.count : p.count) / 3; } });
+      return { calls, tris: Math.round(tris), levels: LEVELS.length };
+    },
+  };
+}
