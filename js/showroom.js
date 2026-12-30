@@ -9332,8 +9332,7 @@ async function buildLocker({ scene, quality, roomDef }){
   };
   dadoZ(-X, D_X - D_W / 2, Z - DZ, Math.PI);
   dadoZ(D_X + D_W / 2, X, Z - DZ, Math.PI);
-  dadoX(-Z, WIN0, X - DZ, -Math.PI / 2);
-  dadoX(WIN1, Z, X - DZ, -Math.PI / 2);
+  dadoX(-Z, Z, X - DZ, -Math.PI / 2);
   dadoX(-Z, Z, -X + DZ, Math.PI / 2);
 
   /* ---- باب ---- */
