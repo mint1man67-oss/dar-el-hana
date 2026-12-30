@@ -148,6 +148,7 @@ export const ROOMS = {
   er:        { id: 'showroom-er', title: 'الطوارئ', sub: 'طوارئ و إنعاش ١١ × ٨ م — سريرين، عربة طوارئ، ديفبريليتور، منطقة تحضير، باب مزدوج' },
   laundry:   { id: 'showroom-laundry', title: 'المغسلة و النفايات', sub: 'مغسلة و مخزن نفايات طبية ١٤ × ٩ م — ٤ غسالات، ٣ نشافات، فرز، مخزن نفايات منفصل، ممر خدمة' },
   technical: { id: 'showroom-technical', title: 'القسم التقني', sub: 'كهربا + مولد + سيرفرات ١٦ × ١٠ م — خزائن توزيع، مولد احتياطي، صفّين رفوف، ممر خدمة' },
+  oncall:    { id: 'showroom-oncall', title: 'سكن الأطباء و دورات المياه', sub: 'سكن أطباء و خدمات زوار ١٨ × ١٢ م — أوضة نوم بثلاث أسرّة، صالة راحة، ركن تغيير، دورات مياه عامة' },
 };
 
 /* ---------- أوضة عرض الخارجي: المبنى و نوعين شجر للمقارنة ---------- */
@@ -6033,6 +6034,544 @@ async function buildTechnical({ scene, quality, roomDef }){
   };
 }
 
+/* ============ #21 سكن الأطباء + دورات المياه العامة ============ */
+async function buildOncall({ scene, quality, roomDef }){
+  const group = new THREE.Group(); scene.add(group);
+  scene.background = new THREE.Color(0xbfc7cc);
+  scene.fog = null;
+  const colliders = [], lights = [];
+  const W = 18, D = 12, H = 3.1, T = 0.20;
+  const X = W / 2, Z = D / 2;                 // 9 , 6
+  const CZ = 3.0;                             // حائط الكوريدور
+  const PA = -3.5, PB = 2.5, PM = 5.6;        // حواجز: نوم | راحة | حمامات
+  const rnd = (() => { let s = 4211; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+
+  const box = (w, h, d, mat, x, y, z, solid = false) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.receiveShadow = true; group.add(m);
+    if (solid) colliders.push({ x1: x - w/2, z1: z - d/2, x2: x + w/2, z2: z + d/2 });
+    return m;
+  };
+  const cyl = (rt, rb, h, seg, mat, x, y, z, axis) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+    m.position.set(x, y, z);
+    if (axis === 'x') m.rotation.z = Math.PI / 2;
+    if (axis === 'z') m.rotation.x = Math.PI / 2;
+    m.receiveShadow = true; group.add(m);
+    return m;
+  };
+  /* دمج المكعبات الصغيرة المتطابقة (أداء) */
+  const _batch = new Map();
+  const bAdd = (mat, w, h, d, x, y, z) => {
+    if (!_batch.has(mat)) _batch.set(mat, []);
+    _batch.get(mat).push([w, h, d, x, y, z]);
+  };
+  const bFlush = () => {
+    for (const [mat, items] of _batch){
+      const geos = items.map(([w, h, d, x, y, z]) => new THREE.BoxGeometry(w, h, d).translate(x, y, z));
+      let vc = 0, ic = 0;
+      for (const g of geos){ vc += g.attributes.position.count; ic += g.index.count; }
+      const pos = new Float32Array(vc * 3), nor = new Float32Array(vc * 3), uv = new Float32Array(vc * 2);
+      const idx = vc > 65535 ? new Uint32Array(ic) : new Uint16Array(ic);
+      let vo = 0, io = 0;
+      for (const g of geos){
+        pos.set(g.attributes.position.array, vo * 3);
+        nor.set(g.attributes.normal.array, vo * 3);
+        uv.set(g.attributes.uv.array, vo * 2);
+        const gi = g.index.array;
+        for (let i = 0; i < gi.length; i++) idx[io + i] = gi[i] + vo;
+        vo += g.attributes.position.count; io += gi.length;
+        g.dispose();
+      }
+      const out = new THREE.BufferGeometry();
+      out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      out.setIndex(new THREE.BufferAttribute(idx, 1));
+      const m = new THREE.Mesh(out, mat);
+      m.receiveShadow = true; group.add(m);
+    }
+    _batch.clear();
+  };
+
+  /* ---- تكستشرات ---- */
+  const gridTex = (base, grout, n, rep) => {
+    const PX = 128, S = n * PX, G = 5;
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    g.fillStyle = grout; g.fillRect(0, 0, S, S);
+    for (let iy = 0; iy < n; iy++) for (let ix = 0; ix < n; ix++){
+      const v = (rnd() - 0.5) * 7;
+      const rgb = base.map(c0 => Math.max(0, Math.min(255, Math.round(c0 + v))));
+      g.fillStyle = 'rgb(' + rgb.join(',') + ')';
+      g.fillRect(ix*PX + G, iy*PX + G, PX - G*2, PX - G*2);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  };
+  const floorTex  = gridTex([216, 208, 192], '#b9b2a4', 3, [W / 1.7, D / 1.7]);
+  const bathTex   = gridTex([208, 212, 214], '#9aa1a5', 4, [6, 6]);
+  const wallTileTex = gridTex([236, 240, 242], '#cbd2d6', 4, [16, 6]);
+
+  const wallMat  = new THREE.MeshStandardMaterial({ color: 0xe9e2d2, roughness: 0.94 });   // بيج دافي
+  const wallWarm = new THREE.MeshStandardMaterial({ color: 0xe4d8c2, roughness: 0.94 });
+  const tileMat  = new THREE.MeshStandardMaterial({ map: wallTileTex, roughness: 0.35, metalness: 0.02 });
+  const ceilMat  = new THREE.MeshStandardMaterial({ color: 0xf7f6f2, roughness: 0.95, side: THREE.DoubleSide, emissive: 0x2f3437, emissiveIntensity: 1 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.62 });
+  const bathFloorMat = new THREE.MeshStandardMaterial({ map: bathTex, roughness: 0.42 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfbfcfc, roughness: 0.4 });
+  const ceramic  = new THREE.MeshStandardMaterial({ color: 0xf4f8f9, roughness: 0.22 });
+  const chromeMat= new THREE.MeshStandardMaterial({ color: 0xe8eef1, metalness: 0.65, roughness: 0.22 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0xdfe4e6, metalness: 0.3, roughness: 0.45 });
+  const darkMat  = new THREE.MeshStandardMaterial({ color: 0x2b3134, roughness: 0.5 });
+  const woodMat  = new THREE.MeshStandardMaterial({ color: 0xb08a5a, roughness: 0.62 });
+  const woodDark = new THREE.MeshStandardMaterial({ color: 0x8b6a42, roughness: 0.65 });
+  const linenMat = new THREE.MeshStandardMaterial({ color: 0xf4f6f6, roughness: 0.85 });
+  const beigeMat = new THREE.MeshStandardMaterial({ color: 0xd8c9ae, roughness: 0.85 });
+  const greenL   = new THREE.MeshStandardMaterial({ color: 0x4fd08a, emissive: 0x2f9e63, emissiveIntensity: 1.0 });
+  const redL     = new THREE.MeshStandardMaterial({ color: 0xd05a4f, emissive: 0x8a2a22, emissiveIntensity: 0.9 });
+  const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xf2f8fa, metalness: 0.05, roughness: 0.10 });
+  const partitionMat = new THREE.MeshStandardMaterial({ color: 0xd7dde0, roughness: 0.5 });
+
+  const plateMat = (cw, ch, draw) => {
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'); draw(g, cw, ch);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 });
+  };
+  const fitText = (g, txt, px, y, col, maxW, cx) => {
+    let f = px; const fam = '"Tahoma","Segoe UI","DejaVu Sans",sans-serif';
+    g.font = 'bold ' + f + 'px ' + fam;
+    const w0 = g.measureText(txt).width;
+    if (w0 > maxW){ f = Math.max(10, Math.floor(f * maxW / w0)); g.font = 'bold ' + f + 'px ' + fam; }
+    g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, cx, y);
+  };
+  const plate = (ar, en, w, h, accent) => plateMat(512, 160, (g, cw, ch) => {
+    g.fillStyle = '#f2f4f4'; g.fillRect(0, 0, cw, ch);
+    g.strokeStyle = '#8d979b'; g.lineWidth = 6; g.strokeRect(3, 3, cw - 6, ch - 6);
+    g.fillStyle = accent || '#2f6f6a'; g.fillRect(0, 0, cw, 9);
+    fitText(g, ar, 58, 62, '#1d2a31', cw - 40, cw / 2);
+    fitText(g, en, 36, 118, '#4d5c63', cw - 40, cw / 2);
+  });
+
+  /* ---- أرضيات و سقف ---- */
+  const flStaff = new THREE.Mesh(new THREE.PlaneGeometry(W, D - (Z - CZ)), floorMat);
+  flStaff.rotation.x = -Math.PI / 2; flStaff.position.set(0, 0.001, (-Z + CZ) / 2 - 0.0); flStaff.receiveShadow = true; group.add(flStaff);
+  const flCorr = new THREE.Mesh(new THREE.PlaneGeometry(W, Z - CZ), new THREE.MeshStandardMaterial({ color: 0xd9d2c4, roughness: 0.6 }));
+  flCorr.rotation.x = -Math.PI / 2; flCorr.position.set(0, 0.001, (CZ + Z) / 2); group.add(flCorr);
+  const flBath = new THREE.Mesh(new THREE.PlaneGeometry(X - PB, Z + CZ), bathFloorMat);
+  flBath.rotation.x = -Math.PI / 2; flBath.position.set((PB + X) / 2, 0.004, (-Z + CZ) / 2); flBath.receiveShadow = true; group.add(flBath);
+  const ce = new THREE.Mesh(new THREE.PlaneGeometry(W, D), ceilMat);
+  ce.rotation.x = Math.PI / 2; ce.position.y = H; group.add(ce);
+
+  /* ---- الحياط ---- */
+  const wallSeg = (x0, x1, z, mat) => {
+    if (x1 - x0 < 0.02) return;
+    box(x1 - x0, H, T, mat || wallMat, (x0 + x1) / 2, H / 2, z, false);
+    colliders.push({ x1: x0, z1: z - T / 2, x2: x1, z2: z + T / 2 });
+  };
+  const wallSegZ = (z0, z1, x, mat) => {
+    if (z1 - z0 < 0.02) return;
+    box(T, H, z1 - z0, mat || wallMat, x, H / 2, (z0 + z1) / 2, false);
+    colliders.push({ x1: x - T / 2, z1: z0, x2: x + T / 2, z2: z1 });
+  };
+  const lintel  = (x, z, w, mat) => box(w, H - 2.15, T, mat || wallMat, x, 2.15 + (H - 2.15) / 2, z, false);
+  const lintelZ = (x, z, d, mat) => box(T, H - 2.15, d, mat || wallMat, x, 2.15 + (H - 2.15) / 2, z, false);
+
+  wallSeg(-X, PB, -Z, wallMat);            // شمال — سكن
+  wallSeg(PB, X, -Z, tileMat);             // شمال — حمامات
+  wallSegZ(-Z, CZ, X, tileMat);            // شرق — حمامات
+  wallSegZ(CZ, Z, X, wallMat);             // شرق — كوريدور
+  wallSegZ(-Z, Z, -X, wallMat);            // غرب
+
+  /* جنوب + باب دخول مزدوج */
+  const EX = -4.0, EDW = 1.9;
+  wallSeg(-X, EX - EDW/2, Z, wallMat);
+  wallSeg(EX + EDW/2, X, Z, wallMat);
+  lintel(EX, Z, EDW, wallMat);
+
+  /* حائط الكوريدور z = CZ — 3 أبواب */
+  const SD = -1.0, MD = 4.90, FD = 7.30, DW = 1.05;
+  wallSeg(-X, SD - DW/2, CZ, wallMat);
+  wallSeg(SD + DW/2, PB, CZ, wallMat);
+  lintel(SD, CZ, DW, wallMat);
+  wallSeg(PB, MD - DW/2, CZ, tileMat);
+  wallSeg(MD + DW/2, PM, CZ, tileMat);
+  lintel(MD, CZ, DW, tileMat);
+  wallSeg(PM, FD - DW/2, CZ, tileMat);
+  wallSeg(FD + DW/2, X, CZ, tileMat);
+  lintel(FD, CZ, DW, tileMat);
+
+  /* حواجز */
+  const PDZ = 0.6, PDW = 1.0;
+  wallSegZ(-Z, PDZ - PDW/2, PA, wallMat);
+  wallSegZ(PDZ + PDW/2, CZ, PA, wallMat);
+  lintelZ(PA, PDZ, PDW, wallMat);
+  wallSegZ(-Z, CZ, PB, tileMat);
+  wallSegZ(-Z, CZ, PM, tileMat);
+
+  /* ---- أبواب ---- */
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xcfe0e4, transparent: true, opacity: 0.35, roughness: 0.1, metalness: 0.1 });
+  const doorFrame = (x, z, w, mat) => {
+    box(0.06, 2.15, 0.10, mat || steelMat, x - w/2, 1.075, z, false);
+    box(0.06, 2.15, 0.10, mat || steelMat, x + w/2, 1.075, z, false);
+    box(w, 0.06, 0.10, mat || steelMat, x, 2.15, z, false);
+  };
+  /* باب دخول زجاجي مزدوج */
+  for (const s of [-1, 1]){
+    box(EDW/2 - 0.03, 2.10, 0.05, glassMat, EX + s * EDW/4, 1.05, Z, false);
+    box(EDW/2 - 0.03, 0.10, 0.07, aluMatDoor(), EX + s * EDW/4, 2.06, Z, false);
+    box(EDW/2 - 0.03, 0.10, 0.07, aluMatDoor(), EX + s * EDW/4, 0.06, Z, false);
+    box(0.05, 0.30, 0.05, chromeMat, EX + s * (EDW/4 - 0.18), 1.05, Z - 0.06, false);
+  }
+  function aluMatDoor(){ return steelMat; }
+  doorFrame(EX, Z, EDW, steelMat);
+
+  /* أبواب الأوض (مفتوحة للداخل) */
+  const leaf = (x, z, w, rot, mat) => {
+    const g2 = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 2.10, 0.045), mat);
+    m.position.set(w/2, 1.05, 0); m.receiveShadow = true; g2.add(m);
+    const k = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.12), chromeMat);
+    k.position.set(w - 0.10, 1.05, 0.06); g2.add(k);
+    g2.position.set(x, 0, z); g2.rotation.y = rot; group.add(g2);
+    return g2;
+  };
+  doorFrame(SD, CZ, DW, steelMat);
+  doorFrame(MD, CZ, DW, steelMat);
+  doorFrame(FD, CZ, DW, steelMat);
+  leaf(SD - DW/2, CZ - 0.06, DW - 0.06, -Math.PI * 0.42, woodMat);
+  leaf(MD - DW/2, CZ - 0.06, DW - 0.06, -Math.PI * 0.40, whiteMat);
+  leaf(FD - DW/2, CZ - 0.06, DW - 0.06, -Math.PI * 0.40, whiteMat);
+  doorFrame(PA - 0.0, PDZ, PDW, steelMat);
+  leaf(PA - 0.06, PDZ - PDW/2, PDW - 0.06, Math.PI * 0.46, woodMat);
+
+  /* لوحات الأبواب */
+  const sign = (ar, en, x, y, z, w, accent, ry) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.31), plate(ar, en, w, w * 0.31, accent));
+    p.position.set(x, y, z); p.rotation.y = ry === undefined ? Math.PI : ry; group.add(p);
+  };
+  sign('سكن الأطباء', 'ON-CALL SUITE', SD, 2.46, CZ - 0.03, 1.45, '#7a5c3a');
+  sign('مدخل الزوار', 'VISITOR ENTRANCE', EX, 2.52, Z + 0.03, 1.60, '#2f6f6a', 0);
+
+  /* ================= أوضة النوم ================= */
+  const curtainTex = (() => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 32;
+    const g = c.getContext('2d');
+    for (let i = 0; i < 32; i++){
+      const v = 226 + Math.round(Math.sin(i * 0.9) * 16);
+      g.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 10) + ')';
+      g.fillRect(i * 4, 0, 4, 32);
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1);
+    return t;
+  })();
+  const curtainMat = new THREE.MeshStandardMaterial({ map: curtainTex, roughness: 0.92, side: THREE.DoubleSide });
+  const bedZ = [-4.3, -1.6, 1.1];
+
+  for (const bz of bedZ){
+    /* سرير */
+    box(2.00, 0.16, 0.95, woodDark, -7.90, 0.34, bz, true);
+    for (const lx of [-8.85, -6.95]) for (const lz of [bz - 0.40, bz + 0.40]) bAdd(woodDark, 0.08, 0.26, 0.08, lx, 0.13, lz);
+    box(1.94, 0.16, 0.90, linenMat, -7.90, 0.50, bz, false);
+    box(1.50, 0.10, 0.92, beigeMat, -7.62, 0.60, bz, false);
+    box(0.42, 0.06, 0.86, new THREE.MeshStandardMaterial({ color: 0xe8dcc4, roughness: 0.9 }), -7.02, 0.66, bz, false);
+    box(0.56, 0.14, 0.62, whiteMat, -8.56, 0.62, bz, false);
+    box(0.52, 0.05, 0.58, new THREE.MeshStandardMaterial({ color: 0xeceeee, roughness: 0.9 }), -8.56, 0.70, bz, false);
+    box(0.07, 0.58, 0.95, woodMat, -8.94, 0.62, bz, false);
+    /* ترابيزة + لمبة قراية + بريز */
+    const tz = bz + 0.78;
+    box(0.42, 0.52, 0.42, woodMat, -8.62, 0.26, tz, true);
+    bAdd(woodDark, 0.40, 0.02, 0.40, -8.62, 0.40, tz);
+    bAdd(chromeMat, 0.05, 0.03, 0.05, -8.62, 0.53, tz);
+    cyl(0.02, 0.02, 0.34, 8, chromeMat, -8.62, 0.70, tz);
+    cyl(0.11, 0.15, 0.16, 12, beigeMat, -8.62, 0.90, tz);
+    box(0.10, 0.14, 0.02, whiteMat, -8.97, 1.05, tz, false);
+    bAdd(darkMat, 0.04, 0.04, 0.01, -8.97, 1.05, tz + 0.011);
+  }
+  /* ستارة خصوصية لكل سرير */
+  box(0.05, 0.05, 7.60, steelMat, -7.90, 2.36, -1.60, false);
+  for (const cz2 of [-5.20, -2.95, -0.25, 2.00]){
+    const cu = new THREE.Mesh(new THREE.PlaneGeometry(2.10, 1.95), curtainMat);
+    cu.position.set(-7.90, 1.38, cz2); group.add(cu);
+    for (let k = 0; k < 10; k++) bAdd(steelMat, 0.02, 0.05, 0.03, -8.88 + k * 0.22, 2.33, cz2);
+    for (let k = 0; k < 9; k++) cyl(0.012, 0.012, 0.03, 6, steelMat, -8.85 + k * 0.24, 2.33, cz2, 'x');
+  }
+  /* خزانتين دولاب */
+  for (const wz of [-4.60, -3.10]){
+    box(0.62, 2.10, 1.25, woodMat, PA - 0.34, 1.05, wz, true);
+    box(0.03, 2.00, 0.58, woodDark, PA - 0.66, 1.05, wz - 0.30, false);
+    box(0.03, 2.00, 0.58, woodDark, PA - 0.66, 1.05, wz + 0.30, false);
+    bAdd(chromeMat, 0.04, 0.22, 0.04, PA - 0.70, 1.10, wz - 0.06);
+    bAdd(chromeMat, 0.04, 0.22, 0.04, PA - 0.70, 1.10, wz + 0.06);
+    box(0.66, 0.06, 1.29, woodDark, PA - 0.34, 2.12, wz, false);
+  }
+  /* علاقة معاطف + رف شنطة + مراية طولية + ساعة */
+  cyl(0.03, 0.03, 1.75, 10, chromeMat, -3.95, 0.88, 2.30);
+  cyl(0.22, 0.22, 0.03, 14, steelMat, -3.95, 0.02, 2.30);
+  for (let k = 0; k < 3; k++) bAdd(chromeMat, 0.05, 0.05, 0.16, -3.95, 1.70 - k * 0.18, 2.24);
+  box(0.30, 0.85, 0.10, new THREE.MeshStandardMaterial({ color: 0x4a5a6a, roughness: 0.85 }), -3.90, 1.30, 2.34, false);
+  box(0.80, 0.05, 0.42, woodMat, -4.30, 1.15, -0.30, false);
+  box(0.34, 0.24, 0.62, new THREE.MeshStandardMaterial({ color: 0x3d4a56, roughness: 0.8 }), -4.30, 1.30, -0.30, false);
+  box(0.05, 1.70, 0.70, steelMat, PA - 0.05, 1.10, 0.90, false);
+  box(0.02, 1.58, 0.58, mirrorMat, PA - 0.08, 1.10, 0.90, false);
+  cyl(0.22, 0.22, 0.05, 20, whiteMat, -5.00, 2.45, -Z + 0.12, 'z');
+  cyl(0.19, 0.19, 0.02, 20, new THREE.MeshStandardMaterial({ color: 0xeceeed, roughness: 0.6 }), -5.00, 2.45, -Z + 0.15, 'z');
+  bAdd(darkMat, 0.02, 0.13, 0.01, -5.00, 2.50, -Z + 0.17);
+  bAdd(darkMat, 0.09, 0.02, 0.01, -4.96, 2.45, -Z + 0.17);
+  /* لوحة صغيرة على الباب */
+  sign('أوضة نوم الأطباء', 'ON-CALL BEDROOM', PA + 0.14, 2.46, PDZ, 1.20, '#7a5c3a', Math.PI / 2);
+
+  /* ================= صالة الراحة ================= */
+  const plant = (x, z, s) => {
+    cyl(0.20 * s, 0.24 * s, 0.34 * s, 12, new THREE.MeshStandardMaterial({ color: 0xa8a29a, roughness: 0.8 }), x, 0.17 * s, z);
+    cyl(0.19 * s, 0.19 * s, 0.02, 12, new THREE.MeshStandardMaterial({ color: 0x4a3f33, roughness: 1 }), x, 0.34 * s, z);
+    for (let k = 0; k < 6; k++){
+      const a = k * Math.PI / 3;
+      const lf = new THREE.Mesh(new THREE.SphereGeometry(0.17 * s, 7, 5), new THREE.MeshStandardMaterial({ color: k % 2 ? 0x4f7d4a : 0x5d8c54, roughness: 0.9 }));
+      lf.position.set(x + Math.cos(a) * 0.13 * s, (0.52 + (k % 3) * 0.13) * s, z + Math.sin(a) * 0.13 * s);
+      lf.scale.set(1, 1.25, 1); group.add(lf);
+    }
+  };
+  /* كوزينة صغيرة على الحيطة الشمالية */
+  box(2.30, 0.88, 0.62, woodMat, -2.10, 0.44, -5.68, true);
+  box(2.34, 0.05, 0.66, steelMat, -2.10, 0.90, -5.68, false);
+  for (let k = 0; k < 3; k++) bAdd(woodDark, 0.72, 0.70, 0.02, -2.88 + k * 0.78, 0.44, -5.36);
+  for (let k = 0; k < 3; k++) bAdd(chromeMat, 0.16, 0.03, 0.03, -2.88 + k * 0.78, 0.80, -5.35);
+  box(0.42, 0.02, 0.36, steelMat, -2.60, 0.87, -5.70, false);
+  cyl(0.02, 0.02, 0.30, 8, chromeMat, -2.60, 1.02, -5.86);
+  box(0.30, 0.34, 0.28, darkMat, -1.75, 1.09, -5.70, false);
+  bAdd(steelMat, 0.26, 0.10, 0.02, -1.75, 1.14, -5.55);
+  cyl(0.07, 0.09, 0.20, 10, steelMat, -1.20, 1.00, -5.72);
+  bAdd(chromeMat, 0.02, 0.06, 0.10, -1.10, 1.00, -5.72);
+  for (let k = 0; k < 3; k++) cyl(0.045, 0.038, 0.09, 10, whiteMat, -0.90 + k * 0.11, 0.97, -5.66);
+  box(2.30, 0.68, 0.34, woodMat, -2.10, 1.90, -5.82, false);
+  for (let k = 0; k < 2; k++) bAdd(woodDark, 1.10, 0.64, 0.02, -2.66 + k * 1.14, 1.90, -5.64);
+  box(0.52, 0.30, 0.34, darkMat, -1.20, 1.90, -5.80, false);
+  bAdd(steelMat, 0.34, 0.20, 0.02, -1.20, 1.90, -5.62);
+  /* تلاجة + مبرد مياه */
+  box(0.62, 1.70, 0.62, new THREE.MeshStandardMaterial({ color: 0xe6eaec, roughness: 0.45 }), -0.55, 0.85, -5.66, true);
+  bAdd(darkMat, 0.60, 0.02, 0.02, -0.55, 1.10, -5.35);
+  bAdd(chromeMat, 0.03, 0.34, 0.03, -0.28, 1.40, -5.34);
+  box(0.34, 1.00, 0.34, whiteMat, 0.25, 0.50, -5.68, true);
+  cyl(0.09, 0.09, 0.24, 12, new THREE.MeshStandardMaterial({ color: 0x8fb6c9, transparent: true, opacity: 0.6, roughness: 0.2 }), 0.25, 1.14, -5.68);
+  /* سفرة + 4 كراسي */
+  box(1.50, 0.06, 0.90, woodMat, 1.30, 0.74, -4.60, false);
+  for (const px of [-0.62, 0.62]) for (const pz of [-0.34, 0.34]) bAdd(woodDark, 0.07, 0.72, 0.07, 1.30 + px, 0.37, -4.60 + pz);
+  const chair = (x, z, rot) => {
+    const g2 = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 0.44), woodMat); seat.position.y = 0.45; g2.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.50, 0.05), woodMat); back.position.set(0, 0.72, -0.20); g2.add(back);
+    for (const lx of [-0.18, 0.18]) for (const lz of [-0.18, 0.18]){
+      const lg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.45, 0.04), woodDark); lg.position.set(lx, 0.225, lz); g2.add(lg);
+    }
+    g2.position.set(x, 0, z); g2.rotation.y = rot; group.add(g2);
+    colliders.push({ x1: x - 0.25, z1: z - 0.25, x2: x + 0.25, z2: z + 0.25 });
+  };
+  chair(1.30, -5.35, Math.PI); chair(1.30, -3.85, 0);
+  chair(0.35, -4.60, Math.PI/2); chair(2.25, -4.60, -Math.PI/2);
+  /* كنبة + كرسيين + ترابيزة + تلفزيون */
+  box(2.10, 0.42, 0.85, beigeMat, -2.45, 0.30, -2.20, true);
+  box(2.10, 0.45, 0.18, beigeMat, -3.22, 0.62, -2.20, false);
+  for (const az of [-3.18, -1.22]) box(0.16, 0.34, 0.85, beigeMat, -2.45 + az + 2.20, 0.62, -2.20, false);
+  for (let k = 0; k < 3; k++) box(0.62, 0.14, 0.68, new THREE.MeshStandardMaterial({ color: 0xd9cbb2, roughness: 0.9 }), -3.00 + k * 0.66, 0.58, -2.20, false);
+  const arm = (x, z, rot) => {
+    const g2 = new THREE.Group();
+    const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.40, 0.80), beigeMat); s1.position.y = 0.30; g2.add(s1);
+    const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.52, 0.16), beigeMat); b1.position.set(0, 0.60, -0.32); g2.add(b1);
+    for (const ax of [-0.36, 0.36]){ const a1 = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.24, 0.80), beigeMat); a1.position.set(ax, 0.56, 0); g2.add(a1); }
+    g2.position.set(x, 0, z); g2.rotation.y = rot; group.add(g2);
+    colliders.push({ x1: x - 0.42, z1: z - 0.42, x2: x + 0.42, z2: z + 0.42 });
+  };
+  arm(0.30, -3.10, Math.PI/2); arm(0.30, -1.30, Math.PI/2);
+  box(1.00, 0.06, 0.60, woodDark, -1.35, 0.40, -2.20, false);
+  for (const px of [-0.42, 0.42]) for (const pz of [-0.22, 0.22]) bAdd(woodDark, 0.05, 0.38, 0.05, -1.35 + px, 0.19, -2.20 + pz);
+  box(0.06, 0.90, 1.30, darkMat, PB - 0.06, 1.62, -2.20, false);
+  box(0.02, 0.82, 1.22, new THREE.MeshStandardMaterial({ color: 0x14202a, emissive: 0x2a4a5e, emissiveIntensity: 0.85 }), PB - 0.10, 1.62, -2.20, false);
+  /* رفوف + لوحة إعلانات + نباتات */
+  for (let k = 0; k < 2; k++) box(0.90, 0.04, 0.26, woodMat, 1.90, 1.30 + k * 0.34, -5.86, false);
+  for (let k = 0; k < 4; k++) bAdd(k % 2 ? beigeMat : woodDark, 0.14, 0.24, 0.20, 1.62 + k * 0.18, 1.44, -5.86);
+  const nb = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.68), plateMat(420, 270, (g, cw, ch) => {
+    g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, cw, ch);
+    g.strokeStyle = '#b3a58c'; g.lineWidth = 8; g.strokeRect(4, 4, cw - 8, ch - 8);
+    g.fillStyle = '#7a5c3a'; g.fillRect(0, 0, cw, 30);
+    fitText(g, 'لوحة الإعلانات', 24, 15, '#f4f1e8', cw - 30, cw/2);
+    for (let k = 0; k < 4; k++){ g.fillStyle = k % 2 ? '#dcd3c2' : '#e8e2d4'; g.fillRect(28, 52 + k * 48, cw - 56, 34); }
+  }));
+  nb.position.set(1.90, 1.90, -5.94); group.add(nb);
+  plant(-3.10, -0.10, 1.0); plant(2.10, 2.55, 0.85);
+
+  /* ================= ركن تغيير الملابس ================= */
+  for (let k = 0; k < 2; k++){
+    const lx = -2.90 + k * 1.05;
+    box(0.95, 1.85, 0.45, new THREE.MeshStandardMaterial({ color: 0x8d979b, metalness: 0.3, roughness: 0.5 }), lx, 0.93, 1.85, true);
+    for (let d = 0; d < 2; d++) for (let r = 0; r < 2; r++){
+      bAdd(new THREE.MeshStandardMaterial({ color: 0xa4adb1, metalness: 0.3, roughness: 0.5 }), 0.42, 0.40, 0.02, lx - 0.22 + d * 0.45, 0.45 + r * 0.45, 1.62);
+      bAdd(darkMat, 0.14, 0.02, 0.02, lx - 0.22 + d * 0.45, 0.62 + r * 0.45, 1.60);
+      bAdd(greenL, 0.02, 0.02, 0.01, lx + 0.10 + d * 0.02, 0.86 + r * 0.02, 1.60);
+    }
+    box(0.99, 0.05, 0.49, steelMat, lx, 1.87, 1.85, false);
+  }
+  for (const bz of [1.10, 2.05]) box(1.50, 0.42, 0.38, woodMat, -1.20, 0.21, bz, true);
+  for (const bz of [1.10, 2.05]) bAdd(woodDark, 1.46, 0.04, 0.34, -1.20, 0.44, bz);
+  for (let k = 0; k < 4; k++) bAdd(chromeMat, 0.05, 0.05, 0.14, 1.20 + k * 0.28, 1.68, PB - 0.16);
+  box(0.05, 1.55, 0.55, steelMat, PB - 0.05, 1.05, 2.60, false);
+  box(0.02, 1.45, 0.45, new THREE.MeshStandardMaterial({ color: 0xdfeaee, metalness: 0.6, roughness: 0.12 }), PB - 0.08, 1.05, 2.60, false);
+  box(0.90, 0.30, 0.40, woodDark, 1.90, 0.15, 1.30, true);
+  for (let k = 0; k < 3; k++) bAdd(woodMat, 0.86, 0.02, 0.36, 1.90, 0.18 + k * 0.09, 1.30);
+  box(0.34, 0.50, 0.30, new THREE.MeshStandardMaterial({ color: 0x9aa3a8, roughness: 0.8 }), 0.55, 0.25, 2.62, true);
+  /* مكتب جدول المناوبات */
+  box(1.20, 0.05, 0.60, woodMat, 0.90, 0.74, 2.55, false);
+  for (const px of [-0.55, 0.55]) for (const pz of [-0.25, 0.25]) bAdd(steelMat, 0.05, 0.72, 0.05, 0.90 + px, 0.36, 2.55 + pz);
+  box(0.50, 0.32, 0.04, darkMat, 0.90, 1.02, 2.72, false);
+  box(0.44, 0.26, 0.02, new THREE.MeshStandardMaterial({ color: 0x14202a, emissive: 0x2a4a5e, emissiveIntensity: 0.85 }), 0.90, 1.02, 2.70, false);
+  bAdd(darkMat, 0.30, 0.02, 0.12, 0.90, 0.78, 2.45);
+  cyl(0.20, 0.22, 0.07, 14, new THREE.MeshStandardMaterial({ color: 0x39434a, roughness: 0.8 }), 0.90, 0.46, 2.05);
+  cyl(0.035, 0.035, 0.38, 8, steelMat, 0.90, 0.25, 2.05);
+  box(0.36, 0.40, 0.06, new THREE.MeshStandardMaterial({ color: 0x39434a, roughness: 0.8 }), 0.90, 0.72, 1.86, false);
+  colliders.push({ x1: 0.25, z1: 2.20, x2: 1.55, z2: 2.90 });
+
+  /* ================= دورات المياه ================= */
+  const toilet = (x, z, rot) => {
+    const g2 = new THREE.Group();
+    const pan = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.40, 0.50), ceramic); pan.position.set(0, 0.20, 0.10); g2.add(pan);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.10, 14), ceramic); bowl.position.set(0, 0.42, 0.12); bowl.scale.set(1, 1, 1.25); g2.add(bowl);
+    const seat = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.03, 6, 14), whiteMat); seat.rotation.x = Math.PI/2; seat.position.set(0, 0.47, 0.12); seat.scale.set(1, 1.25, 1); g2.add(seat);
+    const cis = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.36, 0.18), ceramic); cis.position.set(0, 0.62, -0.22); g2.add(cis);
+    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10), chromeMat); btn.position.set(0, 0.81, -0.22); g2.add(btn);
+    g2.position.set(x, 0, z); g2.rotation.y = rot; group.add(g2);
+  };
+  const basin = (x, z, rot) => {
+    const g2 = new THREE.Group();
+    const cnt = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.09, 0.46), ceramic); cnt.position.set(0, 0.82, 0); g2.add(cnt);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.12, 0.16, 14), whiteMat); bowl.position.set(0, 0.74, 0.02); g2.add(bowl);
+    const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 8), chromeMat); tap.position.set(0, 0.94, -0.14); g2.add(tap);
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.14), chromeMat); sp.position.set(0, 1.04, -0.07); g2.add(sp);
+    const mir = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.72, 0.03), mirrorMat); mir.position.set(0, 1.55, -0.23); g2.add(mir);
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.74, 0.03), darkMat); fr.position.set(0, 1.55, -0.26); g2.add(fr);
+    const soap = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.09), whiteMat); soap.position.set(0.52, 1.15, -0.18); g2.add(soap);
+    const pt = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.12), steelMat); pt.position.set(-0.55, 1.25, -0.18); g2.add(pt);
+    g2.position.set(x, 0, z); g2.rotation.y = rot; group.add(g2);
+  };
+  const cubicleRow = (x0, n, pitch, zBack, depth, h, doorW) => {
+    for (let i = 0; i < n; i++){
+      const cx0 = x0 + i * pitch, cx1 = cx0 + pitch;
+      box(0.04, h, depth, partitionMat, cx0, h/2, zBack + depth/2, false);
+      box(0.04, h, depth, partitionMat, cx1, h/2, zBack + depth/2, false);
+      box(0.04, h, 0.05, partitionMat, cx0, h/2, zBack + 0.02, false);
+      const restW = pitch - doorW;
+      box(restW, h - 0.16, 0.04, partitionMat, cx0 + doorW + restW/2, 0.16 + (h - 0.16)/2, zBack + depth, false);
+      box(doorW - 0.03, h - 0.16, 0.035, partitionMat, cx0 + doorW/2, 0.16 + (h - 0.16)/2, zBack + depth - 0.04, false);
+      bAdd(chromeMat, 0.03, 0.14, 0.03, cx0 + doorW - 0.08, 1.10, zBack + depth - 0.07);
+      bAdd(chromeMat, 0.10, 0.03, 0.03, cx0 + 0.08, 1.76, zBack + depth - 0.10);
+      toilet(cx0 + pitch/2, zBack + 0.42, 0);
+    }
+  };
+  const ventFan = (x, z) => {
+    cyl(0.16, 0.16, 0.10, 14, steelMat, x, H - 0.06, z);
+    for (let k = 0; k < 5; k++) bAdd(darkMat, 0.30, 0.02, 0.03, x, H - 0.11, z - 0.10 + k * 0.05);
+  };
+  const drain = (x, z) => {
+    box(0.20, 0.01, 0.20, steelMat, x, 0.012, z, false);
+    for (let k = 0; k < 4; k++) bAdd(darkMat, 0.16, 0.012, 0.015, x, 0.02, z - 0.06 + k * 0.04);
+  };
+
+  /* --- حمام الرجال --- */
+  cubicleRow(2.68, 3, 0.95, -6.0, 1.50, 2.00, 0.60);
+  /* كابينة مجهزة */
+  box(0.04, 2.00, 1.90, partitionMat, 2.68, 1.00, 1.75, false);
+  box(0.04, 2.00, 1.90, partitionMat, 4.42, 1.00, 1.75, false);
+  box(1.78, 2.00, 0.04, partitionMat, 3.55, 1.00, 0.80, false);
+  box(0.55, 1.84, 0.035, partitionMat, 4.02, 1.00, 2.70, false);
+  box(0.60, 1.84, 0.035, partitionMat, 2.98, 1.00, 2.70, false);
+  box(0.66, 0.16, 0.04, partitionMat, 3.55, 1.92, 2.70, false);
+  toilet(3.30, 1.30, 0);
+  bAdd(chromeMat, 0.04, 0.04, 0.80, 2.80, 0.78, 1.60);
+  bAdd(chromeMat, 0.04, 0.04, 0.80, 4.30, 0.78, 1.60);
+  bAdd(chromeMat, 0.04, 0.60, 0.04, 2.80, 0.50, 1.22);
+  bAdd(chromeMat, 0.04, 0.60, 0.04, 4.30, 0.50, 1.22);
+  cyl(0.012, 0.012, 1.30, 6, new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.8 }), 4.10, 1.35, 1.30);
+  box(0.05, 0.12, 0.05, redL, 4.10, 0.66, 1.30, false);
+  sign('دورة مياه مجهزة', 'ACCESSIBLE', 3.55, 2.14, 2.66, 1.05, '#2f6f6a');
+  /* مباول + أحواض + مجفف */
+  for (const uz of [-2.60, -3.40]){
+    box(0.34, 0.50, 0.30, ceramic, PB + 0.18, 1.02, uz, false);
+    box(0.36, 0.06, 0.32, whiteMat, PB + 0.18, 1.30, uz, false);
+    cyl(0.05, 0.05, 0.10, 10, chromeMat, PB + 0.18, 1.36, uz);
+    cyl(0.02, 0.02, 0.50, 8, chromeMat, PB + 0.10, 1.20, uz);
+  }
+  for (const bz of [-0.95, 0.25, 1.45]) basin(PM - 0.02, bz, -Math.PI/2);
+  box(0.16, 0.30, 0.22, steelMat, PB + 0.10, 1.30, 1.15, false);
+  box(0.06, 0.40, 0.06, redL, PB + 0.08, 0.30, 2.30, false);
+  ventFan(4.05, -1.00); drain(4.60, 1.00); drain(3.00, -3.00);
+
+  /* --- حمام النساء --- */
+  cubicleRow(5.70, 4, 0.82, -6.0, 1.50, 2.00, 0.55);
+  for (let i = 0; i < 4; i++) box(0.20, 0.36, 0.16, new THREE.MeshStandardMaterial({ color: 0xc9b0b0, roughness: 0.7 }), 5.70 + i * 0.82 + 0.41, 0.22, -5.60, false);
+  for (const bz of [-1.40, -0.50, 0.40]) basin(X - 0.02, bz, -Math.PI/2);
+  box(0.16, 0.30, 0.22, steelMat, X - 0.10, 1.30, 1.15, false);
+  box(0.20, 0.36, 0.16, new THREE.MeshStandardMaterial({ color: 0xc9b0b0, roughness: 0.7 }), 8.40, 0.22, 2.30, false);
+  box(0.06, 0.40, 0.06, redL, X - 0.08, 0.30, 2.30, false);
+  ventFan(7.30, -1.00); drain(7.90, 1.00); drain(6.20, -3.00);
+  sign('دورات المياه — سيدات', 'WOMEN', 7.30, 2.46, CZ - 0.03, 1.30, '#8d3b6a');
+  sign('دورات المياه — رجال', 'MEN', 4.00, 2.46, CZ - 0.03, 1.20, '#2f5f8d');
+
+  /* ================= الكوريدور ================= */
+  for (const sx of [-7.6, 0.0, 7.6]) box(1.40, 0.06, 0.34, new THREE.MeshStandardMaterial({ color: 0xf2f5f6, roughness: 0.7 }), sx, 1.42, CZ + 0.28, false);
+  for (const sx of [-7.6, 0.0, 7.6]) for (const px of [-0.62, 0.62]) box(0.06, 0.36, 0.30, steelMat, sx + px, 1.24, CZ + 0.28, false);
+  plant(-8.30, 4.90, 1.05); plant(8.30, 4.90, 1.05);
+  box(1.10, 0.16, 0.42, woodMat, 1.90, 0.42, 4.75, false);
+  for (const px of [-0.45, 0.45]) box(0.10, 0.34, 0.36, steelMat, 1.90 + px, 0.21, 4.75, false);
+  const dir = new THREE.Mesh(new THREE.PlaneGeometry(1.30, 0.36), plateMat(512, 150, (g, cw, ch) => {
+    g.fillStyle = '#eef2f3'; g.fillRect(0, 0, cw, ch);
+    g.fillStyle = '#2f6f6a'; g.fillRect(0, 0, cw, 12);
+    g.strokeStyle = '#8d979b'; g.lineWidth = 6; g.strokeRect(3, 3, cw - 6, ch - 6);
+    fitText(g, 'دورات المياه ←', 52, 62, '#1d2a31', cw - 40, cw/2);
+    fitText(g, 'RESTROOMS', 32, 112, '#4d5c63', cw - 40, cw/2);
+  }));
+  dir.position.set(5.6, 2.55, CZ + 0.02); group.add(dir);
+  for (let k = 0; k < 2; k++) cyl(0.012, 0.012, 0.28, 6, steelMat, 5.0 + k * 1.2, 2.86, CZ + 0.02);
+  /* وزنات الحيطان */
+  for (let x = -X + 0.6; x < X - 0.4; x += 1.2) bAdd(woodDark, 1.18, 0.09, 0.02, x, 0.05, Z - 0.11);
+  for (let x = -X + 0.6; x < X - 0.4; x += 1.2) bAdd(woodDark, 1.18, 0.09, 0.02, x, 0.05, CZ + 0.11);
+
+  bFlush();
+
+  /* ---- إضاءة ---- */
+  const panelMat = new THREE.MeshStandardMaterial({ color: 0xfdfaf3, emissive: 0xfbf2e2, emissiveIntensity: 0.75, roughness: 0.5 });
+  const panelBath = new THREE.MeshStandardMaterial({ color: 0xf8fcff, emissive: 0xf2f8ff, emissiveIntensity: 0.85, roughness: 0.5 });
+  for (const px of [-7.4, -5.2]) box(1.10, 0.04, 0.50, panelMat, px, H - 0.05, -2.0, false);
+  for (const px of [-2.0, 0.6]) box(1.10, 0.04, 0.50, panelMat, px, H - 0.05, -2.6, false);
+  box(1.00, 0.04, 0.46, panelMat, -1.2, H - 0.05, 1.9, false);
+  for (const bx of [4.05, 7.30]) for (const bz of [-3.2, 0.6]) box(1.00, 0.04, 0.46, panelBath, bx, H - 0.05, bz, false);
+  for (const cx of [-6.0, 0.0, 6.0]) box(1.20, 0.04, 0.50, panelBath, cx, H - 0.05, 4.5, false);
+
+  const P = (c, i, d, x, y, z) => { const l = new THREE.PointLight(c, i, d, 1.9); l.position.set(x, y, z); scene.add(l); lights.push(l); };
+  P(0xffe9c8, 0.55, 9, -6.3, 2.45, -2.2);
+  P(0xffe9c8, 0.50, 8, -8.0, 2.45, 1.0);
+  P(0xfff0d8, 0.55, 9, -0.8, 2.45, -2.4);
+  P(0xfff0d8, 0.40, 7, -1.2, 2.45, 1.9);
+  P(0xf4fbff, 0.60, 8, 4.0, 2.45, -1.0);
+  P(0xf4fbff, 0.60, 8, 7.3, 2.45, -1.0);
+  P(0xf6f9ff, 0.40, 9, 0.0, 2.45, 4.5);
+  const amb = new THREE.AmbientLight(0xe6e2da, 0.48); scene.add(amb); lights.push(amb);
+
+  return {
+    colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
+    bedTops: [], showroomItems: [], room: 'oncall', roomDef, shadowLight: null, group, time: 0,
+    update(dt){ this.time += dt; },
+    dispose(){
+      scene.remove(group); scene.remove(amb);
+      for (const l of lights) scene.remove(l);
+      scene.background = null;
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+    },
+  };
+}
+
 export async function buildShowroom({ scene, quality, room = 'furniture', renderer }){
   const roomDef = ROOMS[room] || ROOMS.furniture;
   if (room === 'exterior') return await buildExterior({ scene, quality, roomDef, renderer });
@@ -6050,6 +6589,7 @@ export async function buildShowroom({ scene, quality, room = 'furniture', render
   if (room === 'er') return await buildER({ scene, quality, roomDef });
   if (room === 'laundry') return await buildLaundry({ scene, quality, roomDef });
   if (room === 'technical') return await buildTechnical({ scene, quality, roomDef });
+  if (room === 'oncall') return await buildOncall({ scene, quality, roomDef });
   const group = new THREE.Group();
   scene.add(group);
 
