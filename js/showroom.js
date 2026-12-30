@@ -9569,7 +9569,15 @@ async function buildWard1({ scene, quality, roomDef }){
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x35383a, roughness: 0.72 });
   const frameMat  = new THREE.MeshStandardMaterial({ color: 0xe6e8e4, roughness: 0.55 });
   const castorMat = new THREE.MeshStandardMaterial({ color: 0xc4cbcf, roughness: 0.55, emissive: 0x2e3336, emissiveIntensity: 0.55 });
-  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0xf6f2e8, roughness: 0.88, emissive: 0x322d24, emissiveIntensity: 0.42 });
+  const bedShadowMat = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const rg = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+    rg.addColorStop(0, 'rgba(0,0,0,0.66)'); rg.addColorStop(0.55, 'rgba(0,0,0,0.30)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+    return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
+  })();
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x9c9382, roughness: 0.68, emissive: 0x000000, emissiveIntensity: 0 });
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xf7f8f5, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfbfcf9, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xa9bcc6, roughness: 0.95 });
@@ -9581,7 +9589,7 @@ async function buildWard1({ scene, quality, roomDef }){
   const potMat    = new THREE.MeshStandardMaterial({ color: 0xcfc7b8, roughness: 0.9 });
   const greenMat  = new THREE.MeshStandardMaterial({ color: 0x557a4e, roughness: 0.85 });
   const greenDk   = new THREE.MeshStandardMaterial({ color: 0x3c5c39, roughness: 0.85 });
-  const curtMat   = new THREE.MeshStandardMaterial({ color: 0xa8bcc4, roughness: 0.96, side: THREE.DoubleSide });
+  const curtMat   = new THREE.MeshStandardMaterial({ color: 0xe9eef0, roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.72 });
 
   const plateMat = (cw, ch, draw) => {
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
@@ -9740,6 +9748,7 @@ async function buildWard1({ scene, quality, roomDef }){
     const dir = -side;
     const headZ = side * (ZI - 0.10);
     const BL = 1.95, BW = 0.95, cz = headZ + dir * (BL / 2);
+    box(BW + 0.62, 0.002, BL + 0.62, bedShadowMat, bx, 0.008, cz, false);
     box(BW, 0.20, BL, bedFrameMat, bx, 0.50, cz, false);
     box(BW - 0.08, 0.16, BL - 0.10, sheetMat, bx, 0.68, cz, false);
     box(BW - 0.14, 0.09, BL - 0.30, sheetMat, bx, 0.79, cz + dir * 0.06, false);
@@ -9776,7 +9785,7 @@ async function buildWard1({ scene, quality, roomDef }){
     box(0.05, 0.05, 2.20, steelBr, bx - 0.78, 2.10, headZ + dir * 1.10, false);
     box(1.65, 0.05, 0.05, steelBr, bx - 0.02, 2.10, headZ + dir * 0.03, false);
     for (let k = 0; k < 5; k++)
-      box(0.07, 1.70, 0.19, curtMat, bx - 0.78, 1.25, headZ + dir * (0.22 + k * 0.19), false);
+      box(0.035, 1.70, 0.19, curtMat, bx - 0.78, 1.25, headZ + dir * (0.22 + k * 0.19), false);
     /* مضخة محاليل */
     cyl(0.018, 0.018, 1.62, 6, chromeMat, bx + 0.66, 0.81, headZ + dir * 0.20, 'y');
     box(0.16, 0.24, 0.05, new THREE.MeshStandardMaterial({ color: 0xdfe9ef, transparent: true, opacity: 0.75, roughness: 0.4 }), bx + 0.66, 1.50, headZ + dir * 0.20, false);
@@ -9963,9 +9972,13 @@ async function buildWard1({ scene, quality, roomDef }){
   P(0xfff8ee, 0.60, 14, 3.0, 2.70, 0.0);
   P(0xfff8ee, 0.50, 12, -8.0, 2.70, 2.50);
   P(0xfff8ee, 0.50, 12, 7.5, 2.70, 0.0);
-  const amb = new THREE.AmbientLight(0xf4f1e9, 0.68); scene.add(amb); lights.push(amb);
+  const amb = new THREE.AmbientLight(0xf4f1e9, 0.14); scene.add(amb); lights.push(amb);
 
   /* ---- دمج ---- */
+  /* البيئة العامة (IBL) كانت بترفع كل الأسطح لدرجة مسح الضل — نقللها في أوضة العرض */
+  { const seen = new Set();
+    group.traverse(o => { if (o.isMesh && o.material && !seen.has(o.material)){ seen.add(o.material);
+      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.18; } }); }
   const mergeAll = () => {
     const byMat = new Map(); const all = [];
     group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type !== 'PlaneGeometry') all.push(o); });
@@ -10064,7 +10077,15 @@ async function buildWard2({ scene, quality, roomDef }){
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x35383a, roughness: 0.72 });
   const frameMat  = new THREE.MeshStandardMaterial({ color: 0xe6e8e4, roughness: 0.55 });
   const castorMat = new THREE.MeshStandardMaterial({ color: 0xc4cbcf, roughness: 0.55, emissive: 0x2e3336, emissiveIntensity: 0.55 });
-  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0xf6f2e8, roughness: 0.88, emissive: 0x322d24, emissiveIntensity: 0.42 });
+  const bedShadowMat = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const rg = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+    rg.addColorStop(0, 'rgba(0,0,0,0.66)'); rg.addColorStop(0.55, 'rgba(0,0,0,0.30)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+    return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
+  })();
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x9c9382, roughness: 0.68, emissive: 0x000000, emissiveIntensity: 0 });
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xf7f8f5, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfbfcf9, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xb3c6b6, roughness: 0.95 });
@@ -10076,7 +10097,7 @@ async function buildWard2({ scene, quality, roomDef }){
   const potMat    = new THREE.MeshStandardMaterial({ color: 0xcfc7b8, roughness: 0.9 });
   const greenMat  = new THREE.MeshStandardMaterial({ color: 0x557a4e, roughness: 0.85 });
   const greenDk   = new THREE.MeshStandardMaterial({ color: 0x3c5c39, roughness: 0.85 });
-  const curtMat   = new THREE.MeshStandardMaterial({ color: 0xd2dee2, roughness: 0.96, side: THREE.DoubleSide, emissive: 0x1b2428, emissiveIntensity: 0.45 });
+  const curtMat   = new THREE.MeshStandardMaterial({ color: 0xe9eef0, roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.72 });
 
   const plateMat = (cw, ch, draw) => {
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
@@ -10233,6 +10254,7 @@ async function buildWard2({ scene, quality, roomDef }){
     const dir = -side;
     const headZ = side * (ZI - 0.10);
     const BL = 1.95, BW = 0.95, cz = headZ + dir * (BL / 2);
+    box(BW + 0.62, 0.002, BL + 0.62, bedShadowMat, bx, 0.008, cz, false);
     box(BW, 0.20, BL, bedFrameMat, bx, 0.50, cz, false);
     box(BW - 0.08, 0.16, BL - 0.10, sheetMat, bx, 0.68, cz, false);
     box(BW - 0.14, 0.09, BL - 0.30, sheetMat, bx, 0.79, cz + dir * 0.06, false);
@@ -10269,7 +10291,7 @@ async function buildWard2({ scene, quality, roomDef }){
     box(0.05, 0.05, 2.20, steelBr, bx - 0.78, 2.10, headZ + dir * 1.10, false);
     box(1.65, 0.05, 0.05, steelBr, bx - 0.02, 2.10, headZ + dir * 0.03, false);
     for (let k = 0; k < 5; k++)
-      box(0.07, 1.70, 0.19, curtMat, bx - 0.78, 1.25, headZ + dir * (0.22 + k * 0.19), false);
+      box(0.035, 1.70, 0.19, curtMat, bx - 0.78, 1.25, headZ + dir * (0.22 + k * 0.19), false);
     /* مضخة محاليل */
     cyl(0.018, 0.018, 1.62, 6, chromeMat, bx + 0.66, 0.81, headZ + dir * 0.20, 'y');
     box(0.16, 0.24, 0.05, new THREE.MeshStandardMaterial({ color: 0xdfe9ef, transparent: true, opacity: 0.75, roughness: 0.4 }), bx + 0.66, 1.50, headZ + dir * 0.20, false);
@@ -10512,9 +10534,13 @@ async function buildWard2({ scene, quality, roomDef }){
   P(0xfff8ee, 0.58, 15, 2.6, 2.70, -3.0);
   P(0xfff8ee, 0.58, 15, 2.6, 2.70, 3.0);
   P(0xfff8ee, 0.40, 10, -7.4, 2.60, 0.0);
-  const amb = new THREE.AmbientLight(0xf4f1e9, 0.68); scene.add(amb); lights.push(amb);
+  const amb = new THREE.AmbientLight(0xf4f1e9, 0.14); scene.add(amb); lights.push(amb);
 
   /* ---- دمج ---- */
+  /* البيئة العامة (IBL) كانت بترفع كل الأسطح لدرجة مسح الضل — نقللها في أوضة العرض */
+  { const seen = new Set();
+    group.traverse(o => { if (o.isMesh && o.material && !seen.has(o.material)){ seen.add(o.material);
+      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.18; } }); }
   const mergeAll = () => {
     const byMat = new Map(); const all = [];
     group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type !== 'PlaneGeometry') all.push(o); });
@@ -10613,9 +10639,17 @@ async function buildWard5({ scene, quality, roomDef }){
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x3a3b3c, roughness: 0.72 });
   const frameMat  = new THREE.MeshStandardMaterial({ color: 0xece8df, roughness: 0.55 });
   const castorMat = new THREE.MeshStandardMaterial({ color: 0xc4cbcf, roughness: 0.55, emissive: 0x2e3336, emissiveIntensity: 0.55 });
-  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0xf6f2e8, roughness: 0.88, emissive: 0x322d24, emissiveIntensity: 0.42 });
-  const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xfaf8f3, roughness: 0.9 });
-  const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfdfcf8, roughness: 0.92 });
+  const bedShadowMat = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const rg = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+    rg.addColorStop(0, 'rgba(0,0,0,0.66)'); rg.addColorStop(0.55, 'rgba(0,0,0,0.30)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+    return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
+  })();
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x9c9382, roughness: 0.68, emissive: 0x000000, emissiveIntensity: 0 });
+  const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xe6e1d3, roughness: 0.9 });
+  const pillowMat = new THREE.MeshStandardMaterial({ color: 0xeae5d8, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xd2b096, roughness: 0.95 });
   const woodMat   = new THREE.MeshStandardMaterial({ color: 0xe0cfb4, roughness: 0.72 });
   const woodDk    = new THREE.MeshStandardMaterial({ color: 0xbfa88a, roughness: 0.75 });
@@ -10625,7 +10659,7 @@ async function buildWard5({ scene, quality, roomDef }){
   const potMat    = new THREE.MeshStandardMaterial({ color: 0xd4cbb9, roughness: 0.9 });
   const greenMat  = new THREE.MeshStandardMaterial({ color: 0x5c7f54, roughness: 0.85 });
   const greenDk   = new THREE.MeshStandardMaterial({ color: 0x42613e, roughness: 0.85 });
-  const curtMat   = new THREE.MeshStandardMaterial({ color: 0xe9dccb, roughness: 0.96, side: THREE.DoubleSide, emissive: 0x241f18, emissiveIntensity: 0.45 });
+  const curtMat   = new THREE.MeshStandardMaterial({ color: 0xe9eef0, roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.72 });
 
   const plateMat = (cw, ch, draw) => {
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
@@ -10833,6 +10867,7 @@ async function buildWard5({ scene, quality, roomDef }){
     const dir = -side;
     const headZ = side * (ZI - 0.10);
     const BL = 1.95, BW = 0.95, cz = headZ + dir * (BL / 2);
+    box(BW + 0.62, 0.002, BL + 0.62, bedShadowMat, bx, 0.008, cz, false);
     box(BW, 0.20, BL, bedFrameMat, bx, 0.50, cz, false);
     box(BW - 0.08, 0.16, BL - 0.10, sheetMat, bx, 0.68, cz, false);
     box(BW - 0.14, 0.09, BL - 0.30, sheetMat, bx, 0.79, cz + dir * 0.06, false);
@@ -10865,7 +10900,7 @@ async function buildWard5({ scene, quality, roomDef }){
     box(0.05, 0.05, 2.20, steelBr, bx - 0.78, 2.10, headZ + dir * 1.10, false);
     box(1.65, 0.05, 0.05, steelBr, bx - 0.02, 2.10, headZ + dir * 0.03, false);
     for (let k = 0; k < 5; k++)
-      box(0.07, 1.70, 0.19, curtMat, bx - 0.78, 1.25, headZ + dir * (0.22 + k * 0.19), false);
+      box(0.035, 1.70, 0.19, curtMat, bx - 0.78, 1.25, headZ + dir * (0.22 + k * 0.19), false);
     cyl(0.018, 0.018, 1.62, 6, chromeMat, bx + 0.66, 0.81, headZ + dir * 0.20, 'y');
     box(0.16, 0.24, 0.05, new THREE.MeshStandardMaterial({ color: 0xe3ecef, transparent: true, opacity: 0.75, roughness: 0.4 }), bx + 0.66, 1.50, headZ + dir * 0.20, false);
   };
@@ -10992,9 +11027,13 @@ async function buildWard5({ scene, quality, roomDef }){
   P(0xfff2e2, 0.56, 15, 3.4, 2.70, 3.0);
   P(0xfff2e2, 0.46, 11, -7.4, 2.65, -4.4);
   P(0xfff2e2, 0.40, 10, 6.60, 2.60, 4.40);
-  const amb = new THREE.AmbientLight(0xf6efe3, 0.66); scene.add(amb); lights.push(amb);
+  const amb = new THREE.AmbientLight(0xf6efe3, 0.14); scene.add(amb); lights.push(amb);
 
   /* ---- دمج ---- */
+  /* البيئة العامة (IBL) كانت بترفع كل الأسطح لدرجة مسح الضل — نقللها في أوضة العرض */
+  { const seen = new Set();
+    group.traverse(o => { if (o.isMesh && o.material && !seen.has(o.material)){ seen.add(o.material);
+      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.18; } }); }
   const mergeAll = () => {
     const byMat = new Map(); const all = [];
     group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type !== 'PlaneGeometry') all.push(o); });
@@ -11093,10 +11132,18 @@ async function buildWard6({ scene, quality, roomDef }){
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x3a3b3c, roughness: 0.72 });
   const frameMat  = new THREE.MeshStandardMaterial({ color: 0xece8df, roughness: 0.55 });
   const castorMat = new THREE.MeshStandardMaterial({ color: 0xc4cbcf, roughness: 0.55, emissive: 0x2e3336, emissiveIntensity: 0.55 });
-  const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xfaf8f3, roughness: 0.9 });
-  const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfdfcf8, roughness: 0.92 });
+  const bedShadowMat = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const rg = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+    rg.addColorStop(0, 'rgba(0,0,0,0.66)'); rg.addColorStop(0.55, 'rgba(0,0,0,0.30)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+    return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
+  })();
+  const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xe6e1d3, roughness: 0.9 });
+  const pillowMat = new THREE.MeshStandardMaterial({ color: 0xeae5d8, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xd2b096, roughness: 0.95 });
-  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0xf6f2e8, roughness: 0.88, emissive: 0x322d24, emissiveIntensity: 0.42 });
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x9c9382, roughness: 0.68, emissive: 0x000000, emissiveIntensity: 0 });
   const woodMat   = new THREE.MeshStandardMaterial({ color: 0xe0cfb4, roughness: 0.72 });
   const woodDk    = new THREE.MeshStandardMaterial({ color: 0xbfa88a, roughness: 0.75 });
   const paperMat  = new THREE.MeshStandardMaterial({ color: 0xfdfbf6, roughness: 0.95 });
@@ -11105,7 +11152,7 @@ async function buildWard6({ scene, quality, roomDef }){
   const potMat    = new THREE.MeshStandardMaterial({ color: 0xd4cbb9, roughness: 0.9 });
   const greenMat  = new THREE.MeshStandardMaterial({ color: 0x5c7f54, roughness: 0.85 });
   const greenDk   = new THREE.MeshStandardMaterial({ color: 0x42613e, roughness: 0.85 });
-  const curtMat   = new THREE.MeshStandardMaterial({ color: 0xe9dccb, roughness: 0.96, side: THREE.DoubleSide, emissive: 0x241f18, emissiveIntensity: 0.45 });
+  const curtMat   = new THREE.MeshStandardMaterial({ color: 0xe9eef0, roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.72 });
 
   const plateMat = (cw, ch, draw) => {
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
@@ -11326,6 +11373,7 @@ async function buildWard6({ scene, quality, roomDef }){
     const dir = -side;
     const headZ = side * (ZI - 0.10);
     const BL = 1.95, BW = 0.95, cz = headZ + dir * (BL / 2);
+    box(BW + 0.62, 0.002, BL + 0.62, bedShadowMat, bx, 0.008, cz, false);
     box(BW, 0.20, BL, bedFrameMat, bx, 0.50, cz, false);
     box(BW - 0.08, 0.16, BL - 0.10, sheetMat, bx, 0.68, cz, false);
     box(BW - 0.14, 0.09, BL - 0.30, sheetMat, bx, 0.79, cz + dir * 0.06, false);
@@ -11358,7 +11406,7 @@ async function buildWard6({ scene, quality, roomDef }){
     box(0.05, 0.05, 2.20, steelBr, bx - 0.78, 2.10, headZ + dir * 1.10, false);
     box(1.65, 0.05, 0.05, steelBr, bx - 0.02, 2.10, headZ + dir * 0.03, false);
     for (let k = 0; k < 5; k++)
-      box(0.07, 1.70, 0.19, curtMat, bx - 0.78, 1.25, headZ + dir * (0.22 + k * 0.19), false);
+      box(0.035, 1.70, 0.19, curtMat, bx - 0.78, 1.25, headZ + dir * (0.22 + k * 0.19), false);
     cyl(0.018, 0.018, 1.62, 6, chromeMat, bx + 0.66, 0.81, headZ + dir * 0.20, 'y');
     box(0.16, 0.24, 0.05, new THREE.MeshStandardMaterial({ color: 0xe3ecef, transparent: true, opacity: 0.75, roughness: 0.4 }), bx + 0.66, 1.50, headZ + dir * 0.20, false);
   };
@@ -11500,9 +11548,13 @@ async function buildWard6({ scene, quality, roomDef }){
   P(0xfff0dc, 0.42, 9, -8.00, 2.60, -0.80);
   P(0xfff2e2, 0.46, 11, -7.4, 2.65, -4.4);
   P(0xfff2e2, 0.40, 10, 6.60, 2.60, 4.40);
-  const amb = new THREE.AmbientLight(0xf6efe3, 0.66); scene.add(amb); lights.push(amb);
+  const amb = new THREE.AmbientLight(0xf6efe3, 0.14); scene.add(amb); lights.push(amb);
 
   /* ---- دمج ---- */
+  /* البيئة العامة (IBL) كانت بترفع كل الأسطح لدرجة مسح الضل — نقللها في أوضة العرض */
+  { const seen = new Set();
+    group.traverse(o => { if (o.isMesh && o.material && !seen.has(o.material)){ seen.add(o.material);
+      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.18; } }); }
   const mergeAll = () => {
     const byMat = new Map(); const all = [];
     group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type !== 'PlaneGeometry') all.push(o); });
@@ -11593,28 +11645,36 @@ async function buildWard3({ scene, quality, roomDef }){
   };
 
   /* ---- مواد دافية (جناح نسائي) ---- */
-  const wallWhite = new THREE.MeshStandardMaterial({ color: 0xe2e8eb, roughness: 0.95 });
-  const sandMat   = new THREE.MeshStandardMaterial({ color: 0x8195a0, roughness: 0.93 });
-  const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xdde3e6, roughness: 0.98 });
+  const wallWhite = new THREE.MeshStandardMaterial({ color: 0xc3cfd6, roughness: 0.95 });
+  const sandMat   = new THREE.MeshStandardMaterial({ color: 0x5d7181, roughness: 0.93 });
+  const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xc2ccd2, roughness: 0.98 });
   const steelMat  = new THREE.MeshStandardMaterial({ color: 0xc9cdcf, metalness: 0.12, roughness: 0.45 });
   const steelBr   = new THREE.MeshStandardMaterial({ color: 0xe2e6e8, metalness: 0.15, roughness: 0.38 });
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeceff0, metalness: 0.2, roughness: 0.28 });
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x3a3b3c, roughness: 0.72 });
   const frameMat  = new THREE.MeshStandardMaterial({ color: 0xece8df, roughness: 0.55 });
   const castorMat = new THREE.MeshStandardMaterial({ color: 0xc4cbcf, roughness: 0.55, emissive: 0x2e3336, emissiveIntensity: 0.55 });
-  const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xfaf8f3, roughness: 0.9 });
-  const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfdfcf8, roughness: 0.92 });
-  const blanketMat= new THREE.MeshStandardMaterial({ color: 0xaebcc6, roughness: 0.95 });
-  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0xf6f2e8, roughness: 0.88, emissive: 0x322d24, emissiveIntensity: 0.42 });
-  const woodMat   = new THREE.MeshStandardMaterial({ color: 0xccd4d8, roughness: 0.72 });
-  const woodDk    = new THREE.MeshStandardMaterial({ color: 0xa8b3b9, roughness: 0.75 });
+  const bedShadowMat = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const rg = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+    rg.addColorStop(0, 'rgba(0,0,0,0.66)'); rg.addColorStop(0.55, 'rgba(0,0,0,0.30)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+    return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
+  })();
+  const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xe6e1d3, roughness: 0.9 });
+  const pillowMat = new THREE.MeshStandardMaterial({ color: 0xeae5d8, roughness: 0.92 });
+  const blanketMat= new THREE.MeshStandardMaterial({ color: 0x8fa3b3, roughness: 0.95 });
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x9c9382, roughness: 0.68, emissive: 0x000000, emissiveIntensity: 0 });
+  const woodMat   = new THREE.MeshStandardMaterial({ color: 0xadb9bf, roughness: 0.72 });
+  const woodDk    = new THREE.MeshStandardMaterial({ color: 0x8894a0, roughness: 0.75 });
   const paperMat  = new THREE.MeshStandardMaterial({ color: 0xfdfbf6, roughness: 0.95 });
   const glassMat  = new THREE.MeshStandardMaterial({ color: 0xd3e2e4, transparent: true, opacity: 0.26, roughness: 0.06 });
   const ledMat    = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e6, emissiveIntensity: 1.0, roughness: 0.35 });
   const potMat    = new THREE.MeshStandardMaterial({ color: 0xd4cbb9, roughness: 0.9 });
   const greenMat  = new THREE.MeshStandardMaterial({ color: 0x5c7f54, roughness: 0.85 });
   const greenDk   = new THREE.MeshStandardMaterial({ color: 0x42613e, roughness: 0.85 });
-  const curtMat   = new THREE.MeshStandardMaterial({ color: 0xdae3e8, roughness: 0.96, side: THREE.DoubleSide, emissive: 0x1d2429, emissiveIntensity: 0.45 });
+  const curtMat   = new THREE.MeshStandardMaterial({ color: 0xe9eef0, roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.72 });
 
   const plateMat = (cw, ch, draw) => {
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
@@ -11660,7 +11720,7 @@ async function buildWard3({ scene, quality, roomDef }){
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
   };
-  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex(), color: 0xd7e0e5, roughness: 0.62, metalness: 0.02 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex(), color: 0xa7b5bf, roughness: 0.62, metalness: 0.02 });
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
   fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; group.add(fl);
   const ce = new THREE.Mesh(new THREE.PlaneGeometry(W, D), ceilMat);
@@ -11830,6 +11890,7 @@ async function buildWard3({ scene, quality, roomDef }){
     const dir = -side;
     const headZ = side * (ZI - 0.10);
     const BL = 1.95, BW = 0.95, cz = headZ + dir * (BL / 2);
+    box(BW + 0.62, 0.002, BL + 0.62, bedShadowMat, bx, 0.008, cz, false);
     box(BW, 0.20, BL, bedFrameMat, bx, 0.50, cz, false);
     box(BW - 0.08, 0.16, BL - 0.10, sheetMat, bx, 0.68, cz, false);
     box(BW - 0.14, 0.09, BL - 0.30, sheetMat, bx, 0.79, cz + dir * 0.06, false);
@@ -11862,7 +11923,7 @@ async function buildWard3({ scene, quality, roomDef }){
     box(0.05, 0.05, 2.20, steelBr, bx - 0.78, 2.10, headZ + dir * 1.10, false);
     box(1.65, 0.05, 0.05, steelBr, bx - 0.02, 2.10, headZ + dir * 0.03, false);
     for (let k = 0; k < 5; k++)
-      box(0.07, 1.70, 0.19, curtMat, bx - 0.78, 1.25, headZ + dir * (0.22 + k * 0.19), false);
+      box(0.035, 1.70, 0.19, curtMat, bx - 0.78, 1.25, headZ + dir * (0.22 + k * 0.19), false);
     cyl(0.018, 0.018, 1.62, 6, chromeMat, bx + 0.66, 0.81, headZ + dir * 0.20, 'y');
     box(0.16, 0.24, 0.05, new THREE.MeshStandardMaterial({ color: 0xe3ecef, transparent: true, opacity: 0.75, roughness: 0.4 }), bx + 0.66, 1.50, headZ + dir * 0.20, false);
   };
@@ -11996,9 +12057,13 @@ async function buildWard3({ scene, quality, roomDef }){
   P(0xf2f7ff, 0.34, 9, -8.00, 2.60, 0.60);
   P(0xfff2e2, 0.46, 11, -7.4, 2.65, -4.4);
   P(0xfff2e2, 0.40, 10, 6.60, 2.60, 4.40);
-  const amb = new THREE.AmbientLight(0xf6efe3, 0.66); scene.add(amb); lights.push(amb);
+  const amb = new THREE.AmbientLight(0xf6efe3, 0.14); scene.add(amb); lights.push(amb);
 
   /* ---- دمج ---- */
+  /* البيئة العامة (IBL) كانت بترفع كل الأسطح لدرجة مسح الضل — نقللها في أوضة العرض */
+  { const seen = new Set();
+    group.traverse(o => { if (o.isMesh && o.material && !seen.has(o.material)){ seen.add(o.material);
+      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.18; } }); }
   const mergeAll = () => {
     const byMat = new Map(); const all = [];
     group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type !== 'PlaneGeometry') all.push(o); });
@@ -12089,28 +12154,36 @@ async function buildWard4({ scene, quality, roomDef }){
   };
 
   /* ---- مواد دافية (جناح نسائي) ---- */
-  const wallWhite = new THREE.MeshStandardMaterial({ color: 0xe2e8eb, roughness: 0.95 });
-  const sandMat   = new THREE.MeshStandardMaterial({ color: 0x8195a0, roughness: 0.93 });
-  const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xdde3e6, roughness: 0.98 });
+  const wallWhite = new THREE.MeshStandardMaterial({ color: 0xc3cfd6, roughness: 0.95 });
+  const sandMat   = new THREE.MeshStandardMaterial({ color: 0x5d7181, roughness: 0.93 });
+  const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xc2ccd2, roughness: 0.98 });
   const steelMat  = new THREE.MeshStandardMaterial({ color: 0xc9cdcf, metalness: 0.12, roughness: 0.45 });
   const steelBr   = new THREE.MeshStandardMaterial({ color: 0xe2e6e8, metalness: 0.15, roughness: 0.38 });
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeceff0, metalness: 0.2, roughness: 0.28 });
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x3a3b3c, roughness: 0.72 });
   const frameMat  = new THREE.MeshStandardMaterial({ color: 0xece8df, roughness: 0.55 });
   const castorMat = new THREE.MeshStandardMaterial({ color: 0xc4cbcf, roughness: 0.55, emissive: 0x2e3336, emissiveIntensity: 0.55 });
-  const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xfaf8f3, roughness: 0.9 });
-  const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfdfcf8, roughness: 0.92 });
-  const blanketMat= new THREE.MeshStandardMaterial({ color: 0xaebcc6, roughness: 0.95 });
-  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0xf6f2e8, roughness: 0.88, emissive: 0x322d24, emissiveIntensity: 0.42 });
-  const woodMat   = new THREE.MeshStandardMaterial({ color: 0xccd4d8, roughness: 0.72 });
-  const woodDk    = new THREE.MeshStandardMaterial({ color: 0xa8b3b9, roughness: 0.75 });
+  const bedShadowMat = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const rg = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+    rg.addColorStop(0, 'rgba(0,0,0,0.66)'); rg.addColorStop(0.55, 'rgba(0,0,0,0.30)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+    return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false });
+  })();
+  const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xe6e1d3, roughness: 0.9 });
+  const pillowMat = new THREE.MeshStandardMaterial({ color: 0xeae5d8, roughness: 0.92 });
+  const blanketMat= new THREE.MeshStandardMaterial({ color: 0x8fa3b3, roughness: 0.95 });
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0x9c9382, roughness: 0.68, emissive: 0x000000, emissiveIntensity: 0 });
+  const woodMat   = new THREE.MeshStandardMaterial({ color: 0xadb9bf, roughness: 0.72 });
+  const woodDk    = new THREE.MeshStandardMaterial({ color: 0x8894a0, roughness: 0.75 });
   const paperMat  = new THREE.MeshStandardMaterial({ color: 0xfdfbf6, roughness: 0.95 });
   const glassMat  = new THREE.MeshStandardMaterial({ color: 0xd3e2e4, transparent: true, opacity: 0.26, roughness: 0.06 });
   const ledMat    = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e6, emissiveIntensity: 1.0, roughness: 0.35 });
   const potMat    = new THREE.MeshStandardMaterial({ color: 0xd4cbb9, roughness: 0.9 });
   const greenMat  = new THREE.MeshStandardMaterial({ color: 0x5c7f54, roughness: 0.85 });
   const greenDk   = new THREE.MeshStandardMaterial({ color: 0x42613e, roughness: 0.85 });
-  const curtMat   = new THREE.MeshStandardMaterial({ color: 0xdae3e8, roughness: 0.96, side: THREE.DoubleSide, emissive: 0x1d2429, emissiveIntensity: 0.45 });
+  const curtMat   = new THREE.MeshStandardMaterial({ color: 0xe9eef0, roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.72 });
 
   const plateMat = (cw, ch, draw) => {
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
@@ -12156,7 +12229,7 @@ async function buildWard4({ scene, quality, roomDef }){
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
   };
-  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex(), color: 0xd7e0e5, roughness: 0.62, metalness: 0.02 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex(), color: 0xa7b5bf, roughness: 0.62, metalness: 0.02 });
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
   fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; group.add(fl);
   const ce = new THREE.Mesh(new THREE.PlaneGeometry(W, D), ceilMat);
@@ -12330,6 +12403,7 @@ async function buildWard4({ scene, quality, roomDef }){
     const dir = -side;
     const headZ = side * (ZI - 0.10);
     const BL = 1.95, BW = 0.95, cz = headZ + dir * (BL / 2);
+    box(BW + 0.62, 0.002, BL + 0.62, bedShadowMat, bx, 0.008, cz, false);
     box(BW, 0.20, BL, bedFrameMat, bx, 0.50, cz, false);
     box(BW - 0.08, 0.16, BL - 0.10, sheetMat, bx, 0.68, cz, false);
     box(BW - 0.14, 0.09, BL - 0.30, sheetMat, bx, 0.79, cz + dir * 0.06, false);
@@ -12362,7 +12436,7 @@ async function buildWard4({ scene, quality, roomDef }){
     box(0.05, 0.05, 2.20, steelBr, bx - 0.78, 2.10, headZ + dir * 1.10, false);
     box(1.65, 0.05, 0.05, steelBr, bx - 0.02, 2.10, headZ + dir * 0.03, false);
     for (let k = 0; k < 5; k++)
-      box(0.07, 1.70, 0.19, curtMat, bx - 0.78, 1.25, headZ + dir * (0.22 + k * 0.19), false);
+      box(0.035, 1.70, 0.19, curtMat, bx - 0.78, 1.25, headZ + dir * (0.22 + k * 0.19), false);
     cyl(0.018, 0.018, 1.62, 6, chromeMat, bx + 0.66, 0.81, headZ + dir * 0.20, 'y');
     box(0.16, 0.24, 0.05, new THREE.MeshStandardMaterial({ color: 0xe3ecef, transparent: true, opacity: 0.75, roughness: 0.4 }), bx + 0.66, 1.50, headZ + dir * 0.20, false);
   };
@@ -12488,9 +12562,13 @@ async function buildWard4({ scene, quality, roomDef }){
   P(0xf2f7ff, 0.34, 9, -8.00, 2.60, 0.60);
   P(0xfff2e2, 0.46, 11, -7.4, 2.65, -4.4);
   P(0xfff2e2, 0.40, 10, 6.60, 2.60, 4.40);
-  const amb = new THREE.AmbientLight(0xf6efe3, 0.66); scene.add(amb); lights.push(amb);
+  const amb = new THREE.AmbientLight(0xf6efe3, 0.14); scene.add(amb); lights.push(amb);
 
   /* ---- دمج ---- */
+  /* البيئة العامة (IBL) كانت بترفع كل الأسطح لدرجة مسح الضل — نقللها في أوضة العرض */
+  { const seen = new Set();
+    group.traverse(o => { if (o.isMesh && o.material && !seen.has(o.material)){ seen.add(o.material);
+      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.18; } }); }
   const mergeAll = () => {
     const byMat = new Map(); const all = [];
     group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type !== 'PlaneGeometry') all.push(o); });
