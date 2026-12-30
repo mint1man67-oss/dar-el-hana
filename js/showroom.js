@@ -154,6 +154,7 @@ export const ROOMS = {
   cameras: { id: 'showroom-cameras', title: 'غرفة الكاميرات', sub: 'غرفة كاميرات الأمن ٥ × ٤ م — حيطة فيديو ٩ شاشات ٣×٣، ديسك مراقبة بمحطتين، كرسيين، دولاب ملفات، إضاءة خفيفة و توهج أزرق' },
   groups1: { id: 'showroom-groups1', title: 'جلسات جماعية (١)', sub: 'أوضة جلسات ٧ × ٦ م — ١٠ كراسي في دايرة متساوية كلها في اتجاه المركز + كرسي معالج، تربيزة دائرية، مكتب، مكتبة، وايت بورد، شباك بستاير' },
   groups2: { id: 'showroom-groups2', title: 'جلسات جماعية (٢)', sub: 'أوضة جلسات ٨ × ٦ م — مينيمال حديث: أرضية خشب، سقف أكوستيك بلمبات مدورة، ١٢ كرسي في قوسين متقابلين، شباكين بستاير بيج، مكتب و لابتوب، وايت بورد و شاشة' },
+  cafeteria: { id: 'showroom-cafeteria', title: 'كافيتريا المستشفى', sub: 'كافيتريا و مطبخ مفتوح ١٢ × ٩ م — ٨ ترابيزات سفرة بأربع كراسي و ممر مركزي، كونتور تقديم ٧.٢ م بوحدات عرض، مطبخ: ترابيزات تحضير، أفران، تلاجة، حوض صناعي، رفوف أطباق، مخزن، محطة إرجاع صواني' },
 };
 
 /* ---------- أوضة عرض الخارجي: المبنى و نوعين شجر للمقارنة ---------- */
@@ -8535,6 +8536,663 @@ async function buildGroupRoom2({ scene, quality, roomDef }){
   };
 }
 
+/* ============ #28 كافيتريا المستشفى + مطبخ مفتوح ============ */
+async function buildCafeteria({ scene, quality, roomDef }){
+  const group = new THREE.Group(); scene.add(group);
+  scene.background = new THREE.Color(0xdfe2e0);
+  scene.fog = null;
+  const colliders = [], lights = [];
+  const W = 12.0, D = 9.0, H = 3.2, T = 0.18;
+  const X = W / 2, Z = D / 2;                 // 6 , 4.5
+  const XI = X - T / 2, ZI = Z - T / 2;       // وش الحيط الداخلي 5.91 , 4.41
+  let seed = 4421;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  const box = (w, h, d, mat, x, y, z, solid = false) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.receiveShadow = true; group.add(m);
+    if (solid) colliders.push({ x1: x - w/2, z1: z - d/2, x2: x + w/2, z2: z + d/2 });
+    return m;
+  };
+  const rbox = (w, h, d, mat, x, y, z, ry) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.rotation.y = ry || 0; m.receiveShadow = true; group.add(m);
+    return m;
+  };
+  const cyl = (rt, rb, h, seg, mat, x, y, z, axis) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+    m.position.set(x, y, z);
+    if (axis === 'x') m.rotation.z = Math.PI / 2;
+    if (axis === 'z') m.rotation.x = Math.PI / 2;
+    m.receiveShadow = true; group.add(m);
+    return m;
+  };
+  const plane = (w, h, mat, x, y, z, ry) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    m.position.set(x, y, z); if (ry !== undefined) m.rotation.y = ry;
+    group.add(m); return m;
+  };
+
+  /* ---- مواد ---- */
+  const wallWhite = new THREE.MeshStandardMaterial({ color: 0xf3f0e9, roughness: 0.95 });
+  const beigeMat  = new THREE.MeshStandardMaterial({ color: 0xd9c9ab, roughness: 0.93 });
+  const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xf0eee8, roughness: 0.98 });
+  const steelMat  = new THREE.MeshStandardMaterial({ color: 0xb6bcc1, metalness: 0.62, roughness: 0.34 });
+  const steelDk   = new THREE.MeshStandardMaterial({ color: 0x8d949a, metalness: 0.55, roughness: 0.42 });
+  const steelBr   = new THREE.MeshStandardMaterial({ color: 0xd2d7db, metalness: 0.7, roughness: 0.26 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdfe3e6, metalness: 0.8, roughness: 0.2 });
+  const darkMat   = new THREE.MeshStandardMaterial({ color: 0x35383a, roughness: 0.72 });
+  const blackMat  = new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.8 });
+  const topMat    = new THREE.MeshStandardMaterial({ color: 0xd7c7a6, roughness: 0.62 });
+  const seatMat   = new THREE.MeshStandardMaterial({ color: 0x3f6b6e, roughness: 0.82 });
+  const seatMat2  = new THREE.MeshStandardMaterial({ color: 0x4d7f80, roughness: 0.82 });
+  const trayMat   = new THREE.MeshStandardMaterial({ color: 0x707d84, roughness: 0.7 });
+  const paperMat  = new THREE.MeshStandardMaterial({ color: 0xfbfaf6, roughness: 0.95 });
+  const glassMat  = new THREE.MeshStandardMaterial({ color: 0xc9dfe6, transparent: true, opacity: 0.26, roughness: 0.06, metalness: 0.1 });
+  const greenMat  = new THREE.MeshStandardMaterial({ color: 0x557a4e, roughness: 0.85 });
+  const greenDk   = new THREE.MeshStandardMaterial({ color: 0x3c5c39, roughness: 0.85 });
+  const potMat    = new THREE.MeshStandardMaterial({ color: 0xcfc7b8, roughness: 0.9 });
+  const ovenMat   = new THREE.MeshStandardMaterial({ color: 0x6b7076, metalness: 0.5, roughness: 0.4 });
+  const foodMat   = new THREE.MeshStandardMaterial({ color: 0xb7a98c, roughness: 0.85 });
+  const rackMat   = new THREE.MeshStandardMaterial({ color: 0x5b6367, roughness: 0.8 });
+  const ledMat    = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6e6, emissiveIntensity: 1.0, roughness: 0.35 });
+  const ledWarm   = new THREE.MeshStandardMaterial({ color: 0xfff2d8, emissive: 0xffe6b8, emissiveIntensity: 0.9, roughness: 0.4 });
+
+  const plateMat = (cw, ch, draw) => {
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'); draw(g, cw, ch);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 });
+  };
+  const fitText = (g, txt, px, y, col, maxW, x, align) => {
+    let f = px; const fam = '"Tahoma","Segoe UI","DejaVu Sans",sans-serif';
+    g.font = 'bold ' + f + 'px ' + fam;
+    const w0 = g.measureText(txt).width;
+    if (w0 > maxW){ f = Math.max(9, Math.floor(f * maxW / w0)); g.font = 'bold ' + f + 'px ' + fam; }
+    g.fillStyle = col; g.textAlign = align || 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y);
+  };
+  const sign = (ar, en, x, y, z, w, accent, ry) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.30), plateMat(512, 154, (g, cw, ch) => {
+      g.fillStyle = '#f7f6f1'; g.fillRect(0, 0, cw, ch);
+      g.strokeStyle = '#b3b0a6'; g.lineWidth = 5; g.strokeRect(3, 3, cw - 6, ch - 6);
+      g.fillStyle = accent || '#4f6b64'; g.fillRect(0, 0, cw, 8);
+      fitText(g, ar, 56, 60, '#2f3330', cw - 40, cw / 2);
+      if (en) fitText(g, en, 34, 114, '#69736c', cw - 40, cw / 2);
+    }));
+    m.position.set(x, y, z); m.rotation.y = ry === undefined ? Math.PI : ry; group.add(m);
+  };
+
+  /* ---- أرضية رمادي غير زلق + سقف ---- */
+  const floorTex = () => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#8e9195'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 2600; i++){
+      const px = rnd() * 512, py = rnd() * 512, r = 0.6 + rnd() * 1.9;
+      const v = 120 + Math.floor(rnd() * 70);
+      g.fillStyle = 'rgba(' + v + ',' + (v + 2) + ',' + (v + 4) + ',0.55)';
+      g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
+    }
+    for (let i = 0; i < 4; i++){
+      g.fillStyle = 'rgba(255,255,255,0.05)';
+      g.fillRect(i * 128 + 2, 0, 122, 512);
+    }
+    g.strokeStyle = 'rgba(70,74,78,0.55)'; g.lineWidth = 3;
+    for (let i = 0; i <= 4; i++){
+      g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, 512); g.stroke();
+      g.beginPath(); g.moveTo(0, i * 128); g.lineTo(512, i * 128); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(W / 2.4, D / 2.4);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  };
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex(), roughness: 0.88, metalness: 0.02 });
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat);
+  fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; group.add(fl);
+  const ce = new THREE.Mesh(new THREE.PlaneGeometry(W, D), ceilMat);
+  ce.rotation.x = Math.PI / 2; ce.position.y = H; group.add(ce);
+
+  /* ---- حياط بفتحات ---- */
+  const wallZ = (x0, x1, z) => {
+    if (x1 - x0 < 0.02) return;
+    box(x1 - x0, H, T, wallWhite, (x0 + x1) / 2, H / 2, z, false);
+    colliders.push({ x1: x0, z1: z - T / 2, x2: x1, z2: z + T / 2 });
+  };
+  const wallX = (z0, z1, x) => {
+    if (z1 - z0 < 0.02) return;
+    box(T, H, z1 - z0, wallWhite, x, H / 2, (z0 + z1) / 2, false);
+    colliders.push({ x1: x - T / 2, z1: z0, x2: x + T / 2, z2: z1 });
+  };
+  /* فتحات: جنوب = باب + شباكين | شرق = شباكين | غرب = باب ستاف + شباك */
+  const S_DOOR = -5.10, S_DW = 1.20, S_DH = 2.20;
+  const SA0 = 0.10, SA1 = 2.10, SB0 = 3.10, SB1 = 5.10;
+  const WY0 = 0.90, WY1 = 2.50;
+  const E_A0 = -0.90, E_A1 = 1.10, E_B0 = 2.00, E_B1 = 4.00;
+  const G_DOOR = -3.40, G_DW = 0.95, G_DH = 2.10;
+  const G_W0 = 0.60, G_W1 = 2.40;
+
+  wallZ(-X, X, -Z);                                        // شمال (مطبخ)
+  wallZ(-X, S_DOOR - S_DW / 2, Z);
+  wallZ(S_DOOR + S_DW / 2, SA0, Z);
+  wallZ(SA1, SB0, Z);
+  wallZ(SB1, X, Z);
+  /* شرق: شباكين */
+  wallX(-Z, E_A0, X); wallX(E_A1, E_B0, X); wallX(E_B1, Z, X);
+  for (const [z0, z1] of [[E_A0, E_A1], [E_B0, E_B1]]){
+    box(T, WY0, z1 - z0, wallWhite, X, WY0 / 2, (z0 + z1) / 2, false);
+    box(T, H - WY1, z1 - z0, wallWhite, X, WY1 + (H - WY1) / 2, (z0 + z1) / 2, false);
+    colliders.push({ x1: X - T / 2, z1: z0, x2: X + T / 2, z2: z1 });
+  }
+  /* غرب: باب ستاف + شباك */
+  wallX(-Z, G_DOOR - G_DW / 2, -X); wallX(G_DOOR + G_DW / 2, G_W0, -X); wallX(G_W1, Z, -X);
+  box(T, H - G_DH, G_DW, wallWhite, -X, G_DH + (H - G_DH) / 2, G_DOOR, false);
+  box(T, WY0, G_W1 - G_W0, wallWhite, -X, WY0 / 2, (G_W0 + G_W1) / 2, false);
+  box(T, H - WY1, G_W1 - G_W0, wallWhite, -X, WY1 + (H - WY1) / 2, (G_W0 + G_W1) / 2, false);
+  colliders.push({ x1: -X - T / 2, z1: G_W0, x2: -X + T / 2, z2: G_W1 });
+  /* جنوب: عتبة الباب */
+  box(S_DW, H - S_DH, T, wallWhite, S_DOOR, S_DH + (H - S_DH) / 2, Z, false);
+  for (const [x0, x1] of [[SA0, SA1], [SB0, SB1]]){
+    box(x1 - x0, WY0, T, wallWhite, (x0 + x1) / 2, WY0 / 2, Z, false);
+    box(x1 - x0, H - WY1, T, wallWhite, (x0 + x1) / 2, WY1 + (H - WY1) / 2, Z, false);
+    colliders.push({ x1: x0, z1: Z - T / 2, x2: x1, z2: Z + T / 2 });
+  }
+
+  /* ---- شريط بيج سفلي (١.٠٥ م) + خط تقفيلة ---- */
+  const BH = 1.05, DZ = T / 2 + 0.009;
+  const dadoZ = (x0, x1, z, ry) => {
+    if (Math.abs(x1 - x0) < 0.02) return;
+    plane(Math.abs(x1 - x0), BH, beigeMat, (x0 + x1) / 2, BH / 2, z, ry);
+    box(Math.abs(x1 - x0), 0.035, 0.02, steelBr, (x0 + x1) / 2, BH + 0.017, z + (ry === 0 ? 0.012 : -0.012), false);
+  };
+  const dadoX = (z0, z1, x, ry) => {
+    if (Math.abs(z1 - z0) < 0.02) return;
+    plane(Math.abs(z1 - z0), BH, beigeMat, x, BH / 2, (z0 + z1) / 2, ry);
+    box(0.02, 0.035, Math.abs(z1 - z0), steelBr, x + (ry > 0 ? 0.012 : -0.012), BH + 0.017, (z0 + z1) / 2, false);
+  };
+  dadoZ(-X, S_DOOR - S_DW / 2, Z - DZ, Math.PI);
+  dadoZ(S_DOOR + S_DW / 2, SA0, Z - DZ, Math.PI);
+  dadoZ(SA1, SB0, Z - DZ, Math.PI);
+  dadoZ(SB1, X, Z - DZ, Math.PI);
+  dadoX(-Z, E_A0, X - DZ, -Math.PI / 2);
+  dadoX(E_A1, E_B0, X - DZ, -Math.PI / 2);
+  dadoX(E_B1, Z, X - DZ, -Math.PI / 2);
+  dadoX(-Z, G_DOOR - G_DW / 2, -X + DZ, Math.PI / 2);
+  dadoX(G_DOOR + G_DW / 2, G_W0, -X + DZ, Math.PI / 2);
+  dadoX(G_W1, Z, -X + DZ, Math.PI / 2);
+
+  /* ---- سيراميك أبيض على حيطة المطبخ الشمالية (٠ → ٢.١٠) ---- */
+  const tileMat = plateMat(512, 512, (g, cw, ch) => {
+    g.fillStyle = '#f6f7f5'; g.fillRect(0, 0, cw, ch);
+    g.strokeStyle = '#d3d8d6'; g.lineWidth = 4;
+    for (let i = 0; i <= 8; i++){
+      g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, ch); g.stroke();
+      g.beginPath(); g.moveTo(0, i * 64); g.lineTo(cw, i * 64); g.stroke();
+    }
+    g.fillStyle = 'rgba(255,255,255,0.5)';
+    for (let i = 0; i < 8; i++) g.fillRect(6, i * 64 + 6, 52, 10);
+  });
+  tileMat.map.wrapS = tileMat.map.wrapT = THREE.RepeatWrapping;
+  tileMat.map.repeat.set(6, 1.1);
+  plane(W - 0.02, 2.10, tileMat, 0, 1.05, -ZI + 0.008, 0);
+  box(W - 0.02, 0.04, 0.03, steelBr, 0, 2.12, -ZI + 0.02, false);
+
+  /* ---- شبابيك + سما + ستائر معدنية ---- */
+  const skyMat = plateMat(512, 384, (g, cw, ch) => {
+    const gr = g.createLinearGradient(0, 0, 0, ch);
+    gr.addColorStop(0, '#aecfe2'); gr.addColorStop(0.55, '#dbe8ee'); gr.addColorStop(1, '#edf1ee');
+    g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.beginPath(); g.ellipse(cw * 0.28, ch * 0.2, cw * 0.18, ch * 0.06, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(cw * 0.72, ch * 0.3, cw * 0.13, ch * 0.045, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(150,168,172,0.35)';
+    for (let k = 0; k < 7; k++) g.fillRect(k * cw / 7 + 4, ch * 0.62, cw / 7 - 8, ch * 0.38);
+    g.fillStyle = 'rgba(120,140,146,0.45)'; g.fillRect(0, ch * 0.6, cw, ch * 0.025);
+  });
+  const winZ = (z0, z1, x, side) => {
+    const cz = (z0 + z1) / 2, len = z1 - z0, cy = (WY0 + WY1) / 2;
+    plane(len + 0.12, WY1 - WY0 + 0.12, skyMat, x + side * 0.10, cy, cz, side > 0 ? -Math.PI / 2 : Math.PI / 2);
+    plane(len, WY1 - WY0, glassMat, x - side * 0.05, cy, cz, side > 0 ? -Math.PI / 2 : Math.PI / 2);
+    box(0.07, 0.07, len + 0.12, steelBr, x - side * 0.03, WY0 - 0.02, cz, false);
+    box(0.07, 0.07, len + 0.12, steelBr, x - side * 0.03, WY1 + 0.02, cz, false);
+    for (const zz of [z0 - 0.03, cz, z1 + 0.03]) box(0.07, WY1 - WY0 + 0.10, 0.06, steelBr, x - side * 0.03, cy, zz, false);
+  };
+  const winX = (x0, x1, z, side) => {
+    const cx = (x0 + x1) / 2, len = x1 - x0, cy = (WY0 + WY1) / 2;
+    plane(len + 0.12, WY1 - WY0 + 0.12, skyMat, cx, cy, z + side * 0.10, side > 0 ? Math.PI : 0);
+    plane(len, WY1 - WY0, glassMat, cx, cy, z - side * 0.05, side > 0 ? Math.PI : 0);
+    box(len + 0.12, 0.07, 0.07, steelBr, cx, WY0 - 0.02, z - side * 0.03, false);
+    box(len + 0.12, 0.07, 0.07, steelBr, cx, WY1 + 0.02, z - side * 0.03, false);
+    for (const xx of [x0 - 0.03, cx, x1 + 0.03]) box(0.06, WY1 - WY0 + 0.10, 0.07, steelBr, xx, cy, z - side * 0.03, false);
+  };
+  winZ(E_A0, E_A1, X, 1); winZ(E_B0, E_B1, X, 1);
+  winZ(G_W0, G_W1, -X, -1);
+  winX(SA0, SA1, Z, 1); winX(SB0, SB1, Z, 1);
+  /* ---- باب الكافيتريا الجنوبي ---- */
+  box(S_DW + 0.16, 0.08, 0.11, steelDk, S_DOOR, S_DH + 0.04, Z - 0.06, false);
+  for (const sx of [-1, 1]) box(0.08, S_DH, 0.11, steelDk, S_DOOR + sx * (S_DW / 2 + 0.04), S_DH / 2, Z - 0.06, false);
+  for (const fx of [-1, 1]) box(0.07, S_DH, 0.05, steelDk, S_DOOR + fx * (S_DW / 2 - 0.035), S_DH / 2, Z - 0.05, false);
+  box(S_DW, 0.08, 0.05, steelDk, S_DOOR, S_DH - 0.04, Z - 0.05, false);
+  box(S_DW, 0.30, 0.05, steelDk, S_DOOR, 0.15, Z - 0.05, false);
+  box(S_DW - 0.14, 0.05, 0.05, steelDk, S_DOOR, 1.02, Z - 0.05, false);
+  plane(S_DW - 0.14, 1.83, glassMat, S_DOOR, 1.215, Z - 0.026, Math.PI);
+  box(0.60, 0.05, 0.05, chromeMat, S_DOOR, 1.02, Z - 0.10, false);
+  for (const sx of [-1, 1]) box(0.05, 0.14, 0.06, chromeMat, S_DOOR + sx * 0.26, 1.02, Z - 0.085, false);
+  sign('كافيتريا', 'CAFETERIA', S_DOOR, S_DH + 0.30, Z - 0.11, 1.30, '#3f6b6e', Math.PI);
+  colliders.push({ x1: S_DOOR - S_DW / 2, z1: Z - 0.13, x2: S_DOOR + S_DW / 2, z2: Z + 0.13 });
+
+  /* ---- باب مدخل الموظفين (غرب) ---- */
+  box(0.11, 0.08, G_DW + 0.16, steelDk, -X + 0.06, G_DH + 0.04, G_DOOR, false);
+  for (const sz of [-1, 1]) box(0.11, G_DH, 0.08, steelDk, -X + 0.06, G_DH / 2, G_DOOR + sz * (G_DW / 2 + 0.04), false);
+  box(0.05, G_DH, G_DW, steelMat, -X + 0.05, G_DH / 2, G_DOOR, false);
+  box(0.05, 0.04, 0.55, chromeMat, -X + 0.09, 1.00, G_DOOR, false);
+  sign('مدخل الموظفين', 'STAFF ONLY', -X + 0.11, G_DH + 0.26, G_DOOR, 1.05, '#7a6a52', Math.PI / 2);
+  colliders.push({ x1: -X - 0.13, z1: G_DOOR - G_DW / 2, x2: -X + 0.13, z2: G_DOOR + G_DW / 2 });
+
+  /* ---- إضاءة سقف LED ---- */
+  for (const lz of [-0.60, 1.35, 3.30])
+    for (const lx of [-4.20, -1.40, 1.40, 4.20]){
+      box(1.26, 0.035, 0.34, steelBr, lx, H - 0.018, lz, false);
+      box(1.16, 0.02, 0.26, ledMat, lx, H - 0.036, lz, false);
+    }
+  for (const lx of [-4.00, 0.00, 4.00]){
+    box(1.26, 0.035, 0.34, steelBr, lx, H - 0.018, -3.45, false);
+    box(1.16, 0.02, 0.26, ledMat, lx, H - 0.036, -3.45, false);
+  }
+
+  /* ---- ٨ ترابيزات سفرة ١.٢ × ٠.٧٥ (مصدر: LaxRee LRFD-512) ---- */
+  const chair = (cx, cz, ry, mat) => {
+    const c = Math.cos(ry), s = Math.sin(ry);
+    const L = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
+    rbox(0.46, 0.06, 0.44, mat, cx, 0.45, cz, ry);
+    const b = L(0, -0.20);
+    rbox(0.46, 0.46, 0.05, mat, b[0], 0.71, b[1], ry);
+    for (const [lx, lz] of [[-0.19, -0.18], [0.19, -0.18], [-0.19, 0.18], [0.19, 0.18]]){
+      const w = L(lx, lz);
+      box(0.04, 0.45, 0.04, steelDk, w[0], 0.225, w[1], false);
+    }
+    colliders.push({ x1: cx - 0.26, z1: cz - 0.26, x2: cx + 0.26, z2: cz + 0.26 });
+  };
+  const diningTable = (cx, cz, useB) => {
+    box(1.20, 0.06, 0.75, topMat, cx, 0.72, cz, false);
+    box(1.24, 0.025, 0.79, steelDk, cx, 0.687, cz, false);
+    for (const [dx, dz] of [[-0.52, -0.29], [0.52, -0.29], [-0.52, 0.29], [0.52, 0.29]])
+      box(0.05, 0.69, 0.05, steelDk, cx + dx, 0.345, cz + dz, false);
+    box(1.10, 0.03, 0.10, steelDk, cx, 0.14, cz, false);
+    colliders.push({ x1: cx - 0.62, z1: cz - 0.40, x2: cx + 0.62, z2: cz + 0.40 });
+    const m = useB ? seatMat2 : seatMat;
+    chair(cx - 0.32, cz - 0.63, 0, m);
+    chair(cx + 0.32, cz - 0.63, 0, m);
+    chair(cx - 0.32, cz + 0.63, Math.PI, m);
+    chair(cx + 0.32, cz + 0.63, Math.PI, m);
+    /* مناديل + كوباية + صينية */
+    box(0.12, 0.11, 0.12, steelBr, cx - 0.40, 0.805, cz, false);
+    for (let k = 0; k < 3; k++) box(0.09, 0.012, 0.09, paperMat, cx - 0.40, 0.76 + k * 0.014, cz, false);
+    cyl(0.032, 0.032, 0.10, 10, glassMat, cx + 0.34, 0.80, cz - 0.16, 'y');
+    cyl(0.032, 0.032, 0.10, 10, glassMat, cx + 0.34, 0.80, cz + 0.16, 'y');
+    box(0.38, 0.02, 0.26, trayMat, cx + 0.10, 0.760, cz, false);
+  };
+  for (const [i, tx] of [-4.20, -1.40, 1.40, 4.20].entries()){
+    diningTable(tx, -0.15, i % 2 === 0);
+    diningTable(tx, 2.85, i % 2 === 1);
+  }
+  /* ---- محطة إرجاع الصواني عند الخروج ---- */
+  const TR_X = -3.30, TR_Z = ZI - 0.34;
+  box(1.70, 0.05, 0.62, steelBr, TR_X, 1.06, TR_Z, false);
+  for (const [dx, dz] of [[-0.80, -0.26], [0.80, -0.26], [-0.80, 0.26], [0.80, 0.26]])
+    box(0.05, 1.04, 0.05, steelDk, TR_X + dx, 0.52, TR_Z + dz, false);
+  for (const yy of [0.30, 0.62]){
+    box(1.62, 0.03, 0.56, steelMat, TR_X, yy, TR_Z, false);
+    for (let k = 0; k < 5; k++) box(0.42, 0.022, 0.30, trayMat, TR_X - 0.56 + k * 0.28, yy + 0.03, TR_Z, false);
+  }
+  box(0.44, 0.34, 0.40, steelMat, TR_X + 1.02, 0.17, TR_Z, false);
+  box(0.42, 0.03, 0.38, darkMat, TR_X + 1.02, 0.35, TR_Z, false);
+  colliders.push({ x1: TR_X - 0.88, z1: TR_Z - 0.34, x2: TR_X + 1.26, z2: TR_Z + 0.34 });
+  sign('إرجاع الصواني', 'TRAY RETURN', TR_X, 1.72, ZI - 0.03, 1.35, '#7a6a52', Math.PI);
+  /* حاوية مناديل عند المحطة */
+  box(0.16, 0.28, 0.12, steelBr, TR_X - 0.62, 1.22, TR_Z, false);
+
+  /* ---- مياه + أكواب (غرب الدايننج) ---- */
+  const WD_X = -XI + 0.30, WD_Z = -0.90;
+  box(0.40, 1.05, 0.42, new THREE.MeshStandardMaterial({ color: 0xe9ecea, roughness: 0.6 }), WD_X, 0.525, WD_Z, true);
+  box(0.34, 0.16, 0.34, darkMat, WD_X + 0.04, 0.72, WD_Z, false);
+  cyl(0.13, 0.13, 0.42, 14, new THREE.MeshStandardMaterial({ color: 0x7fb6cf, transparent: true, opacity: 0.72, roughness: 0.25 }), WD_X, 1.30, WD_Z, 'y');
+  box(0.03, 0.10, 0.03, chromeMat, WD_X + 0.17, 0.90, WD_Z, false);
+  box(0.24, 0.05, 0.16, steelBr, WD_X + 0.10, 0.86, WD_Z, false);
+  for (let k = 0; k < 4; k++) cyl(0.033, 0.028, 0.09, 10, paperMat, WD_X - 0.14, 1.10 - k * 0.05, WD_Z + 0.14, 'y');
+  sign('مياه', 'WATER', -XI + 0.10, 1.82, WD_Z, 0.85, '#3f6b6e', Math.PI / 2);
+
+  /* ---- لوحة المنيو معلّقة فوق الكونتور ---- */
+  const menuMat = plateMat(1024, 320, (g, cw, ch) => {
+    g.fillStyle = '#26302f'; g.fillRect(0, 0, cw, ch);
+    g.fillStyle = '#3f6b6e'; g.fillRect(0, 0, cw, 10);
+    fitText(g, 'قائمة الكافيتريا', 40, 46, '#f4f1e6', cw - 80, cw / 2);
+    const cats = ['ساخن', 'بارد', 'مشروبات', 'حلويات'];
+    for (let c = 0; c < 4; c++){
+      const x0 = 34 + c * 240;
+      g.fillStyle = '#8fae9f'; g.fillRect(x0, 84, 208, 34);
+      fitText(g, cats[c], 22, 101, '#1e2624', 190, x0 + 104);
+      g.fillStyle = 'rgba(244,241,230,0.30)';
+      for (let r = 0; r < 4; r++) g.fillRect(x0 + 6, 138 + r * 42, 196, 3);
+    }
+  });
+  box(4.50, 1.20, 0.05, darkMat, -0.60, 2.46, -1.88, false);
+  plane(4.36, 1.08, menuMat, -0.60, 2.46, -1.845, 0);
+  for (const hx of [-2.55, 1.35]) cyl(0.012, 0.012, 0.62, 6, chromeMat, hx, 2.92, -1.90, 'y');
+
+  /* ---- ساعة على حيطة المطبخ ---- */
+  const clkMat = plateMat(220, 220, (g, cw, ch) => {
+    g.fillStyle = '#f7f6f2'; g.beginPath(); g.arc(cw / 2, ch / 2, cw / 2 - 4, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#35383a'; g.lineWidth = 6; g.stroke();
+    g.fillStyle = '#35383a';
+    for (let k = 0; k < 12; k++){ const a = (k / 12) * Math.PI * 2; g.fillRect(cw / 2 + Math.cos(a) * 82 - 2, ch / 2 + Math.sin(a) * 82 - 2, 4, 4); }
+    g.strokeStyle = '#35383a'; g.lineWidth = 8; g.beginPath(); g.moveTo(cw / 2, ch / 2); g.lineTo(cw / 2 + 32, ch / 2 - 36); g.stroke();
+    g.lineWidth = 5; g.beginPath(); g.moveTo(cw / 2, ch / 2); g.lineTo(cw / 2 - 14, ch / 2 - 64); g.stroke();
+    g.fillStyle = '#b0764a'; g.beginPath(); g.arc(cw / 2, ch / 2, 6, 0, Math.PI * 2); g.fill();
+  });
+  const clk = new THREE.Mesh(new THREE.CircleGeometry(0.215, 26), clkMat);
+  clk.position.set(4.30, 2.58, -ZI + 0.02); group.add(clk);
+  cyl(0.235, 0.235, 0.02, 26, darkMat, 4.30, 2.58, -ZI + 0.005, 'y');
+
+  /* ---- نباتات ---- */
+  const plant = (px, pz, s) => {
+    cyl(0.20 * s, 0.16 * s, 0.36 * s, 14, potMat, px, 0.18 * s, pz, 'y');
+    cyl(0.18 * s, 0.18 * s, 0.03, 14, new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1 }), px, 0.365 * s, pz, 'y');
+    for (let k = 0; k < 7; k++){
+      const a = (k / 7) * Math.PI * 2;
+      const lf = box(0.05 * s, 0.50 * s + rnd() * 0.16 * s, 0.14 * s, k % 2 ? greenMat : greenDk,
+        px + Math.cos(a) * 0.17 * s, 0.64 * s, pz + Math.sin(a) * 0.17 * s, false);
+      lf.rotation.z = Math.cos(a) * 0.24; lf.rotation.x = Math.sin(a) * 0.24;
+    }
+    colliders.push({ x1: px - 0.24 * s, z1: pz - 0.24 * s, x2: px + 0.24 * s, z2: pz + 0.24 * s });
+  };
+  plant(XI - 0.55, 1.55, 1.0);
+  plant(XI - 0.55, 4.05, 0.95);
+  plant(-1.60, ZI - 0.40, 0.9);
+  /* ---- نسيج ستيل مصنفر + خشب لامينيت للسفرة ---- */
+  const brushedTex = () => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#b4bac0'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 1100; i++){
+      const y = rnd() * 256;
+      const v = 150 + Math.floor(rnd() * 95);
+      g.fillStyle = 'rgba(' + v + ',' + (v + 3) + ',' + (v + 7) + ',0.30)';
+      g.fillRect(0, y, 256, 0.5 + rnd() * 1.5);
+    }
+    g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(0, 0, 256, 26);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  };
+  const lamTex = () => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#dccdae'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 170; i++){
+      const y0 = rnd() * 256;
+      g.strokeStyle = 'rgba(' + (176 + Math.floor(rnd() * 40)) + ',' + (156 + Math.floor(rnd() * 34)) + ',' + (120 + Math.floor(rnd() * 30)) + ',0.32)';
+      g.lineWidth = 0.6 + rnd() * 1.7;
+      g.beginPath(); g.moveTo(0, y0);
+      g.bezierCurveTo(80, y0 + (rnd() - 0.5) * 16, 172, y0 + (rnd() - 0.5) * 16, 256, y0 + (rnd() - 0.5) * 9);
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(0, 0, 256, 18);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  };
+  const steelCounterMat = new THREE.MeshStandardMaterial({ map: brushedTex(), metalness: 0.52, roughness: 0.40 });
+  topMat.map = lamTex(); topMat.needsUpdate = true;
+
+  /* ---- كونتور تقديم طويل ٧.٢ م (ارتفاع ٠.٩٠ — مصدر Bartscher 307127: ٨٥٠–٩٠٠) ---- */
+  const CZ = -2.05, CX0 = -3.60, CX1 = 3.60, CL = CX1 - CX0;
+  box(CL, 0.84, 0.95, steelCounterMat, 0, 0.42, CZ, false);
+  box(CL + 0.06, 0.06, 1.02, steelBr, 0, 0.870, CZ, false);
+  box(CL - 0.02, 0.10, 0.06, blackMat, 0, 0.06, CZ + 0.46, false);
+  for (let k = 0; k <= 6; k++){
+    const px = CX0 + k * (CL / 6);
+    box(0.035, 0.78, 0.02, steelDk, px, 0.45, CZ + 0.478, false);
+  }
+  for (const yy of [0.44, 0.72]) box(CL - 0.04, 0.02, 0.02, steelDk, 0, yy, CZ + 0.478, false);
+  /* واجهة خلفية (ناحية المطبخ) */
+  box(CL, 0.84, 0.02, steelDk, 0, 0.42, CZ - 0.48, false);
+  colliders.push({ x1: CX0, z1: CZ - 0.51, x2: CX1, z2: CZ + 0.51 });
+
+  /* حاجز زجاج واقي + رف عرض */
+  box(CL - 0.20, 0.42, 0.012, glassMat, 0, 1.14, CZ + 0.40, false);
+  box(CL - 0.20, 0.03, 0.05, steelBr, 0, 1.36, CZ + 0.40, false);
+  box(CL - 0.20, 0.04, 0.50, steelBr, 0, 1.48, CZ - 0.06, false);
+  box(CL - 0.20, 0.34, 0.012, glassMat, 0, 1.66, CZ + 0.19, false);
+  box(CL - 0.20, 0.03, 0.05, steelBr, 0, 1.84, CZ + 0.19, false);
+  box(CL - 0.20, 0.38, 0.02, steelMat, 0, 1.66, CZ - 0.30, false);
+  for (let k = 0; k < 12; k++) cyl(0.055, 0.045, 0.045, 10, paperMat, CX0 + 0.40 + k * 0.55, 1.53, CZ - 0.06, 'y');
+  for (let k = 0; k < 8; k++) cyl(0.012, 0.012, 0.50, 6, chromeMat, CX0 + 0.30 + k * 0.94, 1.16, CZ + 0.40, 'y');
+
+  /* وحدات عرض دافية (٢) */
+  const hotCase = (hx) => {
+    box(0.90, 0.10, 0.56, steelBr, hx, 0.95, CZ - 0.10, false);
+    box(0.90, 0.06, 0.56, steelDk, hx, 1.44, CZ - 0.10, false);
+    box(0.86, 0.36, 0.012, ledWarm, hx, 1.24, CZ - 0.29, false);
+    box(0.86, 0.44, 0.012, glassMat, hx, 1.20, CZ + 0.17, false);
+    box(0.012, 0.44, 0.54, glassMat, hx - 0.44, 1.20, CZ - 0.10, false);
+    box(0.012, 0.44, 0.54, glassMat, hx + 0.44, 1.20, CZ - 0.10, false);
+    box(0.80, 0.02, 0.06, ledWarm, hx, 1.40, CZ + 0.14, false);
+    for (const fx of [-0.24, 0, 0.24]){
+      box(0.20, 0.06, 0.34, foodMat, hx + fx, 1.03, CZ - 0.10, false);
+      box(0.22, 0.02, 0.36, steelBr, hx + fx, 0.995, CZ - 0.10, false);
+    }
+    colliders.push({ x1: hx - 0.46, z1: CZ - 0.40, x2: hx + 0.46, z2: CZ + 0.19 });
+  };
+  hotCase(-1.90); hotCase(-0.60);
+
+  /* صواني مركومة + كاشير + مناديل و أدوات */
+  for (const [sx, sy] of [[2.60, 0], [2.94, 0]]){
+    for (let k = 0; k < 7; k++) box(0.34, 0.018, 0.26, trayMat, sx, 0.91 + k * 0.024, CZ - 0.02, false);
+  }
+  box(0.30, 0.16, 0.28, darkMat, -3.10, 0.98, CZ - 0.10, false);
+  box(0.26, 0.02, 0.24, steelBr, -3.10, 1.06, CZ - 0.10, false);
+  box(0.02, 0.16, 0.20, darkMat, -3.10, 1.18, CZ - 0.16, false);
+  box(0.13, 0.10, 0.13, steelBr, 1.55, 0.95, CZ + 0.16, false);
+  for (let k = 0; k < 4; k++) box(0.10, 0.012, 0.10, paperMat, 1.55, 0.90 + k * 0.014, CZ + 0.16, false);
+  for (let k = 0; k < 6; k++) box(0.014, 0.012, 0.18, chromeMat, 1.85 + k * 0.03, 0.91, CZ + 0.14, false);
+  /* محطة بهارات/أكياس */
+  for (const [bx, bc] of [[3.30, 0xd8cfae], [3.42, 0xc9b58a], [3.54, 0xded6c4]]){
+    box(0.09, 0.16, 0.09, new THREE.MeshStandardMaterial({ color: bc, roughness: 0.8 }), bx, 0.98, CZ + 0.10, false);
+    box(0.05, 0.03, 0.05, steelDk, bx, 1.07, CZ + 0.10, false);
+  }
+  /* ---- مطبخ مفتوح: حوض صناعي ١.٥ × ٠.٧ (Bartscher 700) ---- */
+  const KZ = -4.03;
+  const legs4 = (cx, cz, w, d, h, mat) => {
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
+      box(0.05, h, 0.05, mat, cx + dx * (w / 2 - 0.05), h / 2, cz + dz * (d / 2 - 0.05), false);
+  };
+  box(1.50, 0.05, 0.70, steelBr, -5.05, 0.895, KZ, false);
+  box(1.50, 0.05, 0.04, steelDk, -5.05, 0.895, KZ + 0.35, false);
+  for (const bx of [-5.38, -4.72]){
+    box(0.56, 0.22, 0.52, steelDk, bx, 0.775, KZ, false);
+    box(0.50, 0.19, 0.46, new THREE.MeshStandardMaterial({ color: 0x6f767a, metalness: 0.5, roughness: 0.3 }), bx, 0.79, KZ, false);
+  }
+  legs4(-5.05, KZ, 1.50, 0.70, 0.87, steelDk);
+  box(1.50, 0.16, 0.03, steelBr, -5.05, 1.00, KZ - 0.34, false);
+  cyl(0.022, 0.022, 0.42, 8, chromeMat, -5.05, 1.20, KZ - 0.28, 'y');
+  cyl(0.018, 0.018, 0.26, 8, chromeMat, -5.05, 1.40, KZ - 0.18, 'z');
+  colliders.push({ x1: -5.82, z1: KZ - 0.37, x2: -4.28, z2: KZ + 0.37 });
+
+  /* ---- رفوف أطباق ---- */
+  const DS_X = -3.45, DS_Z = -4.10;
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
+    box(0.05, 1.78, 0.05, steelDk, DS_X + dx * 0.53, 0.89, DS_Z + dz * 0.25, false);
+  for (let k = 0; k < 4; k++) box(1.10, 0.03, 0.55, steelBr, DS_X, 0.22 + k * 0.52, DS_Z, false);
+  for (let k = 0; k < 3; k++){
+    box(0.42, 0.13, 0.42, rackMat, DS_X - 0.28, 0.30 + k * 0.52, DS_Z, false);
+    for (let p = 0; p < 3; p++) cyl(0.15, 0.15, 0.05, 14, paperMat, DS_X + 0.30, 0.255 + k * 0.52 + p * 0.05, DS_Z, 'y');
+  }
+  cyl(0.15, 0.15, 0.05, 14, paperMat, DS_X + 0.30, 1.79, DS_Z, 'y');
+  colliders.push({ x1: DS_X - 0.58, z1: DS_Z - 0.30, x2: DS_X + 0.58, z2: DS_Z + 0.30 });
+
+  /* ---- ترابيزتين تحضير ١.٢ × ٠.٧ (Bartscher 307127: ١٢٠٠ × ٧٠٠ × ٨٥٠) ---- */
+  const prepTable = (px, veg) => {
+    box(1.20, 0.05, 0.70, steelBr, px, 0.825, KZ, false);
+    legs4(px, KZ, 1.20, 0.70, 0.80, steelDk);
+    box(1.14, 0.03, 0.64, steelMat, px, 0.22, KZ, false);
+    box(0.50, 0.03, 0.34, new THREE.MeshStandardMaterial({ color: 0xe6ddc8, roughness: 0.85 }), px - 0.24, 0.865, KZ + 0.02, false);
+    if (veg){
+      box(0.40, 0.05, 0.28, trayMat, px + 0.28, 0.875, KZ, false);
+      for (let k = 0; k < 6; k++) box(0.07, 0.05, 0.07, new THREE.MeshStandardMaterial({ color: k % 2 ? 0x7d8f52 : 0xa8734a, roughness: 0.9 }), px + 0.14 + (k % 3) * 0.10, 0.905, KZ - 0.06 + Math.floor(k / 3) * 0.12, false);
+    } else {
+      cyl(0.16, 0.13, 0.12, 16, steelBr, px + 0.30, 0.90, KZ, 'y');
+      box(0.02, 0.02, 0.22, chromeMat, px - 0.02, 0.855, KZ + 0.22, false);
+    }
+    colliders.push({ x1: px - 0.62, z1: KZ - 0.37, x2: px + 0.62, z2: KZ + 0.37 });
+  };
+  prepTable(-2.10, false); prepTable(-0.75, true);
+
+  /* ---- أفران مركّبة ---- */
+  const OV_X = 0.55, OV_Z = -3.98;
+  box(0.90, 1.62, 0.78, ovenMat, OV_X, 0.83, OV_Z, false);
+  for (const oy of [0.52, 1.26]){
+    box(0.78, 0.60, 0.03, steelBr, OV_X, oy, OV_Z + 0.40, false);
+    box(0.66, 0.36, 0.02, blackMat, OV_X, oy - 0.06, OV_Z + 0.415, false);
+    cyl(0.014, 0.014, 0.62, 6, chromeMat, OV_X, oy + 0.26, OV_Z + 0.44, 'x');
+    for (const hx of [-0.26, 0.26]) box(0.03, 0.09, 0.04, chromeMat, OV_X + hx, oy + 0.26, OV_Z + 0.42, false);
+  }
+  box(0.78, 0.14, 0.03, darkMat, OV_X, 1.60, OV_Z + 0.40, false);
+  for (const kx of [-0.22, 0, 0.22]) cyl(0.035, 0.035, 0.03, 10, chromeMat, OV_X + kx, 1.60, OV_Z + 0.43, 'z');
+  legs4(OV_X, OV_Z, 0.86, 0.74, 0.12, steelDk);
+  colliders.push({ x1: OV_X - 0.47, z1: OV_Z - 0.42, x2: OV_X + 0.47, z2: OV_Z + 0.44 });
+
+  /* ---- تلاجة تجارية ٧٤٠ × ٨٣٠ × ٢٠١٠ (Trufrost GN 740 TNM) ---- */
+  const FR_X = 1.58, FR_Z = -3.97;
+  box(0.74, 1.70, 0.83, steelMat, FR_X, 0.85, FR_Z, false);
+  box(0.74, 0.31, 0.83, steelDk, FR_X, 1.855, FR_Z, false);
+  for (const dx of [-0.185, 0.185]){
+    box(0.35, 1.56, 0.03, steelBr, FR_X + dx, 0.80, FR_Z + 0.425, false);
+    cyl(0.014, 0.014, 0.34, 6, chromeMat, FR_X + dx + (dx < 0 ? 0.14 : -0.14), 0.92, FR_Z + 0.45, 'y');
+    for (const hy of [-0.12, 0.12]) box(0.02, 0.02, 0.05, chromeMat, FR_X + dx + (dx < 0 ? 0.14 : -0.14), 0.92 + hy, FR_Z + 0.435, false);
+  }
+  box(0.60, 0.20, 0.02, darkMat, FR_X, 1.90, FR_Z + 0.425, false);
+  for (let k = 0; k < 5; k++) box(0.52, 0.015, 0.02, steelBr, FR_X, 1.83 + k * 0.035, FR_Z + 0.44, false);
+  colliders.push({ x1: FR_X - 0.40, z1: FR_Z - 0.44, x2: FR_X + 0.40, z2: FR_Z + 0.44 });
+
+  /* ---- دواليب ستيل ---- */
+  const CB_X = 2.95, CB_Z = -4.06;
+  box(1.60, 1.88, 0.65, steelMat, CB_X, 0.94, CB_Z, false);
+  box(1.64, 0.04, 0.68, steelBr, CB_X, 1.90, CB_Z, false);
+  for (const dx of [-0.60, -0.20, 0.20, 0.60]){
+    box(0.37, 1.72, 0.025, steelBr, CB_X + dx, 0.94, CB_Z + 0.335, false);
+    box(0.02, 0.16, 0.03, chromeMat, CB_X + dx + 0.14, 1.30, CB_Z + 0.36, false);
+  }
+  colliders.push({ x1: CB_X - 0.82, z1: CB_Z - 0.34, x2: CB_X + 0.82, z2: CB_Z + 0.34 });
+
+  /* ---- رفوف مخزن ---- */
+  const ST_X = 4.42, ST_Z = -4.10;
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
+    box(0.05, 1.85, 0.05, steelDk, ST_X + dx * 0.58, 0.925, ST_Z + dz * 0.25, false);
+  for (let k = 0; k < 5; k++) box(1.20, 0.03, 0.55, steelBr, ST_X, 0.20 + k * 0.42, ST_Z, false);
+  for (let k = 0; k < 4; k++){
+    for (let j = 0; j < 3; j++){
+      const bw = 0.18 + rnd() * 0.08, bh = 0.16 + rnd() * 0.10;
+      box(bw, bh, 0.24, new THREE.MeshStandardMaterial({ color: [0xc9bda2, 0xb9a888, 0xd6cdb8][(k + j) % 3], roughness: 0.9 }),
+        ST_X - 0.40 + j * 0.36, 0.235 + k * 0.42 + bh / 2, ST_Z + 0.02, false);
+    }
+  }
+  colliders.push({ x1: ST_X - 0.63, z1: ST_Z - 0.30, x2: ST_X + 0.63, z2: ST_Z + 0.30 });
+
+  /* ---- عربة خدمة ---- */
+  const TL_X = 5.50, TL_Z = -3.15;
+  for (let k = 0; k < 3; k++) box(0.82, 0.03, 0.46, steelBr, TL_X, 0.28 + k * 0.36, TL_Z, false);
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
+    box(0.03, 1.00, 0.03, steelDk, TL_X + dx * 0.38, 0.50, TL_Z + dz * 0.20, false);
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
+    cyl(0.05, 0.05, 0.05, 10, blackMat, TL_X + dx * 0.38, 0.06, TL_Z + dz * 0.20, 'z');
+  box(0.82, 0.03, 0.03, steelDk, TL_X, 1.02, TL_Z - 0.21, false);
+  for (let k = 0; k < 4; k++) box(0.30, 0.03, 0.24, trayMat, TL_X - 0.22 + (k % 2) * 0.44, 0.305 + Math.floor(k / 2) * 0.36, TL_Z, false);
+  colliders.push({ x1: TL_X - 0.44, z1: TL_Z - 0.26, x2: TL_X + 0.44, z2: TL_Z + 0.26 });
+
+  /* ---- شفاط فوق الأفران + حاجز حماية ---- */
+  box(1.60, 0.09, 1.05, steelBr, OV_X, 2.42, -3.92, false);
+  box(0.52, 0.74, 0.52, steelMat, OV_X, 2.83, -3.92, false);
+  box(1.60, 0.26, 0.03, steelMat, OV_X, 2.28, -3.40, false);
+  box(0.03, 0.26, 1.05, steelMat, OV_X - 0.79, 2.28, -3.92, false);
+  box(0.03, 0.26, 1.05, steelMat, OV_X + 0.79, 2.28, -3.92, false);
+  box(0.70, 0.03, 0.30, ledWarm, OV_X, 2.37, -3.92, false);
+  /* حاجز ستيل يفصل المطبخ عن صالة الأكل فوق الكونتور */
+  /* ---- تجهيزات على حيطة المطبخ ---- */
+  box(0.24, 0.30, 0.14, paperMat, -4.55, 1.34, -ZI + 0.09, false);
+  box(0.26, 0.02, 0.15, steelBr, -4.55, 1.50, -ZI + 0.09, false);
+  box(0.12, 0.20, 0.10, new THREE.MeshStandardMaterial({ color: 0xdfe4e6, roughness: 0.5 }), -4.30, 1.20, -ZI + 0.07, false);
+  box(0.40, 0.03, 0.05, steelDk, -0.05, 1.55, -ZI + 0.05, false);
+  for (let k = 0; k < 4; k++) box(0.02, 0.30, 0.02, steelBr, -0.20 + k * 0.10, 1.42, -ZI + 0.055, false);
+  box(1.10, 0.04, 0.28, steelBr, -2.60, 1.72, -ZI + 0.16, false);
+  for (const [px2, r2] of [[-2.95, 0.13], [-2.62, 0.11], [-2.30, 0.14]]){
+    cyl(r2, r2 * 0.85, 0.16, 14, steelMat, px2, 1.82, -ZI + 0.16, 'y');
+    cyl(r2 * 0.9, r2 * 0.9, 0.02, 14, steelBr, px2, 1.90, -ZI + 0.16, 'y');
+  }
+  /* طفاية حريق + سلة مطبخ */
+  cyl(0.07, 0.07, 0.44, 12, new THREE.MeshStandardMaterial({ color: 0xa8392f, roughness: 0.7 }), 5.90, 0.24, -3.60, 'y');
+  box(0.34, 0.44, 0.34, steelDk, -5.90, 0.22, -2.75, true);
+
+  /* ---- إضاءة ---- */
+  const P = (c, i, d, x, y, z) => { const l = new THREE.PointLight(c, i, d, 1.8); l.position.set(x, y, z); scene.add(l); lights.push(l); };
+  P(0xfff4e4, 0.60, 13, -3.2, 2.92, 1.40);
+  P(0xfff4e4, 0.60, 13, 3.2, 2.92, 1.40);
+  P(0xfff8ec, 0.36, 11, 0.0, 2.95, -1.35);
+  P(0xfff8ec, 0.50, 11, 0.0, 2.88, -3.60);
+  const amb = new THREE.AmbientLight(0xf3f0e8, 0.66); scene.add(amb); lights.push(amb);
+
+  /* ---- دمج ---- */
+  const mergeAll = () => {
+    const byMat = new Map(); const all = [];
+    group.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type === 'BoxGeometry') all.push(o); });
+    for (const o of all){
+      o.updateWorldMatrix(true, false);
+      const k = o.material.uuid;
+      if (!byMat.has(k)) byMat.set(k, { mat: o.material, geos: [] });
+      byMat.get(k).geos.push(o.geometry.clone().applyMatrix4(o.matrixWorld));
+    }
+    for (const o of all){ o.parent && o.parent.remove(o); o.geometry.dispose(); }
+    for (const { mat, geos } of byMat.values()){
+      let vc = 0, ic = 0;
+      for (const g of geos){ vc += g.attributes.position.count; ic += g.index ? g.index.count : g.attributes.position.count; }
+      const pos = new Float32Array(vc * 3), nor = new Float32Array(vc * 3), uv = new Float32Array(vc * 2);
+      const idx = vc > 65535 ? new Uint32Array(ic) : new Uint16Array(ic);
+      let vo = 0, io = 0;
+      for (const g of geos){
+        pos.set(g.attributes.position.array, vo * 3);
+        nor.set(g.attributes.normal.array, vo * 3);
+        if (g.attributes.uv) uv.set(g.attributes.uv.array, vo * 2);
+        const gi = g.index ? g.index.array : null;
+        const n = g.attributes.position.count;
+        if (gi){ for (let i = 0; i < gi.length; i++) idx[io + i] = gi[i] + vo; io += gi.length; }
+        else { for (let i = 0; i < n; i++) idx[io + i] = i + vo; io += n; }
+        vo += n; g.dispose();
+      }
+      const out = new THREE.BufferGeometry();
+      out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      out.setIndex(new THREE.BufferAttribute(idx, 1));
+      const m = new THREE.Mesh(out, mat);
+      m.receiveShadow = true; group.add(m);
+    }
+  };
+  mergeAll();
+
+  return {
+    def: { id: roomDef.id, room: 'cafeteria', cleanScene: true, fog: { color: 0xdfe2e0, density: 0 }, spawn: { x: -4.60, z: 3.70, yaw: -0.78, pitch: -0.03 } },
+    colliders, mixers: [], swayers: [], dancers: [], items: [], interactables: [], doors: [], exits: [], lights,
+    bedTops: [], showroomItems: [], room: 'cafeteria', roomDef, shadowLight: null, group, time: 0,
+    update(dt){ this.time += dt; },
+    dispose(){
+      scene.remove(group); scene.remove(amb);
+      for (const l of lights) scene.remove(l);
+      scene.background = null;
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+    },
+  };
+}
+
 export async function buildShowroom({ scene, quality, room = 'furniture', renderer }){
   const roomDef = ROOMS[room] || ROOMS.furniture;
   if (room === 'exterior') return await buildExterior({ scene, quality, roomDef, renderer });
@@ -8558,6 +9216,7 @@ export async function buildShowroom({ scene, quality, room = 'furniture', render
   if (room === 'cameras') return await buildCameraRoom({ scene, quality, roomDef });
   if (room === 'groups1') return await buildGroupRoom1({ scene, quality, roomDef });
   if (room === 'groups2') return await buildGroupRoom2({ scene, quality, roomDef });
+  if (room === 'cafeteria') return await buildCafeteria({ scene, quality, roomDef });
   const group = new THREE.Group();
   scene.add(group);
 
