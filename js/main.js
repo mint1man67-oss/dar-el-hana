@@ -87,7 +87,7 @@ class Game {
       const pc = Math.round(pct * 100);
       const lc = $('levelcard');
       if (lc && !lc.classList.contains('hidden')){
-        this._lcMsg = 'بيحمّل الموديلات… ' + pc + '٪' + '\n' + 'ملف ' + done + ' من ' + total + (cur ? ' · ' + cur : '');
+        this._lcMsg = this._plainCard ? '' : ('بيحمّل الموديلات… ' + pc + '٪' + '\n' + 'ملف ' + done + ' من ' + total + (cur ? ' · ' + cur : ''));
         const t = $('lc-prog');
         if (t && !this._lcTimer) t.textContent = this._lcMsg;
         const b = $('lc-bar'); if (b) b.style.width = pc + '%';
@@ -466,23 +466,25 @@ class Game {
     // لو بنتنقل بين المبنى و أوضته و العالم مبني خلاص: مفيش كارت تحميل، انتقال فوري
     const quick = !!this.buildingReturn && (isB0 ? !!this.cachedBuilding : (isS0 && !!this.cachedRoom && this.cachedRoom.key === rk0));
     this._quick = quick;
-    $('lc-num').textContent = st.num;
-    $('lc-name').textContent = st.title;
-    $('lc-sub').textContent = st.sub;
+    const plainCard = (id === 'building' || String(id).startsWith('showroom'));
+    this._plainCard = plainCard;
+    $('lc-num').textContent = plainCard ? '' : st.num;
+    $('lc-name').textContent = plainCard ? '' : st.title;
+    $('lc-sub').textContent = plainCard ? '' : st.sub;
     if (!quick) $('levelcard').classList.remove('hidden');
     // الستارة السودا كانت بتغطي كارت التحميل و تطلع شاشة سودا فاضية
     $('fade').style.opacity = 0;
-    const lcp = $('lc-prog'); if (lcp) lcp.textContent = 'بيحمّل الموديلات… ٠٪';
+    const lcp = $('lc-prog'); if (lcp) lcp.textContent = plainCard ? '' : 'بيحمّل الموديلات… ٠٪';
     const lcb = $('lc-bar'); if (lcb) lcb.style.width = '0%';
     // عدّاد ثواني: بيثبت للاعب إن التحميل شغّال مش واقف
-    this._lcMsg = 'بيحمّل الموديلات… ٠٪';
+    this._lcMsg = plainCard ? '' : 'بيحمّل الموديلات… ٠٪';
     this._lcT0 = performance.now();
     clearInterval(this._lcTimer);
     this._lcTimer = setInterval(() => {
       const t2 = $('lc-prog');
       if (!t2 || $('levelcard').classList.contains('hidden')) return;
       const secs = Math.round((performance.now() - this._lcT0) / 1000);
-      t2.textContent = (this._lcMsg || 'بيحمّل الموديلات…') + '\n' + secs + ' ثانية';
+      t2.textContent = this._plainCard ? '' : ((this._lcMsg || 'بيحمّل الموديلات…') + '\n' + secs + ' ثانية');
     }, 500);
 
     await new Promise(r => setTimeout(r, 60));
@@ -561,7 +563,7 @@ class Game {
     }
 
     { clearInterval(this._lcTimer); this._lcTimer = null;
-      const lcp2 = $('lc-prog'); if (lcp2) lcp2.textContent = 'جاهز';
+      const lcp2 = $('lc-prog'); if (lcp2) lcp2.textContent = this._plainCard ? '' : 'جاهز';
       const lcb2 = $('lc-bar'); if (lcb2) lcb2.style.width = '100%'; }
     this.setObjective(this.objectiveText());
     this.updateKeysUI();
