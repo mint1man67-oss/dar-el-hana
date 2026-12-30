@@ -359,7 +359,7 @@ async function buildExterior({ scene, quality, roomDef, renderer }){
     dispose(){
       scene.remove(group); scene.remove(amb); scene.remove(hemi); scene.remove(fill); scene.remove(sun);
       scene.fog = null; scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -623,7 +623,7 @@ async function buildRuined({ scene, quality, roomDef, renderer }){
       scene.remove(group); scene.remove(amb); scene.remove(hemi); scene.remove(sun);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -973,7 +973,7 @@ async function buildBath({ scene, quality, roomDef, renderer }){
       if (corrLight) scene.remove(corrLight);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -1180,7 +1180,7 @@ async function buildConsult({ scene, quality, roomDef, renderer }){
       scene.remove(group); scene.remove(amb); scene.remove(hemi);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -1995,7 +1995,7 @@ async function buildWard7({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb); scene.remove(hemi);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
       dustGeo.dispose();
     },
   };
@@ -2244,7 +2244,7 @@ async function buildBathModern({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb); scene.remove(hemi);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -2801,7 +2801,7 @@ async function buildLobby({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb); scene.remove(hemi);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -3172,7 +3172,7 @@ async function buildStaffLounge({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb); scene.remove(hemi);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -3686,7 +3686,7 @@ async function buildRooftop({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null; scene.fog = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -4078,7 +4078,7 @@ async function buildCourtyard({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null; scene.fog = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -4344,7 +4344,7 @@ async function buildPharmacy({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -4773,7 +4773,7 @@ async function buildClinic({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -5150,7 +5150,7 @@ async function buildER({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -5549,7 +5549,7 @@ async function buildLaundry({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -6044,7 +6044,7 @@ async function buildTechnical({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -6649,7 +6649,7 @@ async function buildOncall({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -6988,7 +6988,7 @@ async function buildBoardroom({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -7407,7 +7407,7 @@ async function buildGarage({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -7713,7 +7713,7 @@ async function buildCameraRoom({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -8119,7 +8119,7 @@ async function buildGroupRoom1({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -8538,7 +8538,7 @@ async function buildGroupRoom2({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -8587,7 +8587,7 @@ async function buildCafeteria({ scene, quality, roomDef }){
   const steelMat  = new THREE.MeshStandardMaterial({ color: 0xb6bcc1, metalness: 0.62, roughness: 0.34 });
   const steelDk   = new THREE.MeshStandardMaterial({ color: 0x8d949a, metalness: 0.55, roughness: 0.42 });
   const steelBr   = new THREE.MeshStandardMaterial({ color: 0xd2d7db, metalness: 0.7, roughness: 0.26 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdfe3e6, metalness: 0.8, roughness: 0.2 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe9edef, metalness: 0.2, roughness: 0.28 });
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x35383a, roughness: 0.72 });
   const blackMat  = new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.8 });
   const topMat    = new THREE.MeshStandardMaterial({ color: 0xd7c7a6, roughness: 0.62 });
@@ -9195,7 +9195,7 @@ async function buildCafeteria({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -9241,7 +9241,7 @@ async function buildLocker({ scene, quality, roomDef }){
   const lockerDk  = new THREE.MeshStandardMaterial({ color: 0x8a99a6, metalness: 0.42, roughness: 0.45 });
   const doorMat   = new THREE.MeshStandardMaterial({ color: 0x7f95a6, metalness: 0.40, roughness: 0.42 });
   const steelBr   = new THREE.MeshStandardMaterial({ color: 0xd2d7db, metalness: 0.7, roughness: 0.28 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdfe3e6, metalness: 0.8, roughness: 0.2 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe9edef, metalness: 0.2, roughness: 0.28 });
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x35383a, roughness: 0.72 });
   const oakMat    = new THREE.MeshStandardMaterial({ color: 0xc0a172, roughness: 0.7 });
   const oakDk     = new THREE.MeshStandardMaterial({ color: 0x9c7c53, roughness: 0.75 });
@@ -9517,7 +9517,7 @@ async function buildLocker({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -9563,11 +9563,13 @@ async function buildWard1({ scene, quality, roomDef }){
   const wallWhite = new THREE.MeshStandardMaterial({ color: 0xf3f2ec, roughness: 0.95 });
   const sageMat   = new THREE.MeshStandardMaterial({ color: 0xc3cdbd, roughness: 0.93 });
   const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xefeee8, roughness: 0.98 });
-  const steelMat  = new THREE.MeshStandardMaterial({ color: 0xb3b9bd, metalness: 0.5, roughness: 0.42 });
-  const steelBr   = new THREE.MeshStandardMaterial({ color: 0xd3d8db, metalness: 0.65, roughness: 0.3 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdfe3e6, metalness: 0.8, roughness: 0.2 });
+  const steelMat  = new THREE.MeshStandardMaterial({ color: 0xc6ccd0, metalness: 0.12, roughness: 0.45 });
+  const steelBr   = new THREE.MeshStandardMaterial({ color: 0xdfe3e5, metalness: 0.15, roughness: 0.38 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe9edef, metalness: 0.2, roughness: 0.28 });
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x35383a, roughness: 0.72 });
   const frameMat  = new THREE.MeshStandardMaterial({ color: 0xe6e8e4, roughness: 0.55 });
+  const castorMat = new THREE.MeshStandardMaterial({ color: 0xc4cbcf, roughness: 0.55, emissive: 0x2e3336, emissiveIntensity: 0.55 });
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0xf6f2e8, roughness: 0.88, emissive: 0x322d24, emissiveIntensity: 0.42 });
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xf7f8f5, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfbfcf9, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xa9bcc6, roughness: 0.95 });
@@ -9738,15 +9740,17 @@ async function buildWard1({ scene, quality, roomDef }){
     const dir = -side;
     const headZ = side * (ZI - 0.10);
     const BL = 1.95, BW = 0.95, cz = headZ + dir * (BL / 2);
-    box(BW, 0.20, BL, frameMat, bx, 0.50, cz, false);
+    box(BW, 0.20, BL, bedFrameMat, bx, 0.50, cz, false);
     box(BW - 0.08, 0.16, BL - 0.10, sheetMat, bx, 0.68, cz, false);
     box(BW - 0.14, 0.09, BL - 0.30, sheetMat, bx, 0.79, cz + dir * 0.06, false);
     box(0.56, 0.11, 0.34, pillowMat, bx, 0.80, headZ + dir * 0.30, false);
     box(0.90, 0.07, 1.15, blanketMat, bx, 0.80, cz + dir * 0.34, false);
-    box(BW, 0.58, 0.07, frameMat, bx, 0.86, headZ + dir * 0.04, false);
-    box(BW - 0.06, 0.42, 0.06, frameMat, bx, 0.62, headZ + dir * (BL - 0.02), false);
-    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-      cyl(0.045, 0.045, 0.06, 8, darkMat, bx + dx * 0.38, 0.06, cz + dz * 0.82, 'z');
+    box(BW, 0.58, 0.07, bedFrameMat, bx, 0.86, headZ + dir * 0.04, false);
+    box(BW - 0.06, 0.42, 0.06, bedFrameMat, bx, 0.62, headZ + dir * (BL - 0.02), false);
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){
+      box(0.055, 0.34, 0.055, castorMat, bx + dx * (BW / 2 - 0.09), 0.245, cz + dz * (BL / 2 - 0.12), false);
+      cyl(0.030, 0.030, 0.06, 8, castorMat, bx + dx * (BW / 2 - 0.09), 0.045, cz + dz * (BL / 2 - 0.12), 'z');
+    }
     for (const sx of [-1, 1]) box(0.035, 0.24, 1.05, steelBr, bx + sx * (BW / 2 + 0.02), 0.95, cz + dir * 0.10, false);
     colliders.push({ x1: bx - BW/2 - 0.05, z1: Math.min(headZ, cz + dir * BL/2), x2: bx + BW/2 + 0.05, z2: Math.max(headZ, cz + dir * BL/2) });
     /* كابينة */
@@ -9794,7 +9798,7 @@ async function buildWard1({ scene, quality, roomDef }){
   }), NS_X - 0.117, 0.98, -0.70, -Math.PI / 2);
   box(0.36, 0.02, 0.14, darkMat, NS_X - 0.08, 0.815, -0.05, false);
   box(0.18, 0.06, 0.16, darkMat, NS_X - 0.06, 0.815, 0.75, false);
-  cyl(0.05, 0.05, 0.06, 8, darkMat, NS_X - 0.06, 0.85, 0.75, 'y');
+  cyl(0.030, 0.030, 0.042, 8, castorMat, NS_X - 0.06, 0.85, 0.75, 'y');
   box(0.26, 0.02, 0.34, paperMat, NS_X - 0.06, 0.815, 1.20, false);
   box(0.26, 0.10, 0.34, steelBr, NS_X - 0.06, 0.865, 1.20, false);
   const nchair = (cx, cz, ry) => {
@@ -9841,7 +9845,7 @@ async function buildWard1({ scene, quality, roomDef }){
     for (let j = 0; j < 3; j++) box(0.26, 0.14, 0.44, sheetMat, LN_X - 0.28 + j * 0.28, 0.39 + k * 0.34, LN_Z, false);
   }
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.045, 0.045, 0.05, 8, darkMat, LN_X + dx * 0.42, 0.05, LN_Z + dz * 0.22, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, LN_X + dx * 0.42, 0.05, LN_Z + dz * 0.22, 'z');
   colliders.push({ x1: LN_X - 0.48, z1: LN_Z - 0.28, x2: LN_X + 0.48, z2: LN_Z + 0.28 });
   /* عربة أدوية */
   const MD_X = 3.40, MD_Z = 1.80;
@@ -9852,12 +9856,12 @@ async function buildWard1({ scene, quality, roomDef }){
   }
   box(0.56, 0.04, 0.44, steelBr, MD_X, 0.78, MD_Z, false);
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.04, 0.04, 0.05, 8, darkMat, MD_X + dx * 0.22, 0.05, MD_Z + dz * 0.16, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, MD_X + dx * 0.22, 0.05, MD_Z + dz * 0.16, 'z');
   colliders.push({ x1: MD_X - 0.30, z1: MD_Z - 0.25, x2: MD_X + 0.30, z2: MD_Z + 0.25 });
   /* مياه (غرب) */
   const WD_X = -XI + 0.30, WD_Z = 2.40;
   box(0.40, 1.05, 0.42, new THREE.MeshStandardMaterial({ color: 0xe9ecea, roughness: 0.6 }), WD_X, 0.525, WD_Z, true);
-  box(0.34, 0.16, 0.34, darkMat, WD_X + 0.04, 0.72, WD_Z, false);
+  box(0.34, 0.13, 0.34, new THREE.MeshStandardMaterial({ color: 0xb6bec2, roughness: 0.5, metalness: 0.2 }), WD_X + 0.04, 0.72, WD_Z, false);
   cyl(0.13, 0.13, 0.42, 14, new THREE.MeshStandardMaterial({ color: 0x7fb6cf, transparent: true, opacity: 0.72, roughness: 0.25 }), WD_X, 1.30, WD_Z, 'y');
   sign('مياه', 'WATER', -XI + 0.10, 1.78, WD_Z, 0.80, '#4f6b64', Math.PI / 2);
   /* معقم + نبات + لوحة العنبر */
@@ -10008,7 +10012,7 @@ async function buildWard1({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -10054,11 +10058,13 @@ async function buildWard2({ scene, quality, roomDef }){
   const wallWhite = new THREE.MeshStandardMaterial({ color: 0xf3f2ec, roughness: 0.95 });
   const blueMat   = new THREE.MeshStandardMaterial({ color: 0xb6c8d0, roughness: 0.93 });
   const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xefeee8, roughness: 0.98 });
-  const steelMat  = new THREE.MeshStandardMaterial({ color: 0xb3b9bd, metalness: 0.5, roughness: 0.42 });
-  const steelBr   = new THREE.MeshStandardMaterial({ color: 0xd3d8db, metalness: 0.65, roughness: 0.3 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdfe3e6, metalness: 0.8, roughness: 0.2 });
+  const steelMat  = new THREE.MeshStandardMaterial({ color: 0xc6ccd0, metalness: 0.12, roughness: 0.45 });
+  const steelBr   = new THREE.MeshStandardMaterial({ color: 0xdfe3e5, metalness: 0.15, roughness: 0.38 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe9edef, metalness: 0.2, roughness: 0.28 });
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x35383a, roughness: 0.72 });
   const frameMat  = new THREE.MeshStandardMaterial({ color: 0xe6e8e4, roughness: 0.55 });
+  const castorMat = new THREE.MeshStandardMaterial({ color: 0xc4cbcf, roughness: 0.55, emissive: 0x2e3336, emissiveIntensity: 0.55 });
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0xf6f2e8, roughness: 0.88, emissive: 0x322d24, emissiveIntensity: 0.42 });
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xf7f8f5, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfbfcf9, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xb3c6b6, roughness: 0.95 });
@@ -10227,15 +10233,17 @@ async function buildWard2({ scene, quality, roomDef }){
     const dir = -side;
     const headZ = side * (ZI - 0.10);
     const BL = 1.95, BW = 0.95, cz = headZ + dir * (BL / 2);
-    box(BW, 0.20, BL, frameMat, bx, 0.50, cz, false);
+    box(BW, 0.20, BL, bedFrameMat, bx, 0.50, cz, false);
     box(BW - 0.08, 0.16, BL - 0.10, sheetMat, bx, 0.68, cz, false);
     box(BW - 0.14, 0.09, BL - 0.30, sheetMat, bx, 0.79, cz + dir * 0.06, false);
     box(0.56, 0.11, 0.34, pillowMat, bx, 0.80, headZ + dir * 0.30, false);
     box(0.90, 0.07, 1.15, blanketMat, bx, 0.80, cz + dir * 0.34, false);
-    box(BW, 0.58, 0.07, frameMat, bx, 0.86, headZ + dir * 0.04, false);
-    box(BW - 0.06, 0.42, 0.06, frameMat, bx, 0.62, headZ + dir * (BL - 0.02), false);
-    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-      cyl(0.045, 0.045, 0.06, 8, darkMat, bx + dx * 0.38, 0.06, cz + dz * 0.82, 'z');
+    box(BW, 0.58, 0.07, bedFrameMat, bx, 0.86, headZ + dir * 0.04, false);
+    box(BW - 0.06, 0.42, 0.06, bedFrameMat, bx, 0.62, headZ + dir * (BL - 0.02), false);
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){
+      box(0.055, 0.34, 0.055, castorMat, bx + dx * (BW / 2 - 0.09), 0.245, cz + dz * (BL / 2 - 0.12), false);
+      cyl(0.030, 0.030, 0.06, 8, castorMat, bx + dx * (BW / 2 - 0.09), 0.045, cz + dz * (BL / 2 - 0.12), 'z');
+    }
     for (const sx of [-1, 1]) box(0.035, 0.24, 1.05, steelBr, bx + sx * (BW / 2 + 0.02), 0.95, cz + dir * 0.10, false);
     colliders.push({ x1: bx - BW/2 - 0.05, z1: Math.min(headZ, cz + dir * BL/2), x2: bx + BW/2 + 0.05, z2: Math.max(headZ, cz + dir * BL/2) });
     /* كابينة */
@@ -10373,14 +10381,14 @@ async function buildWard2({ scene, quality, roomDef }){
     for (let j = 0; j < 3; j++) box(0.26, 0.14, 0.44, sheetMat, LN_X - 0.28 + j * 0.28, 0.39 + k * 0.34, LN_Z, false);
   }
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.045, 0.045, 0.05, 8, darkMat, LN_X + dx * 0.42, 0.05, LN_Z + dz * 0.22, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, LN_X + dx * 0.42, 0.05, LN_Z + dz * 0.22, 'z');
   colliders.push({ x1: LN_X - 0.48, z1: LN_Z - 0.28, x2: LN_X + 0.48, z2: LN_Z + 0.28 });
   /* كرسي متحرك عند الباب */
   const WH_X = -8.25, WH_Z = -4.35;
   box(0.48, 0.06, 0.46, darkMat, WH_X, 0.48, WH_Z, false);
   rbox(0.48, 0.50, 0.06, darkMat, WH_X, 0.74, WH_Z - 0.22, 0);
   for (const sx of [-1, 1]){
-    cyl(0.30, 0.30, 0.05, 18, darkMat, WH_X + sx * 0.28, 0.30, WH_Z + 0.10, 'x');
+    cyl(0.30, 0.30, 0.05, 18, new THREE.MeshStandardMaterial({ color: 0xa8c9d6, roughness: 0.45, emissive: 0x1c2a30, emissiveIntensity: 0.35 }), WH_X + sx * 0.28, 0.30, WH_Z + 0.10, 'x');
     box(0.04, 0.04, 0.90, steelMat, WH_X + sx * 0.26, 0.62, WH_Z + 0.05, false);
   }
   colliders.push({ x1: WH_X - 0.34, z1: WH_Z - 0.28, x2: WH_X + 0.34, z2: WH_Z + 0.42 });
@@ -10399,7 +10407,7 @@ async function buildWard2({ scene, quality, roomDef }){
   /* مياه + معقم + طفاية + ساعة + لوحة جدول */
   const WD_X = -XI + 0.30, WD_Z = 3.60;
   box(0.40, 1.05, 0.42, new THREE.MeshStandardMaterial({ color: 0xe9ecea, roughness: 0.6 }), WD_X, 0.525, WD_Z, true);
-  box(0.34, 0.16, 0.34, darkMat, WD_X + 0.04, 0.72, WD_Z, false);
+  box(0.34, 0.13, 0.34, new THREE.MeshStandardMaterial({ color: 0xb6bec2, roughness: 0.5, metalness: 0.2 }), WD_X + 0.04, 0.72, WD_Z, false);
   cyl(0.13, 0.13, 0.42, 14, new THREE.MeshStandardMaterial({ color: 0x7fb6cf, transparent: true, opacity: 0.72, roughness: 0.25 }), WD_X, 1.30, WD_Z, 'y');
   sign('مياه', 'WATER', -XI + 0.10, 1.78, WD_Z, 0.80, '#3f5a66', Math.PI / 2);
   box(0.14, 0.22, 0.10, new THREE.MeshStandardMaterial({ color: 0xe4e9ea, roughness: 0.5 }), -6.60, 1.25, ZI - 0.07, false);
@@ -10443,14 +10451,14 @@ async function buildWard2({ scene, quality, roomDef }){
     g.stroke();
   }), CR_X - 0.31, 1.06, CR_Z, -Math.PI / 2);
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.05, 0.05, 0.05, 8, darkMat, CR_X + dx * 0.24, 0.05, CR_Z + dz * 0.16, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, CR_X + dx * 0.24, 0.05, CR_Z + dz * 0.16, 'z');
   colliders.push({ x1: CR_X - 0.34, z1: CR_Z - 0.26, x2: CR_X + 0.34, z2: CR_Z + 0.26 });
   /* عربة تنظيف + سلة */
   const CL_X = 4.30, CL_Z = 3.60;
   box(0.52, 0.50, 0.40, steelBr, CL_X, 0.28, CL_Z, false);
   cyl(0.20, 0.20, 0.44, 14, new THREE.MeshStandardMaterial({ color: 0x4d5a58, roughness: 0.85 }), CL_X + 0.06, 0.72, CL_Z, 'y');
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.04, 0.04, 0.05, 8, darkMat, CL_X + dx * 0.20, 0.05, CL_Z + dz * 0.14, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, CL_X + dx * 0.20, 0.05, CL_Z + dz * 0.14, 'z');
   colliders.push({ x1: CL_X - 0.28, z1: CL_Z - 0.24, x2: CL_X + 0.28, z2: CL_Z + 0.24 });
   box(0.30, 0.44, 0.30, steelMat, -6.60, 0.22, 3.40, false);
   box(0.34, 0.03, 0.34, darkMat, -6.60, 0.45, 3.40, false);
@@ -10470,7 +10478,7 @@ async function buildWard2({ scene, quality, roomDef }){
     }), ex, 1.02, ez - 0.086, Math.PI);
     for (let k = 0; k < 3; k++) box(0.48, 0.14, 0.02, steelBr, ex, 0.24 + k * 0.18, ez + 0.205, false);
     for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-      cyl(0.045, 0.045, 0.05, 8, darkMat, ex + dx * 0.21, 0.05, ez + dz * 0.15, 'z');
+      cyl(0.030, 0.030, 0.042, 8, castorMat, ex + dx * 0.21, 0.05, ez + dz * 0.15, 'z');
     colliders.push({ x1: ex - 0.29, z1: ez - 0.23, x2: ex + 0.29, z2: ez + 0.23 });
   };
   ecg(-2.40, 1.10);
@@ -10481,7 +10489,7 @@ async function buildWard2({ scene, quality, roomDef }){
     for (let j = 0; j < 3; j++) box(0.24, 0.14, 0.42, sheetMat, LN2_X - 0.26 + j * 0.26, 0.39 + k * 0.34, LN2_Z, false);
   }
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.045, 0.045, 0.05, 8, darkMat, LN2_X + dx * 0.40, 0.05, LN2_Z + dz * 0.21, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, LN2_X + dx * 0.40, 0.05, LN2_Z + dz * 0.21, 'z');
   colliders.push({ x1: LN2_X - 0.46, z1: LN2_Z - 0.27, x2: LN2_X + 0.46, z2: LN2_Z + 0.27 });
   /* ميزان + حامل محاليل + معقم على الحيطة الشمالية */
   box(0.36, 0.05, 0.36, steelBr, 4.10, 0.09, 1.30, false);
@@ -10553,7 +10561,7 @@ async function buildWard2({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -10599,11 +10607,13 @@ async function buildWard5({ scene, quality, roomDef }){
   const wallWhite = new THREE.MeshStandardMaterial({ color: 0xf5efe3, roughness: 0.95 });
   const sandMat   = new THREE.MeshStandardMaterial({ color: 0xd9c3ae, roughness: 0.93 });
   const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xf3ede2, roughness: 0.98 });
-  const steelMat  = new THREE.MeshStandardMaterial({ color: 0xb8bcbe, metalness: 0.5, roughness: 0.42 });
-  const steelBr   = new THREE.MeshStandardMaterial({ color: 0xd8dcde, metalness: 0.65, roughness: 0.3 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e6e8, metalness: 0.8, roughness: 0.2 });
+  const steelMat  = new THREE.MeshStandardMaterial({ color: 0xc9cdcf, metalness: 0.12, roughness: 0.45 });
+  const steelBr   = new THREE.MeshStandardMaterial({ color: 0xe2e6e8, metalness: 0.15, roughness: 0.38 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeceff0, metalness: 0.2, roughness: 0.28 });
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x3a3b3c, roughness: 0.72 });
   const frameMat  = new THREE.MeshStandardMaterial({ color: 0xece8df, roughness: 0.55 });
+  const castorMat = new THREE.MeshStandardMaterial({ color: 0xc4cbcf, roughness: 0.55, emissive: 0x2e3336, emissiveIntensity: 0.55 });
+  const bedFrameMat = new THREE.MeshStandardMaterial({ color: 0xf6f2e8, roughness: 0.88, emissive: 0x322d24, emissiveIntensity: 0.42 });
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xfaf8f3, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfdfcf8, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xd2b096, roughness: 0.95 });
@@ -10823,15 +10833,17 @@ async function buildWard5({ scene, quality, roomDef }){
     const dir = -side;
     const headZ = side * (ZI - 0.10);
     const BL = 1.95, BW = 0.95, cz = headZ + dir * (BL / 2);
-    box(BW, 0.20, BL, frameMat, bx, 0.50, cz, false);
+    box(BW, 0.20, BL, bedFrameMat, bx, 0.50, cz, false);
     box(BW - 0.08, 0.16, BL - 0.10, sheetMat, bx, 0.68, cz, false);
     box(BW - 0.14, 0.09, BL - 0.30, sheetMat, bx, 0.79, cz + dir * 0.06, false);
     box(0.56, 0.11, 0.34, pillowMat, bx, 0.80, headZ + dir * 0.30, false);
     box(0.90, 0.07, 1.15, blanketMat, bx, 0.80, cz + dir * 0.34, false);
-    box(BW, 0.58, 0.07, frameMat, bx, 0.86, headZ + dir * 0.04, false);
-    box(BW - 0.06, 0.42, 0.06, frameMat, bx, 0.62, headZ + dir * (BL - 0.02), false);
-    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-      cyl(0.045, 0.045, 0.06, 8, darkMat, bx + dx * 0.38, 0.06, cz + dz * 0.82, 'z');
+    box(BW, 0.58, 0.07, bedFrameMat, bx, 0.86, headZ + dir * 0.04, false);
+    box(BW - 0.06, 0.42, 0.06, bedFrameMat, bx, 0.62, headZ + dir * (BL - 0.02), false);
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){
+      box(0.055, 0.34, 0.055, castorMat, bx + dx * (BW / 2 - 0.09), 0.245, cz + dz * (BL / 2 - 0.12), false);
+      cyl(0.030, 0.030, 0.06, 8, castorMat, bx + dx * (BW / 2 - 0.09), 0.045, cz + dz * (BL / 2 - 0.12), 'z');
+    }
     for (const sx of [-1, 1]) box(0.035, 0.24, 1.05, steelBr, bx + sx * (BW / 2 + 0.02), 0.95, cz + dir * 0.10, false);
     colliders.push({ x1: bx - BW/2 - 0.05, z1: Math.min(headZ, cz + dir * BL/2), x2: bx + BW/2 + 0.05, z2: Math.max(headZ, cz + dir * BL/2) });
     const cx2 = bx + 0.78, cz2 = headZ + dir * 0.34;
@@ -10925,7 +10937,7 @@ async function buildWard5({ scene, quality, roomDef }){
     for (let j = 0; j < 3; j++) box(0.26, 0.14, 0.44, sheetMat, LN_X - 0.28 + j * 0.28, 0.39 + k * 0.34, LN_Z, false);
   }
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.045, 0.045, 0.05, 8, darkMat, LN_X + dx * 0.42, 0.05, LN_Z + dz * 0.22, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, LN_X + dx * 0.42, 0.05, LN_Z + dz * 0.22, 'z');
   colliders.push({ x1: LN_X - 0.48, z1: LN_Z - 0.28, x2: LN_X + 0.48, z2: LN_Z + 0.28 });
   const MD_X = 2.60, MD_Z = 2.00;
   box(0.56, 0.72, 0.44, frameMat, MD_X, 0.40, MD_Z, false);
@@ -10935,20 +10947,20 @@ async function buildWard5({ scene, quality, roomDef }){
   }
   box(0.56, 0.04, 0.44, steelBr, MD_X, 0.78, MD_Z, false);
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.04, 0.04, 0.05, 8, darkMat, MD_X + dx * 0.22, 0.05, MD_Z + dz * 0.16, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, MD_X + dx * 0.22, 0.05, MD_Z + dz * 0.16, 'z');
   colliders.push({ x1: MD_X - 0.30, z1: MD_Z - 0.25, x2: MD_X + 0.30, z2: MD_Z + 0.25 });
   const WH_X = -8.40, WH_Z = 1.60;
   box(0.48, 0.06, 0.46, steelMat, WH_X, 0.48, WH_Z, false);
   rbox(0.48, 0.50, 0.06, steelMat, WH_X, 0.74, WH_Z - 0.22, 0);
   for (const sx of [-1, 1]){
-    cyl(0.30, 0.30, 0.05, 18, darkMat, WH_X + sx * 0.28, 0.30, WH_Z + 0.10, 'x');
+    cyl(0.30, 0.30, 0.05, 18, new THREE.MeshStandardMaterial({ color: 0xa8c9d6, roughness: 0.45, emissive: 0x1c2a30, emissiveIntensity: 0.35 }), WH_X + sx * 0.28, 0.30, WH_Z + 0.10, 'x');
     box(0.04, 0.04, 0.90, steelMat, WH_X + sx * 0.26, 0.62, WH_Z + 0.05, false);
   }
   colliders.push({ x1: WH_X - 0.34, z1: WH_Z - 0.28, x2: WH_X + 0.34, z2: WH_Z + 0.42 });
   /* مياه + معقم + طفاية + سلة + ساعة */
   const WD_X = -XI + 0.30, WD_Z = 3.60;
   box(0.40, 1.05, 0.42, new THREE.MeshStandardMaterial({ color: 0xecece6, roughness: 0.6 }), WD_X, 0.525, WD_Z, true);
-  box(0.34, 0.16, 0.34, darkMat, WD_X + 0.04, 0.72, WD_Z, false);
+  box(0.34, 0.13, 0.34, new THREE.MeshStandardMaterial({ color: 0xb6bec2, roughness: 0.5, metalness: 0.2 }), WD_X + 0.04, 0.72, WD_Z, false);
   cyl(0.13, 0.13, 0.42, 14, new THREE.MeshStandardMaterial({ color: 0x86bccf, transparent: true, opacity: 0.72, roughness: 0.25 }), WD_X, 1.30, WD_Z, 'y');
   sign('مياه', 'WATER', -XI + 0.10, 1.78, WD_Z, 0.80, '#7a5a42', Math.PI / 2);
   box(0.14, 0.22, 0.10, new THREE.MeshStandardMaterial({ color: 0xe8ece9, roughness: 0.5 }), -6.30, 1.25, ZI - 0.07, false);
@@ -11029,7 +11041,7 @@ async function buildWard5({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -11075,11 +11087,12 @@ async function buildWard6({ scene, quality, roomDef }){
   const wallWhite = new THREE.MeshStandardMaterial({ color: 0xf5efe3, roughness: 0.95 });
   const sandMat   = new THREE.MeshStandardMaterial({ color: 0xd9c3ae, roughness: 0.93 });
   const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xf3ede2, roughness: 0.98 });
-  const steelMat  = new THREE.MeshStandardMaterial({ color: 0xb8bcbe, metalness: 0.5, roughness: 0.42 });
-  const steelBr   = new THREE.MeshStandardMaterial({ color: 0xd8dcde, metalness: 0.65, roughness: 0.3 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e6e8, metalness: 0.8, roughness: 0.2 });
+  const steelMat  = new THREE.MeshStandardMaterial({ color: 0xc9cdcf, metalness: 0.12, roughness: 0.45 });
+  const steelBr   = new THREE.MeshStandardMaterial({ color: 0xe2e6e8, metalness: 0.15, roughness: 0.38 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeceff0, metalness: 0.2, roughness: 0.28 });
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x3a3b3c, roughness: 0.72 });
   const frameMat  = new THREE.MeshStandardMaterial({ color: 0xece8df, roughness: 0.55 });
+  const castorMat = new THREE.MeshStandardMaterial({ color: 0xc4cbcf, roughness: 0.55, emissive: 0x2e3336, emissiveIntensity: 0.55 });
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xfaf8f3, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfdfcf8, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xd2b096, roughness: 0.95 });
@@ -11320,8 +11333,10 @@ async function buildWard6({ scene, quality, roomDef }){
     box(0.90, 0.07, 1.15, blanketMat, bx, 0.80, cz + dir * 0.34, false);
     box(BW, 0.58, 0.07, bedFrameMat, bx, 0.86, headZ + dir * 0.04, false);
     box(BW - 0.06, 0.42, 0.06, bedFrameMat, bx, 0.62, headZ + dir * (BL - 0.02), false);
-    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-      cyl(0.045, 0.045, 0.06, 8, darkMat, bx + dx * 0.38, 0.06, cz + dz * 0.82, 'z');
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){
+      box(0.055, 0.34, 0.055, castorMat, bx + dx * (BW / 2 - 0.09), 0.245, cz + dz * (BL / 2 - 0.12), false);
+      cyl(0.030, 0.030, 0.06, 8, castorMat, bx + dx * (BW / 2 - 0.09), 0.045, cz + dz * (BL / 2 - 0.12), 'z');
+    }
     for (const sx of [-1, 1]) box(0.035, 0.24, 1.05, steelBr, bx + sx * (BW / 2 + 0.02), 0.95, cz + dir * 0.10, false);
     colliders.push({ x1: bx - BW/2 - 0.05, z1: Math.min(headZ, cz + dir * BL/2), x2: bx + BW/2 + 0.05, z2: Math.max(headZ, cz + dir * BL/2) });
     const cx2 = bx + 0.78, cz2 = headZ + dir * 0.34;
@@ -11422,7 +11437,7 @@ async function buildWard6({ scene, quality, roomDef }){
     for (let j = 0; j < 3; j++) box(0.26, 0.14, 0.44, sheetMat, LN_X - 0.28 + j * 0.28, 0.39 + k * 0.34, LN_Z, false);
   }
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.045, 0.045, 0.05, 8, darkMat, LN_X + dx * 0.42, 0.05, LN_Z + dz * 0.22, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, LN_X + dx * 0.42, 0.05, LN_Z + dz * 0.22, 'z');
   colliders.push({ x1: LN_X - 0.48, z1: LN_Z - 0.28, x2: LN_X + 0.48, z2: LN_Z + 0.28 });
   const MD_X = 2.60, MD_Z = 2.00;
   box(0.56, 0.72, 0.44, frameMat, MD_X, 0.40, MD_Z, false);
@@ -11432,20 +11447,20 @@ async function buildWard6({ scene, quality, roomDef }){
   }
   box(0.56, 0.04, 0.44, steelBr, MD_X, 0.78, MD_Z, false);
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.04, 0.04, 0.05, 8, darkMat, MD_X + dx * 0.22, 0.05, MD_Z + dz * 0.16, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, MD_X + dx * 0.22, 0.05, MD_Z + dz * 0.16, 'z');
   colliders.push({ x1: MD_X - 0.30, z1: MD_Z - 0.25, x2: MD_X + 0.30, z2: MD_Z + 0.25 });
   const WH_X = -5.40, WH_Z = 4.60;
   box(0.48, 0.06, 0.46, steelMat, WH_X, 0.48, WH_Z, false);
   rbox(0.48, 0.50, 0.06, steelMat, WH_X, 0.74, WH_Z - 0.22, 0);
   for (const sx of [-1, 1]){
-    cyl(0.30, 0.30, 0.05, 18, darkMat, WH_X + sx * 0.28, 0.30, WH_Z + 0.10, 'x');
+    cyl(0.30, 0.30, 0.05, 18, new THREE.MeshStandardMaterial({ color: 0xa8c9d6, roughness: 0.45, emissive: 0x1c2a30, emissiveIntensity: 0.35 }), WH_X + sx * 0.28, 0.30, WH_Z + 0.10, 'x');
     box(0.04, 0.04, 0.90, steelMat, WH_X + sx * 0.26, 0.62, WH_Z + 0.05, false);
   }
   colliders.push({ x1: WH_X - 0.34, z1: WH_Z - 0.28, x2: WH_X + 0.34, z2: WH_Z + 0.42 });
   /* مياه + معقم + طفاية + سلة + ساعة */
   const WD_X = -XI + 0.30, WD_Z = 3.60;
   box(0.40, 1.05, 0.42, new THREE.MeshStandardMaterial({ color: 0xecece6, roughness: 0.6 }), WD_X, 0.525, WD_Z, true);
-  box(0.34, 0.16, 0.34, darkMat, WD_X + 0.04, 0.72, WD_Z, false);
+  box(0.34, 0.13, 0.34, new THREE.MeshStandardMaterial({ color: 0xb6bec2, roughness: 0.5, metalness: 0.2 }), WD_X + 0.04, 0.72, WD_Z, false);
   cyl(0.13, 0.13, 0.42, 14, new THREE.MeshStandardMaterial({ color: 0x86bccf, transparent: true, opacity: 0.72, roughness: 0.25 }), WD_X, 1.30, WD_Z, 'y');
   sign('مياه', 'WATER', -XI + 0.10, 1.78, WD_Z, 0.80, '#7a5a42', Math.PI / 2);
   box(0.14, 0.22, 0.10, new THREE.MeshStandardMaterial({ color: 0xe8ece9, roughness: 0.5 }), -6.30, 1.25, ZI - 0.07, false);
@@ -11534,7 +11549,7 @@ async function buildWard6({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -11581,11 +11596,12 @@ async function buildWard3({ scene, quality, roomDef }){
   const wallWhite = new THREE.MeshStandardMaterial({ color: 0xe2e8eb, roughness: 0.95 });
   const sandMat   = new THREE.MeshStandardMaterial({ color: 0x8195a0, roughness: 0.93 });
   const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xdde3e6, roughness: 0.98 });
-  const steelMat  = new THREE.MeshStandardMaterial({ color: 0xb8bcbe, metalness: 0.5, roughness: 0.42 });
-  const steelBr   = new THREE.MeshStandardMaterial({ color: 0xd8dcde, metalness: 0.65, roughness: 0.3 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e6e8, metalness: 0.8, roughness: 0.2 });
+  const steelMat  = new THREE.MeshStandardMaterial({ color: 0xc9cdcf, metalness: 0.12, roughness: 0.45 });
+  const steelBr   = new THREE.MeshStandardMaterial({ color: 0xe2e6e8, metalness: 0.15, roughness: 0.38 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeceff0, metalness: 0.2, roughness: 0.28 });
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x3a3b3c, roughness: 0.72 });
   const frameMat  = new THREE.MeshStandardMaterial({ color: 0xece8df, roughness: 0.55 });
+  const castorMat = new THREE.MeshStandardMaterial({ color: 0xc4cbcf, roughness: 0.55, emissive: 0x2e3336, emissiveIntensity: 0.55 });
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xfaf8f3, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfdfcf8, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xaebcc6, roughness: 0.95 });
@@ -11821,8 +11837,10 @@ async function buildWard3({ scene, quality, roomDef }){
     box(0.90, 0.07, 1.15, blanketMat, bx, 0.80, cz + dir * 0.34, false);
     box(BW, 0.58, 0.07, bedFrameMat, bx, 0.86, headZ + dir * 0.04, false);
     box(BW - 0.06, 0.42, 0.06, bedFrameMat, bx, 0.62, headZ + dir * (BL - 0.02), false);
-    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-      cyl(0.045, 0.045, 0.06, 8, darkMat, bx + dx * 0.38, 0.06, cz + dz * 0.82, 'z');
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){
+      box(0.055, 0.34, 0.055, castorMat, bx + dx * (BW / 2 - 0.09), 0.245, cz + dz * (BL / 2 - 0.12), false);
+      cyl(0.030, 0.030, 0.06, 8, castorMat, bx + dx * (BW / 2 - 0.09), 0.045, cz + dz * (BL / 2 - 0.12), 'z');
+    }
     for (const sx of [-1, 1]) box(0.035, 0.24, 1.05, steelBr, bx + sx * (BW / 2 + 0.02), 0.95, cz + dir * 0.10, false);
     colliders.push({ x1: bx - BW/2 - 0.05, z1: Math.min(headZ, cz + dir * BL/2), x2: bx + BW/2 + 0.05, z2: Math.max(headZ, cz + dir * BL/2) });
     const cx2 = bx + 0.78, cz2 = headZ + dir * 0.34;
@@ -11915,7 +11933,7 @@ async function buildWard3({ scene, quality, roomDef }){
     for (let j = 0; j < 3; j++) box(0.26, 0.14, 0.44, sheetMat, LN_X - 0.28 + j * 0.28, 0.39 + k * 0.34, LN_Z, false);
   }
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.045, 0.045, 0.05, 8, darkMat, LN_X + dx * 0.42, 0.05, LN_Z + dz * 0.22, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, LN_X + dx * 0.42, 0.05, LN_Z + dz * 0.22, 'z');
   colliders.push({ x1: LN_X - 0.48, z1: LN_Z - 0.28, x2: LN_X + 0.48, z2: LN_Z + 0.28 });
   const MD_X = 2.60, MD_Z = 2.00;
   box(0.56, 0.72, 0.44, frameMat, MD_X, 0.40, MD_Z, false);
@@ -11925,20 +11943,20 @@ async function buildWard3({ scene, quality, roomDef }){
   }
   box(0.56, 0.04, 0.44, steelBr, MD_X, 0.78, MD_Z, false);
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.04, 0.04, 0.05, 8, darkMat, MD_X + dx * 0.22, 0.05, MD_Z + dz * 0.16, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, MD_X + dx * 0.22, 0.05, MD_Z + dz * 0.16, 'z');
   colliders.push({ x1: MD_X - 0.30, z1: MD_Z - 0.25, x2: MD_X + 0.30, z2: MD_Z + 0.25 });
   const WH_X = 5.40, WH_Z = 4.60;
   box(0.48, 0.06, 0.46, steelMat, WH_X, 0.48, WH_Z, false);
   rbox(0.48, 0.50, 0.06, steelMat, WH_X, 0.74, WH_Z - 0.22, 0);
   for (const sx of [-1, 1]){
-    cyl(0.30, 0.30, 0.05, 18, darkMat, WH_X + sx * 0.28, 0.30, WH_Z + 0.10, 'x');
+    cyl(0.30, 0.30, 0.05, 18, new THREE.MeshStandardMaterial({ color: 0xa8c9d6, roughness: 0.45, emissive: 0x1c2a30, emissiveIntensity: 0.35 }), WH_X + sx * 0.28, 0.30, WH_Z + 0.10, 'x');
     box(0.04, 0.04, 0.90, steelMat, WH_X + sx * 0.26, 0.62, WH_Z + 0.05, false);
   }
   colliders.push({ x1: WH_X - 0.34, z1: WH_Z - 0.28, x2: WH_X + 0.34, z2: WH_Z + 0.42 });
   /* مياه + معقم + طفاية + سلة + ساعة */
   const WD_X = -XI + 0.30, WD_Z = 3.60;
   box(0.40, 1.05, 0.42, new THREE.MeshStandardMaterial({ color: 0xecece6, roughness: 0.6 }), WD_X, 0.525, WD_Z, true);
-  box(0.34, 0.16, 0.34, darkMat, WD_X + 0.04, 0.72, WD_Z, false);
+  box(0.34, 0.13, 0.34, new THREE.MeshStandardMaterial({ color: 0xb6bec2, roughness: 0.5, metalness: 0.2 }), WD_X + 0.04, 0.72, WD_Z, false);
   cyl(0.13, 0.13, 0.42, 14, new THREE.MeshStandardMaterial({ color: 0x86bccf, transparent: true, opacity: 0.72, roughness: 0.25 }), WD_X, 1.30, WD_Z, 'y');
   sign('مياه', 'WATER', -XI + 0.10, 1.78, WD_Z, 0.80, '#7a5a42', Math.PI / 2);
   box(0.14, 0.22, 0.10, new THREE.MeshStandardMaterial({ color: 0xe8ece9, roughness: 0.5 }), -6.30, 1.25, ZI - 0.07, false);
@@ -12027,7 +12045,7 @@ async function buildWard3({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
@@ -12074,11 +12092,12 @@ async function buildWard4({ scene, quality, roomDef }){
   const wallWhite = new THREE.MeshStandardMaterial({ color: 0xe2e8eb, roughness: 0.95 });
   const sandMat   = new THREE.MeshStandardMaterial({ color: 0x8195a0, roughness: 0.93 });
   const ceilMat   = new THREE.MeshStandardMaterial({ color: 0xdde3e6, roughness: 0.98 });
-  const steelMat  = new THREE.MeshStandardMaterial({ color: 0xb8bcbe, metalness: 0.5, roughness: 0.42 });
-  const steelBr   = new THREE.MeshStandardMaterial({ color: 0xd8dcde, metalness: 0.65, roughness: 0.3 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e6e8, metalness: 0.8, roughness: 0.2 });
+  const steelMat  = new THREE.MeshStandardMaterial({ color: 0xc9cdcf, metalness: 0.12, roughness: 0.45 });
+  const steelBr   = new THREE.MeshStandardMaterial({ color: 0xe2e6e8, metalness: 0.15, roughness: 0.38 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeceff0, metalness: 0.2, roughness: 0.28 });
   const darkMat   = new THREE.MeshStandardMaterial({ color: 0x3a3b3c, roughness: 0.72 });
   const frameMat  = new THREE.MeshStandardMaterial({ color: 0xece8df, roughness: 0.55 });
+  const castorMat = new THREE.MeshStandardMaterial({ color: 0xc4cbcf, roughness: 0.55, emissive: 0x2e3336, emissiveIntensity: 0.55 });
   const sheetMat  = new THREE.MeshStandardMaterial({ color: 0xfaf8f3, roughness: 0.9 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfdfcf8, roughness: 0.92 });
   const blanketMat= new THREE.MeshStandardMaterial({ color: 0xaebcc6, roughness: 0.95 });
@@ -12318,8 +12337,10 @@ async function buildWard4({ scene, quality, roomDef }){
     box(0.90, 0.07, 1.15, blanketMat, bx, 0.80, cz + dir * 0.34, false);
     box(BW, 0.58, 0.07, bedFrameMat, bx, 0.86, headZ + dir * 0.04, false);
     box(BW - 0.06, 0.42, 0.06, bedFrameMat, bx, 0.62, headZ + dir * (BL - 0.02), false);
-    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-      cyl(0.045, 0.045, 0.06, 8, darkMat, bx + dx * 0.38, 0.06, cz + dz * 0.82, 'z');
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){
+      box(0.055, 0.34, 0.055, castorMat, bx + dx * (BW / 2 - 0.09), 0.245, cz + dz * (BL / 2 - 0.12), false);
+      cyl(0.030, 0.030, 0.06, 8, castorMat, bx + dx * (BW / 2 - 0.09), 0.045, cz + dz * (BL / 2 - 0.12), 'z');
+    }
     for (const sx of [-1, 1]) box(0.035, 0.24, 1.05, steelBr, bx + sx * (BW / 2 + 0.02), 0.95, cz + dir * 0.10, false);
     colliders.push({ x1: bx - BW/2 - 0.05, z1: Math.min(headZ, cz + dir * BL/2), x2: bx + BW/2 + 0.05, z2: Math.max(headZ, cz + dir * BL/2) });
     const cx2 = bx + 0.78, cz2 = headZ + dir * 0.34;
@@ -12404,7 +12425,7 @@ async function buildWard4({ scene, quality, roomDef }){
     for (let j = 0; j < 3; j++) box(0.26, 0.14, 0.44, sheetMat, LN_X - 0.28 + j * 0.28, 0.39 + k * 0.34, LN_Z, false);
   }
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.045, 0.045, 0.05, 8, darkMat, LN_X + dx * 0.42, 0.05, LN_Z + dz * 0.22, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, LN_X + dx * 0.42, 0.05, LN_Z + dz * 0.22, 'z');
   colliders.push({ x1: LN_X - 0.48, z1: LN_Z - 0.28, x2: LN_X + 0.48, z2: LN_Z + 0.28 });
   const MD_X = 0.20, MD_Z = 1.40;
   box(0.56, 0.72, 0.44, frameMat, MD_X, 0.40, MD_Z, false);
@@ -12414,7 +12435,7 @@ async function buildWard4({ scene, quality, roomDef }){
   }
   box(0.56, 0.04, 0.44, steelBr, MD_X, 0.78, MD_Z, false);
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
-    cyl(0.04, 0.04, 0.05, 8, darkMat, MD_X + dx * 0.22, 0.05, MD_Z + dz * 0.16, 'z');
+    cyl(0.030, 0.030, 0.042, 8, castorMat, MD_X + dx * 0.22, 0.05, MD_Z + dz * 0.16, 'z');
   colliders.push({ x1: MD_X - 0.30, z1: MD_Z - 0.25, x2: MD_X + 0.30, z2: MD_Z + 0.25 });
   const WH_X = 7.40, WH_Z = 1.60;
   box(0.48, 0.06, 0.46, steelMat, WH_X, 0.48, WH_Z, false);
@@ -12427,7 +12448,7 @@ async function buildWard4({ scene, quality, roomDef }){
   /* مياه + معقم + طفاية + سلة + ساعة */
   const WD_X = -XI + 0.30, WD_Z = 3.60;
   box(0.40, 1.05, 0.42, new THREE.MeshStandardMaterial({ color: 0xecece6, roughness: 0.6 }), WD_X, 0.525, WD_Z, true);
-  box(0.34, 0.16, 0.34, darkMat, WD_X + 0.04, 0.72, WD_Z, false);
+  box(0.34, 0.13, 0.34, new THREE.MeshStandardMaterial({ color: 0xb6bec2, roughness: 0.5, metalness: 0.2 }), WD_X + 0.04, 0.72, WD_Z, false);
   cyl(0.13, 0.13, 0.42, 14, new THREE.MeshStandardMaterial({ color: 0x86bccf, transparent: true, opacity: 0.72, roughness: 0.25 }), WD_X, 1.30, WD_Z, 'y');
   sign('مياه', 'WATER', -XI + 0.10, 1.78, WD_Z, 0.80, '#7a5a42', Math.PI / 2);
   box(0.14, 0.22, 0.10, new THREE.MeshStandardMaterial({ color: 0xe8ece9, roughness: 0.5 }), -6.30, 1.25, ZI - 0.07, false);
@@ -12516,7 +12537,7 @@ async function buildWard4({ scene, quality, roomDef }){
       scene.remove(group); scene.remove(amb);
       for (const l of lights) scene.remove(l);
       scene.background = null;
-      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); } });
+      group.traverse(o => { if (o.isMesh){ o.geometry && o.geometry.dispose && o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms){ if (m.map && m.map.dispose) m.map.dispose(); } } });
     },
   };
 }
