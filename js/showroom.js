@@ -6210,6 +6210,7 @@ async function buildOncall({ scene, quality, roomDef }){
   wallSegZ(PDZ + PDW/2, CZ, PA, wallMat);
   lintelZ(PA, PDZ, PDW, wallMat);
   wallSegZ(-Z, CZ, PB, tileMat);
+  box(0.03, H, CZ + Z - 0.05, wallMat, PB - 0.115, H/2, (CZ - Z)/2, false);
   wallSegZ(-Z, CZ, PM, tileMat);
 
   /* ---- أبواب ---- */
@@ -6390,7 +6391,16 @@ async function buildOncall({ scene, quality, roomDef }){
   box(1.00, 0.06, 0.60, woodDark, -1.35, 0.40, -2.20, false);
   for (const px of [-0.42, 0.42]) for (const pz of [-0.22, 0.22]) bAdd(woodDark, 0.05, 0.38, 0.05, -1.35 + px, 0.19, -2.20 + pz);
   box(0.06, 0.90, 1.30, darkMat, PB - 0.06, 1.62, -2.20, false);
-  box(0.02, 0.82, 1.22, new THREE.MeshStandardMaterial({ color: 0x14202a, emissive: 0x2a4a5e, emissiveIntensity: 0.85 }), PB - 0.10, 1.62, -2.20, false);
+  const tvScr = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 0.82), plateMat(360, 240, (g, cw, ch) => {
+    const gr = g.createLinearGradient(0, 0, 0, ch);
+    gr.addColorStop(0, '#22415a'); gr.addColorStop(1, '#0e1b26');
+    g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
+    g.fillStyle = '#2f6f6a'; g.fillRect(0, ch - 46, cw, 46);
+    g.fillStyle = '#e6eef2'; g.fillRect(30, 40, 150, 12);
+    g.fillStyle = '#9fb4c0'; g.fillRect(30, 66, 240, 9); g.fillRect(30, 86, 200, 9);
+    g.fillStyle = '#d8b64a'; g.beginPath(); g.arc(cw - 70, 90, 26, 0, Math.PI * 2); g.fill();
+  }));
+  tvScr.position.set(PB - 0.10, 1.62, -2.20); tvScr.rotation.y = -Math.PI/2; group.add(tvScr);
   /* رفوف + لوحة إعلانات + نباتات */
   for (let k = 0; k < 2; k++) box(0.90, 0.04, 0.26, woodMat, 1.90, 1.30 + k * 0.34, -5.86, false);
   for (let k = 0; k < 4; k++) bAdd(k % 2 ? beigeMat : woodDark, 0.14, 0.24, 0.20, 1.62 + k * 0.18, 1.44, -5.86);
