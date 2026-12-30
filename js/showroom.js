@@ -7163,13 +7163,21 @@ async function buildGarage({ scene, quality, roomDef }){
     const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(x1 - x0), 1.15), dadoMat);
     m.position.set((x0 + x1) / 2, 0.575, z); if (ry) m.rotation.y = ry; group.add(m);
   };
-  dado(-X, X, -Z + 0.011, 0);
-  dado(-X, X, Z - 0.011, Math.PI);
-  dado(-Z, Z, -X + 0.011, Math.PI / 2);
-  dado(-Z, Z, X - 0.011, -Math.PI / 2);
-  box(W, 0.05, 0.03, darkMat, 0, 1.16, -Z + 0.02, false);
-  box(SH_X - SH_W/2 + X, 0.05, 0.03, darkMat, (-X + SH_X - SH_W/2) / 2, 1.16, Z - 0.02, false);
-  box(X - (SH_X + SH_W/2), 0.05, 0.03, darkMat, (SH_X + SH_W/2 + X) / 2, 1.16, Z - 0.02, false);
+  const DZ = T / 2 + 0.011;
+  dado(-X, X, -Z + DZ, 0);
+  dado(-X, SH_X - SH_W/2, Z - DZ, Math.PI);
+  dado(SH_X + SH_W/2, PD_X - PD_W/2, Z - DZ, Math.PI);
+  dado(PD_X + PD_W/2, X, Z - DZ, Math.PI);
+  const dadoX = (z0, z1, x, ry) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(z1 - z0), 1.15), dadoMat);
+    m.position.set(x, 0.575, (z0 + z1) / 2); m.rotation.y = ry; group.add(m);
+  };
+  dadoX(-Z, Z, -X + DZ, Math.PI / 2);
+  dadoX(-Z, Z, X - DZ, -Math.PI / 2);
+  box(W, 0.05, 0.03, darkMat, 0, 1.16, -Z + T / 2 + 0.02, false);
+  box(SH_X - SH_W/2 + X, 0.05, 0.03, darkMat, (-X + SH_X - SH_W/2) / 2, 1.16, Z - T / 2 - 0.02, false);
+  box(PD_X - PD_W/2 - (SH_X + SH_W/2), 0.05, 0.03, darkMat, (SH_X + SH_W/2 + PD_X - PD_W/2) / 2, 1.16, Z - T / 2 - 0.02, false);
+  box(X - (PD_X + PD_W/2), 0.05, 0.03, darkMat, (PD_X + PD_W/2 + X) / 2, 1.16, Z - T / 2 - 0.02, false);
 
   /* ---- أعمدة خرسانة بشرايط تحذير ---- */
   const pillar = (x, z) => {
